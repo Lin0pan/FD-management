@@ -13,6 +13,7 @@ import {
   DistributionRecordNotFound,
   InvalidPaymentAmount,
   OverpaymentNotConfirmed,
+  PaymentInFreeSession,
   RecordNoLongerCorrectable,
 } from "@/domain/errors";
 import type { Cents } from "@/domain/money";
@@ -55,7 +56,7 @@ class FakeDistributionRecordRepository implements DistributionRecordRepository {
   }
 
   create(record: NewDistributionRecord): Promise<DistributionRecord> {
-    const stored = { ...record, id: this.records.length + 1 };
+    const stored = { ...record, id: this.records.length + 1, free: false };
     this.records.push(stored);
     return Promise.resolve(stored);
   }
@@ -113,13 +114,14 @@ const PRICE = 300 as Cents;
 /** The afternoon the record was made at — the one the correction window turns on. */
 const SESSION_ID = 7;
 
-/** The session a record belongs to, still running unless a test ends it. */
-function session(endedAt: Date | null = null): DistributionSession {
+/** The session a record belongs to, still running unless a test ends it, ordinary unless free. */
+function session(endedAt: Date | null = null, free = false): DistributionSession {
   return {
     id: SESSION_ID,
     startedAt: new Date("2026-07-23T06:00:00.000Z"),
     endedAt,
     groups: createSessionGroups(["RED", "BLUE"]),
+    free,
   };
 }
 
@@ -176,7 +178,13 @@ function record(date: string, paidCents: Cents = PRICE, id = 7): DistributionRec
     showedUp: true,
     paidCents,
     priceCents: PRICE,
+    free: false,
   };
+}
+
+/** A hand-out made at a free session: nothing asked, nothing paid (US-47). */
+function freeRecord(date: string): DistributionRecord {
+  return { ...record(date, 0 as Cents), priceCents: 0 as Cents, free: true };
 }
 
 describe("correctAttendance", () => {
@@ -377,6 +385,52 @@ describe("correctAttendance", () => {
     await correctAttendance(deps(), { recordId: 7, action: "REMOVE" });
 
     expect(records.removed).toEqual([7]);
+  });
+
+  it("refuses to correct a free hand-out to an amount", async () => {
+    records = new FakeDistributionRecordRepository(freeRecord(TODAY));
+    sessions = new FakeDistributionSessionRepository(session(null, true));
+
+    const error = await correctAttendance(deps(), {
+      recordId: 7,
+      action: "SET_PAYMENT",
+      paidCents: 300 as Cents,
+      overpaymentConfirmed: true,
+    }).catch((e) => e);
+
+    expect(error).toBeInstanceOf(PaymentInFreeSession);
+    expect(error).toMatchObject({ paidCents: 300 });
+    expect(records.setPaymentCalls).toHaveLength(0);
+    expect(audit.entries).toHaveLength(0);
+  });
+
+  it("lets a free hand-out be corrected to nothing", async () => {
+    records = new FakeDistributionRecordRepository(freeRecord(TODAY));
+    sessions = new FakeDistributionSessionRepository(session(null, true));
+
+    await correctAttendance(deps(), { recordId: 7, action: "SET_PAYMENT", paidCents: 0 as Cents });
+
+    expect(records.setPaymentCalls).toEqual([{ recordId: 7, paidCents: 0 }]);
+  });
+
+  it("still removes a hand-out at a reopened free session", async () => {
+    // Reopened, the afternoon runs again and is still free: free is never changed (US-47).
+    records = new FakeDistributionRecordRepository(freeRecord("2026-07-16T09:00:00.000Z"));
+    sessions = new FakeDistributionSessionRepository(session(null, true));
+
+    await correctAttendance(deps(), { recordId: 7, action: "REMOVE" });
+
+    expect(records.removed).toEqual([7]);
+  });
+
+  it("refuses a record whose session the store cannot hand back", async () => {
+    records = new FakeDistributionRecordRepository(record(TODAY));
+    sessions = new FakeDistributionSessionRepository(null);
+
+    await expect(
+      correctAttendance(deps(), { recordId: 7, action: "REMOVE" }),
+    ).rejects.toBeInstanceOf(RecordNoLongerCorrectable);
+    expect(records.removed).toHaveLength(0);
   });
 
   it("rejects correcting a record that does not exist", async () => {

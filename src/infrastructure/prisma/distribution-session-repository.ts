@@ -28,6 +28,7 @@ interface SessionRow {
   startedAt: Date;
   endedAt: Date | null;
   groups: string;
+  free: boolean;
 }
 
 function toSession(row: SessionRow): DistributionSession {
@@ -36,6 +37,7 @@ function toSession(row: SessionRow): DistributionSession {
     startedAt: row.startedAt,
     endedAt: row.endedAt,
     groups: parseSessionGroups(row.groups),
+    free: row.free,
   };
 }
 
@@ -104,10 +106,10 @@ export class PrismaDistributionSessionRepository implements DistributionSessionR
    *
    * @throws {DistributionSessionAlreadyRunning} naming the session that was already running.
    */
-  async start(groups: SessionGroups, at: Date): Promise<DistributionSession> {
+  async start(groups: SessionGroups, free: boolean, at: Date): Promise<DistributionSession> {
     try {
       const row = await this.prisma.distributionSession.create({
-        data: { startedAt: at, groups: formatSessionGroups(groups) },
+        data: { startedAt: at, groups: formatSessionGroups(groups), free },
       });
       return toSession(row);
     } catch (error: unknown) {

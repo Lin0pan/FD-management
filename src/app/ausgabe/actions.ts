@@ -36,6 +36,7 @@ import {
   MissingRequiredField,
   NotClearToServe,
   OverpaymentNotConfirmed,
+  PaymentInFreeSession,
   RecordNoLongerCorrectable,
   ReminderAlreadyLoggedInSession,
 } from "@/domain/errors";
@@ -134,6 +135,9 @@ function serveMessage(error: unknown): string {
   if (error instanceof NotClearToServe) {
     return de.distribution.serve.errors.notClearToServe;
   }
+  if (error instanceof PaymentInFreeSession) {
+    return de.distribution.serve.errors.paymentInFreeSession;
+  }
   return de.distribution.serve.errors.unknown;
 }
 
@@ -144,6 +148,9 @@ function correctMessage(error: unknown): string {
   }
   if (error instanceof DistributionRecordNotFound) {
     return de.distribution.serve.errors.notFound;
+  }
+  if (error instanceof PaymentInFreeSession) {
+    return de.distribution.serve.errors.paymentInFreeSession;
   }
   return de.distribution.serve.errors.unknown;
 }

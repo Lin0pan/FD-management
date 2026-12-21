@@ -30,7 +30,11 @@ interface RecordRow {
   showedUp: boolean;
   paidCents: number;
   priceCents: number;
+  session: { free: boolean };
 }
+
+/** Joined onto every read and write, so a record carries its session's flag (US-47). */
+const WITH_SESSION_FLAG = { session: { select: { free: true } } } as const;
 
 function toRecord(row: RecordRow): DistributionRecord {
   return {
@@ -41,6 +45,7 @@ function toRecord(row: RecordRow): DistributionRecord {
     showedUp: row.showedUp,
     paidCents: row.paidCents as Cents,
     priceCents: row.priceCents as Cents,
+    free: row.session.free,
   };
 }
 
@@ -61,13 +66,17 @@ export class PrismaDistributionRecordRepository implements DistributionRecordRep
     const rows = await this.prisma.distributionRecord.findMany({
       where: { customerId },
       orderBy: { date: "asc" },
+      include: WITH_SESSION_FLAG,
     });
     return rows.map(toRecord);
   }
 
   /** Every hand-out written in one session, in one query (US-23). */
   async listForSession(sessionId: number): Promise<ReadonlyArray<DistributionRecord>> {
-    const rows = await this.prisma.distributionRecord.findMany({ where: { sessionId } });
+    const rows = await this.prisma.distributionRecord.findMany({
+      where: { sessionId },
+      include: WITH_SESSION_FLAG,
+    });
     return rows.map(toRecord);
   }
 
@@ -108,7 +117,10 @@ export class PrismaDistributionRecordRepository implements DistributionRecordRep
 
   /** The record with this surrogate id, or `null` if the id belongs to none. */
   async findById(recordId: number): Promise<DistributionRecord | null> {
-    const row = await this.prisma.distributionRecord.findUnique({ where: { id: recordId } });
+    const row = await this.prisma.distributionRecord.findUnique({
+      where: { id: recordId },
+      include: WITH_SESSION_FLAG,
+    });
     return row === null ? null : toRecord(row);
   }
 
@@ -128,6 +140,7 @@ export class PrismaDistributionRecordRepository implements DistributionRecordRep
           paidCents: record.paidCents,
           priceCents: record.priceCents,
         },
+        include: WITH_SESSION_FLAG,
       });
       return toRecord(row);
     } catch (error: unknown) {
@@ -149,6 +162,7 @@ export class PrismaDistributionRecordRepository implements DistributionRecordRep
       const row = await this.prisma.distributionRecord.update({
         where: { id: recordId },
         data: { paidCents },
+        include: WITH_SESSION_FLAG,
       });
       return toRecord(row);
     } catch (error: unknown) {

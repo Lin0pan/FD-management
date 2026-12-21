@@ -28,8 +28,8 @@ import type {
 /** The audit event one ended session is written under. */
 const SESSION_ENDED = "distribution.session.ended";
 
-/** What the entry names as changed: the three columns the session's own row is read by. */
-const ENDED_FIELDS = ["startedAt", "endedAt", "groups"] as const;
+/** What the entry names as changed: the four columns the session's own row is read by. */
+const ENDED_FIELDS = ["startedAt", "endedAt", "groups", "free"] as const;
 
 export interface EndDistributionSessionDeps {
   readonly sessions: DistributionSessionRepository;
@@ -105,7 +105,8 @@ export async function endDistributionSession(
   await deps.records.freezeSession(session.id, receipts);
   await deps.sessions.end(session.id, now);
   // No human reason is asked for, so the entry has to tell its own story: the start instant the end
-  // one cannot be read without, the groups served, and what the afternoon came to (ADR-006).
+  // one cannot be read without, the groups served, whether it was free, and what the afternoon came
+  // to (ADR-006).
   await deps.audit.append({
     what: SESSION_ENDED,
     changedFields: [...ENDED_FIELDS],
@@ -113,6 +114,7 @@ export async function endDistributionSession(
     why:
       `startedAt=${session.startedAt.toISOString()}, ` +
       `groups=${formatSessionGroups(session.groups)}, ` +
+      `free=${session.free}, ` +
       `households=${summary.households}, totalPaid=${summary.totalPaidCents}`,
   });
 

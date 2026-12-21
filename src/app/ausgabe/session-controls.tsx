@@ -47,8 +47,9 @@ function SessionNotice({
 }
 
 /**
- * „Ausgabe starten": the group choice and the button, and nothing else. Deviating from the proposal
- * asks for nothing — no reason, no confirmation, and no sentence saying that it is allowed (FR-2).
+ * „Ausgabe starten": the group choice, „Kostenlose Ausgabe" and the button. Deviating from the
+ * proposal asks for nothing — no reason, no confirmation, and no sentence saying that it is allowed
+ * (FR-2). Free is never proposed and asks for no confirmation either (US-47.5).
  *
  * The radios are **not tinted** the way the intake's group choice is: a tint for „Rot und Blau" would
  * have to be invented, and the colour of an afternoon belongs to the header that states it once it
@@ -60,6 +61,8 @@ export function StartSessionForm({
   proposed: GroupOption | null;
 }): React.ReactElement {
   const [state, start, pending] = useActionState(startSessionAction, initialSessionState);
+  const [free, setFree] = useState(false);
+  const freeHintId = useId();
 
   return (
     <Card>
@@ -90,6 +93,33 @@ export function StartSessionForm({
               ))}
             </div>
           </fieldset>
+          <div className="flex flex-col gap-1">
+            <div className="flex items-center gap-2">
+              <input
+                id="session-free"
+                type="checkbox"
+                name="free"
+                data-testid="session-free"
+                aria-describedby={freeHintId}
+                checked={free}
+                // A refusal resets the form (`card-printed-field.tsx`); kept equal to the state, it
+                // cannot untick the box and start the corrected afternoon as an ordinary one.
+                ref={(node) => {
+                  if (node !== null) {
+                    node.defaultChecked = free;
+                  }
+                }}
+                onChange={(event) => setFree(event.target.checked)}
+                className="size-4 accent-primary"
+              />
+              <label htmlFor="session-free" className="text-sm font-medium">
+                {de.distribution.session.start.freeLabel}
+              </label>
+            </div>
+            <p id={freeHintId} className="max-w-prose text-sm text-muted-foreground">
+              {de.distribution.session.start.freeHint}
+            </p>
+          </div>
           <Button type="submit" disabled={pending} data-testid="session-start-submit">
             {pending
               ? de.distribution.session.start.submitting
@@ -118,10 +148,12 @@ export function StartSessionForm({
  */
 export function RunningSessionControls({
   summary,
+  free,
   canDiscard,
   children,
 }: {
   summary: SessionSummary;
+  free: boolean;
   canDiscard: boolean;
   children: React.ReactNode;
 }): React.ReactElement {
@@ -175,7 +207,11 @@ export function RunningSessionControls({
         <form id={endId} action={end} className="flex flex-col items-end gap-3">
           <Alert className="w-fit">
             <AlertDescription data-testid="session-end-confirm" className="max-w-prose">
-              {de.distribution.session.end.confirm(summary.households, summary.totalPaidCents)}
+              {de.distribution.session.end.confirm(
+                summary.households,
+                summary.totalPaidCents,
+                free,
+              )}
             </AlertDescription>
           </Alert>
           <Button type="submit" disabled={ending} data-testid="session-end-submit">

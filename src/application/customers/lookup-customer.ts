@@ -23,12 +23,13 @@ import type { CustomerStatus } from "@/domain/customer/customer";
 import { groupOf, type Group } from "@/domain/customer/group";
 import type { HouseholdComposition } from "@/domain/customer/householdComposition";
 import { lastHandoutAt, recordForSession } from "@/domain/distribution/attendance";
-import { amountToPay, askedForRecord, balanceOf } from "@/domain/distribution/balance";
+import { amountToPayInSession, askedForRecord, balanceOf } from "@/domain/distribution/balance";
 import {
   certificateExpired,
   evaluateAtCounter,
   type Verdict,
 } from "@/domain/distribution/counterVerdict";
+import { priceInSession } from "@/domain/distribution/session";
 import { NoDistributionSessionRunning } from "@/domain/errors";
 import type { Cents } from "@/domain/money";
 import { describeAllowance } from "../allowance/describe-allowance";
@@ -68,6 +69,7 @@ export interface CounterCustomerView {
   readonly group: Group;
   readonly grownUps: number;
   readonly children: number;
+  /** The week's price, or 0 at a free session — never the regular price beside it (US-47). */
   readonly priceCents: Cents;
   /**
    * How many eggs this household is handed today (US-28) — copied from the allowance, so the counter
@@ -131,7 +133,8 @@ export interface CounterCustomerView {
   /**
    * What to collect today: {@link priceCents} offset by {@link balanceCents}, floored at zero (US-29,
    * rule 3). For a household already served it is what they *would* be asked again — their payment is
-   * already in the balance — and the screen shows `askedCents` instead (US-29.7).
+   * already in the balance — and the screen shows `askedCents` instead (US-29.7). Zero at a free
+   * session, whatever the balance (US-47).
    */
   readonly amountToPayCents: Cents;
 }
@@ -267,6 +270,7 @@ export async function lookupCustomer(
         };
 
   const allowance = await describeAllowance(deps, customer.details.householdMembers, today);
+  const priceCents = priceInSession(session, allowance.priceCents);
   return {
     verdict,
     customerId: customer.id,
@@ -280,7 +284,7 @@ export async function lookupCustomer(
       group: groupOf(customer.customerNumber),
       grownUps: allowance.grownUps,
       children: allowance.children,
-      priceCents: allowance.priceCents,
+      priceCents,
       eggs: allowance.eggs,
       certificateValidUntil: customer.details.certificate.validUntil,
       certificateExpired: certificateExpired(customer.details.certificate.validUntil, today),
@@ -299,7 +303,8 @@ export async function lookupCustomer(
       // than the one its household collects in today (ADR-016, ADR-017).
       groupOnCard: groupOf(customer.card.customerNumber),
       balanceCents,
-      amountToPayCents: amountToPay(allowance.priceCents, balanceCents),
+      // The figure `recordAttendance` asks, so the counter quotes what the write expects.
+      amountToPayCents: amountToPayInSession(session, priceCents, balanceCents),
       staleCard: staleCardReason(customer.card.countsAtIssue, {
         grownUps: allowance.grownUps,
         children: allowance.children,

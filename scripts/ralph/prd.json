@@ -21,7 +21,7 @@
         "Lint passes"
       ],
       "priority": 1,
-      "passes": false,
+      "passes": true,
       "notes": "Domain only. Adding `free` to DistributionSession breaks callers that build one (fakes, adapter, tests): make them compile with `free: false` in this story so the suite stays green; US-002 wires the real column."
     },
     {
@@ -43,7 +43,7 @@
         "Lint passes"
       ],
       "priority": 2,
-      "passes": false,
+      "passes": true,
       "notes": "Wide but mechanical: the port change ripples through every fake. Prisma only in src/infrastructure/. grep the old init migration for „hand-written\" before deleting it."
     },
     {
@@ -64,7 +64,7 @@
         "Lint passes"
       ],
       "priority": 3,
-      "passes": false,
+      "passes": true,
       "notes": "Application only. The start server action must still compile: pass `free: false` from it until US-005 adds the checkbox."
     },
     {
@@ -84,7 +84,7 @@
         "Lint passes"
       ],
       "priority": 4,
-      "passes": false,
+      "passes": true,
       "notes": "Application only; screens read the new fields from US-005 on."
     },
     {
@@ -105,7 +105,7 @@
         "Lint passes"
       ],
       "priority": 5,
-      "passes": false,
+      "passes": true,
       "notes": "The hint passes ui_styling_guide.md §8 because it names a one-way door."
     },
     {
@@ -127,7 +127,7 @@
         "Lint passes"
       ],
       "priority": 6,
-      "passes": false,
+      "passes": true,
       "notes": "If an icon is added it is aria-hidden lucide-react and registered in docs/guideline/ui_styling_guide.md §12. Use the payment field's existing disabled: styling in src/app/ausgabe/serve-form.tsx."
     },
     {
@@ -147,7 +147,7 @@
         "Lint passes"
       ],
       "priority": 7,
-      "passes": false,
+      "passes": true,
       "notes": ""
     },
     {
@@ -166,7 +166,7 @@
         "Lint passes"
       ],
       "priority": 8,
-      "passes": false,
+      "passes": true,
       "notes": ""
     },
     {
@@ -184,7 +184,7 @@
         "Lint passes"
       ],
       "priority": 9,
-      "passes": false,
+      "passes": true,
       "notes": ""
     }
   ]

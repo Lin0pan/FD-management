@@ -115,7 +115,8 @@ CREATE TABLE "DistributionSession" (
     "startedAt" DATETIME NOT NULL,
     "endedAt" DATETIME,
     "discardedAt" DATETIME,
-    "groups" TEXT NOT NULL
+    "groups" TEXT NOT NULL,
+    "free" BOOLEAN NOT NULL DEFAULT false
 );
 
 -- CreateTable

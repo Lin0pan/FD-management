@@ -37,6 +37,8 @@ export interface NewDistributionRecord {
 /** A persisted distribution record. `id` is the surrogate key a correction addresses it by. */
 export interface DistributionRecord extends NewDistributionRecord {
   readonly id: number;
+  /** Whether its session was free — the session's flag (ADR-025). */
+  readonly free: boolean;
 }
 
 /**

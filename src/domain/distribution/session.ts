@@ -9,7 +9,7 @@
  */
 
 import { GROUPS, type Group } from "../customer/group";
-import { InvalidSessionGroups, MissingRequiredField } from "../errors";
+import { InvalidSessionGroups, MissingRequiredField, PaymentInFreeSession } from "../errors";
 import type { Cents } from "../money";
 
 /**
@@ -26,6 +26,8 @@ export interface DistributionSession {
   /** `null` while the session is running. Only a human ever fills it in (FR-5). */
   readonly endedAt: Date | null;
   readonly groups: SessionGroups;
+  /** A „Kostenlose Ausgabe": no money taken (ADR-025). */
+  readonly free: boolean;
 }
 
 /** What an afternoon came to. Derived from its hand-outs at every read, never stored (ADR-015). */
@@ -114,6 +116,26 @@ export function proposeGroups(lastSession: DistributionSession | null): SessionG
   // A session that served both groups leaves nothing "not up", and both are proposed again.
   const notUpLastTime = GROUPS.filter((group) => !servesGroup(lastSession.groups, group));
   return createSessionGroups(notUpLastTime.length === 0 ? GROUPS : notUpLastTime);
+}
+
+/**
+ * What a hand-out at this session costs: the price the settings set, or nothing at a free session.
+ * Every use case that stores or shows a price asks here, so no screen decides „free" on its own.
+ */
+export function priceInSession(session: DistributionSession, priceCents: Cents): Cents {
+  return session.free ? 0 : priceCents;
+}
+
+/**
+ * @throws {PaymentInFreeSession} if any amount was handed over at a free session (ADR-025).
+ */
+export function requireNoPaymentIfFree(
+  session: Pick<DistributionSession, "free">,
+  paidCents: Cents,
+): void {
+  if (session.free && paidCents !== 0) {
+    throw new PaymentInFreeSession(paidCents);
+  }
 }
 
 /**

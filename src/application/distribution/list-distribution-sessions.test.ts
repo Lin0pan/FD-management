@@ -21,11 +21,12 @@ function ended(id: number, startedAt: Date, groups: ReadonlyArray<"RED" | "BLUE"
     startedAt,
     endedAt: new Date(startedAt.getTime() + END_OF_AFTERNOON),
     groups: createSessionGroups(groups),
+    free: false,
   };
 }
 
 function running(id: number, startedAt: Date, groups: ReadonlyArray<"RED" | "BLUE">) {
-  return { id, startedAt, endedAt: null, groups: createSessionGroups(groups) };
+  return { id, startedAt, endedAt: null, groups: createSessionGroups(groups), free: false };
 }
 
 /**
@@ -190,6 +191,25 @@ describe("listDistributionSessions", () => {
     expect(listed).toMatchObject([
       { id: 2, households: 17, totalPaidCents: 9400 },
       { id: 1, households: 3, totalPaidCents: 1650 },
+    ]);
+  });
+
+  it("marks a free session in the list of afternoons", async () => {
+    const sessions = new FakeDistributionSessionRepository(
+      { ...ended(1, FIRST, ["RED"]), free: true },
+      ended(2, SECOND, ["BLUE"]),
+      { ...running(3, THIRD, ["RED"]), free: true },
+    );
+
+    const listed = await listDistributionSessions({
+      sessions,
+      records: new FakeDistributionRecordRepository(),
+    });
+
+    expect(listed.map((row) => [row.id, row.free])).toEqual([
+      [3, true],
+      [2, false],
+      [1, true],
     ]);
   });
 

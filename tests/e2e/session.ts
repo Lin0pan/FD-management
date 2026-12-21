@@ -20,14 +20,19 @@ import { hydrated } from "./day";
  */
 
 /**
- * Start an afternoon serving `groups`, as a staff member does: pick the radio, press the button.
+ * Start an afternoon serving `groups`, as a staff member does: pick the radio, tick „Kostenlose
+ * Ausgabe" when `free`, press the button.
  *
  * A session the previous attempt left running is ended first. CI runs with `retries: 2` and these
  * blocks are `mode: "serial"`, so a retry replays `beforeAll` against the register the failed
  * attempt left behind — the same reason `releaseNumbers` exists, and without this the retry would
  * die on „Es läuft bereits eine Ausgabe" nowhere near the hiccup that caused it.
  */
-export async function startSession(page: Page, groups: GroupOption): Promise<void> {
+export async function startSession(
+  page: Page,
+  groups: GroupOption,
+  { free = false }: { free?: boolean } = {},
+): Promise<void> {
   await page.goto("/ausgabe");
   if ((await page.getByTestId("session-header").count()) > 0) {
     await endSession(page);
@@ -37,6 +42,9 @@ export async function startSession(page: Page, groups: GroupOption): Promise<voi
   // at all — the window `day.ts` explains, and the radio is inside the same form.
   await hydrated(page.getByTestId("session-start-submit"));
   await page.locator(`#session-groups-${groups}`).check();
+  if (free) {
+    await page.getByTestId("session-free").check();
+  }
   await page.getByTestId("session-start-submit").click();
 
   await expect(page.getByTestId("session-header")).toBeVisible();

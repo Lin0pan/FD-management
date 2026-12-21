@@ -515,6 +515,9 @@ model DistributionSession {
   /// and `AuditEntry.changedFields` already stores a list this way; `parseSessionGroups` reads it.
   groups String
 
+  /// Whether it takes no money: every hand-out at it stores price and payment 0 (ADR-025).
+  free Boolean @default(false)
+
   records   DistributionRecord[]
   reminders ReminderLog[]
 

@@ -209,6 +209,7 @@ function session(id: number, running = false): DistributionSession {
     startedAt,
     endedAt: running ? null : new Date(startedAt.getTime() + 3 * 60 * 60 * 1000),
     groups: createSessionGroups(["RED"]),
+    free: false,
   };
 }
 

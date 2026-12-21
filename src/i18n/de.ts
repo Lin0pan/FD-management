@@ -126,13 +126,19 @@ function householdCount(count: number): string {
   return count === 1 ? "1 Haushalt" : `${count} Haushalte`;
 }
 
-/**
- * What an afternoon came to, in one clause: „7 Haushalte versorgt, 42,50 € eingenommen“. Read
- * twice — in the confirmation that ends a session and in the summary of the one that ended last —
- * and lifted here so the two cannot come to word the same figures differently.
- */
+/** What an ordinary afternoon came to, in one clause: „7 Haushalte versorgt, 42,50 € eingenommen“. */
 function servedAndTook(households: number, totalPaidCents: number): string {
   return `${householdCount(households)} versorgt, ${formatEuros(totalPaidCents)} eingenommen`;
+}
+
+/**
+ * The one sentence an afternoon is summed up in — on ending, as „Letzte Ausgabe“ and on its detail —
+ * lifted so the three cannot drift. A free one says so instead of „0,00 € eingenommen“ (US-47).
+ */
+function sessionSummary(households: number, totalPaidCents: number, free: boolean): string {
+  return free
+    ? `${householdCount(households)} versorgt, kostenlose Ausgabe.`
+    : `${servedAndTook(households, totalPaidCents)}.`;
 }
 
 /**
@@ -707,6 +713,11 @@ export const de = {
         price: "Preis",
       },
       /**
+       * „Gefordert“ of a hand-out at a free session (US-47.8): nothing was asked, and a bare
+       * „0,00 €“ beside a household in debt would read as a waived debt rather than a free afternoon.
+       */
+      historyFree: "kostenlos",
+      /**
        * How the payment stood against what was asked that day: „−2,00 €“ short, „+2,00 €“ over,
        * „genau“ exact.
        *
@@ -1173,6 +1184,8 @@ export const de = {
        * serves.
        */
       running: "Ausgabe läuft",
+      /** Beside the group badges while a free afternoon runs: the counter and the Start screen. */
+      free: "Kostenlose Ausgabe",
       /**
        * The counter's header line: the day the afternoon *started* and its ISO week,
        * „Mo 12.10.2026 · KW 42“ (US-41.3). Indexed by `getUTCDay()`, so Sunday comes first.
@@ -1192,6 +1205,10 @@ export const de = {
           BLUE: "Blau",
           BOTH: "Rot und Blau",
         },
+        /** Never proposed from history, unlike the groups (US-47.5). */
+        freeLabel: "Kostenlose Ausgabe",
+        /** The one-way door, which is what earns the hint its place (`ui_styling_guide.md` §8). */
+        freeHint: "Es wird kein Geld erfasst. Lässt sich nach dem Start nicht mehr ändern.",
         submit: "Ausgabe starten",
         submitting: "Wird gestartet …",
         errors: {
@@ -1203,8 +1220,7 @@ export const de = {
       /** Ending is the freeze (FR-14); the confirmation names the afternoon's totals that it fixes. */
       end: {
         open: "Ausgabe beenden",
-        confirm: (households: number, totalPaidCents: number): string =>
-          `${servedAndTook(households, totalPaidCents)}.`,
+        confirm: sessionSummary,
         submit: "Ja, Ausgabe beenden",
         submitting: "Wird beendet …",
         errors: {
@@ -1236,8 +1252,7 @@ export const de = {
         heading: "Letzte Ausgabe",
         startedAt,
         endedAt,
-        summary: (households: number, totalPaidCents: number): string =>
-          `${servedAndTook(households, totalPaidCents)}.`,
+        summary: sessionSummary,
       },
       /**
        * The Start screen while an afternoon runs (US-34.9). It states the two facts the counter
@@ -1286,6 +1301,8 @@ export const de = {
       running: "Läuft",
       /** What that row's two figures are, in the one word that says it. */
       provisional: "vorläufig",
+      /** The „Summe“ of a free afternoon, in place of a 0,00 € that would read as nobody paying. */
+      free: "kostenlos",
       empty: "Es wurde noch keine Ausgabe erfasst.",
       table: {
         date: "Datum",
@@ -1304,8 +1321,7 @@ export const de = {
         heading: (day: string): string => `Ausgabe vom ${day}`,
         startedAt,
         endedAt,
-        summary: (households: number, totalPaidCents: number): string =>
-          `${servedAndTook(households, totalPaidCents)}.`,
+        summary: sessionSummary,
         /** A typed or a stale URL — a discarded afternoon reads the same as one that never was. */
         notFound: "Dieser Ausgabetermin wurde nicht gefunden.",
         empty: "An dieser Ausgabe hat niemand etwas abgeholt.",
@@ -1500,6 +1516,8 @@ export const de = {
         notFound: "Der Eintrag wurde nicht gefunden. Bitte die Seite neu laden.",
         /** The field takes euros as DF write them — `4`, `4,00` and `4.00` all read the same. */
         notAnAmount: "Kein gültiger Betrag, z. B. 4,00.",
+        /** Only a stale or tampered form reaches it: the field is disabled at a free afternoon. */
+        paymentInFreeSession: "Bei einer kostenlosen Ausgabe wird kein Geld erfasst.",
         unknown: "Die Ausgabe konnte nicht gespeichert werden.",
       },
     },

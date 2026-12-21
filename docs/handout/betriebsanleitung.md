@@ -109,12 +109,20 @@ nach einem Grund und warnt nicht. **Während die Ausgabe läuft, lässt sich die
 ändern.** Wurde versehentlich die falsche gewählt, verwerfen Sie die Ausgabe (siehe unten) und
 starten sie neu.
 
+**Kostenlose Ausgabe.** Wird an diesem Nachmittag nichts berechnet — etwa bei einer Sonderaktion —,
+setzen Sie vor dem Start den Haken bei **Kostenlose Ausgabe**. Er ist jedes Mal zunächst leer. Bei
+einer kostenlosen Ausgabe wird **kein Geld erfasst**, auch keine alte Schuld: Der Betrag steht für
+jeden Haushalt fest auf 0,00 €. Der Saldo bleibt, wie er ist, und wird bei der nächsten gewöhnlichen
+Ausgabe beglichen. Auch der Haken **lässt sich nach dem Start nicht mehr ändern** — wie bei der
+Gruppe hilft dann nur, die Ausgabe zu verwerfen und neu zu starten, solange noch niemand erfasst
+ist.
+
 Es kann immer nur **eine** Ausgabe gleichzeitig laufen.
 
 **Beenden.** Am Ende des Nachmittags **Ausgabe beenden**. Die Software beendet von sich aus nie eine
 Ausgabe — nicht um Mitternacht, nicht nach einer Wartezeit und auch nicht, wenn Sie die nächste
 starten. Vor dem Beenden nennt sie Ihnen, wie viele Haushalte versorgt wurden und wie viel Geld
-eingenommen wurde. Dass nicht alle Haushalte einer Gruppe gekommen sind, ist der Normalfall und wird
+eingenommen wurde — bei einer kostenlosen Ausgabe stattdessen, dass sie kostenlos war. Dass nicht alle Haushalte einer Gruppe gekommen sind, ist der Normalfall und wird
 nirgends angemahnt.
 
 > **Mit dem Beenden sind die Einträge dieser Ausgabe festgeschrieben.** Betrag ändern und Eintrag
@@ -347,7 +355,9 @@ dem gezahlten Betrag steht **−2,00 €**, wenn an dem Tag 2,00 € zu wenig ü
 wenn es 2,00 € zu viel waren, und **genau**, wenn der geforderte Betrag genau gezahlt wurde. Dieser
 Hinweis ist zusätzlich rot, blau oder grün hinterlegt — auch hier nur als Wiederholung dessen, was
 schon dasteht. **Gefordert** ist dabei der Betrag, der an jenem Tag verlangt wurde (der Preis, um den
-damaligen Saldo verschoben), **Preis** die reinen Kosten der Woche.
+damaligen Saldo verschoben), **Preis** die reinen Kosten der Woche. Bei einer kostenlosen Ausgabe
+steht unter **Gefordert** das Wort **kostenlos**, gezahlt sind 0,00 € und der Hinweis lautet
+**genau** — eine alte Schuld bleibt im Saldo stehen.
 
 Der **geforderte Betrag** ist der, den Sie heute kassieren — unter **Ausgabe** steht er neben
 **Gezahlt** in Klammern („von 4,00 €"): der Preis dieser Woche, um den Saldo erhöht

@@ -58,6 +58,7 @@ erDiagram
         datetime endedAt "null while it runs; the freeze"
         datetime discardedAt "stamped, never deleted"
         string groups "RED, BLUE or RED,BLUE"
+        boolean free "chosen at the start, never changed"
     }
     DistributionRecord {
         int sessionId FK "the afternoon it belongs to, for good"
@@ -281,6 +282,11 @@ Policy is `SettingsVersion` rows, not constants — [ADR-005](adr/005-keep-busin
   it never goes below zero because credit is never paid out in cash. The **Maximalpreis caps the
   price, not the amount asked for** — an old debt is added on top of a capped price and is not itself
   capped.
+- **A free session charges nothing, and only the session says so.** Each hand-out at it stores price
+  0 and paid 0, and a non-zero payment is refused; `free` lives on `DistributionSession` alone and
+  reaches a hand-out by a join. Because a stored 0 against an old debt would replay as a short
+  payment, `replayPayments` asks 0 of a free hand-out — the balance itself needs no special case
+  ([ADR-025](adr/025-a-free-distribution-session-charges-nothing-and-only-the-session-says-it-is-free.md)).
 
 ## Errors and feedback
 
@@ -306,8 +312,8 @@ tell its volunteers apart — [ADR-006](adr/006-record-what-when-and-why-in-the-
   session**, ticking a card off as printed and taking that back
   ([ADR-022](adr/022-record-when-a-card-was-printed-on-the-card-row.md)), switching a campaign
   reminder on, renaming it and switching it off. Skipping one is a defect, not an omission.
-- **A session is written to the log only when it ends**, in one entry carrying both instants and the
-  groups it served. Starting writes nothing, because an entry at the start would show a session that
+- **A session is written to the log only when it ends**, in one entry carrying both instants, the
+  groups it served and whether it was free. Starting writes nothing, because an entry at the start would show a session that
   began and never ended; a session discarded while empty writes nothing either, so DF get no
   paperwork for a misclick
   ([ADR-020](adr/020-the-distribution-session-not-the-calendar-is-what-a-hand-out-belongs-to.md)).

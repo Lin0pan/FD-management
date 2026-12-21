@@ -60,10 +60,14 @@ export type ServeMode =
        */
       readonly customerNumber: number;
       readonly amountToPayCents: number;
+      /** A free afternoon takes no money, so „Gezahlt" stands disabled at 0,00 € (US-47.6). */
+      readonly free: boolean;
     }
   | {
       readonly kind: "correct";
       readonly record: SessionRecordProps;
+      /** Whether the record's (running) afternoon is free: then removal is all there is to do. */
+      readonly free: boolean;
       /** Submitted with a removal, so the redirect comes back to the same lookup. */
       readonly lookedUpNumber: string;
     }
@@ -175,7 +179,7 @@ export function ActionButton(): React.ReactElement {
         name="action"
         value="SET_PAYMENT"
         variant="outline"
-        disabled={pending || edited}
+        disabled={pending || edited || mode.free}
         data-testid="correct-save"
         className="h-14 rounded-xl px-6 text-lg font-semibold"
       >
@@ -224,6 +228,7 @@ export function PaidTile(): React.ReactElement | null {
   const overpayment = overpaymentIn(state);
   const problem = state.status === "error" ? problemAt(state.fields, "betrag") : null;
   const refused = mode.kind === "refused";
+  const free = mode.kind !== "refused" && mode.free;
   const words = de.distribution.serve;
 
   const opening =
@@ -245,7 +250,7 @@ export function PaidTile(): React.ReactElement | null {
         className={cn(
           "flex flex-col gap-0.5 rounded-[10px] border border-input bg-card px-3 py-1.5 focus-within:ring-2 focus-within:ring-ring",
           problem !== null && "ring-2 ring-destructive focus-within:ring-destructive",
-          refused && "opacity-50",
+          (refused || free) && "opacity-50",
         )}
       >
         <span className="flex items-baseline gap-1 text-sm leading-snug">
@@ -274,7 +279,7 @@ export function PaidTile(): React.ReactElement | null {
             id={fieldId}
             inputMode="decimal"
             autoComplete="off"
-            disabled={refused}
+            disabled={refused || free}
             defaultValue={defaultCents === null ? "" : formatEuroAmount(defaultCents)}
             onFocus={(event) => event.currentTarget.select()}
             onKeyDown={guardEnter}
@@ -290,6 +295,10 @@ export function PaidTile(): React.ReactElement | null {
           <span aria-hidden="true" className="text-lg font-semibold">
             {EURO_SIGN}
           </span>
+          {/* A disabled field is not submitted, and a missing amount must stay a refusal (ADR-025). */}
+          {free && mode.kind === "serve" ? (
+            <input type="hidden" name="betrag" form={FORM_ID} value={formatEuroAmount(0)} />
+          ) : null}
         </span>
       </div>
       {problem === null ? null : (

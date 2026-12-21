@@ -955,7 +955,7 @@ function distributionEvents(
       // The afternoon itself (US-34): every hand-out below belongs to it, and it is ended before the
       // next event runs — the demo register is one DF are handed between distributions, never in the
       // middle of one.
-      const session = await deps.sessions.start(createSessionGroups([day.colour]), day.at);
+      const session = await deps.sessions.start(createSessionGroups([day.colour]), false, day.at);
       // Before the hand-outs, as at a counter: the certificate is looked at when the card is
       // presented, so a receipt frozen below carries the count this afternoon left behind.
       for (const key of reminded.get(day.at.getTime()) ?? []) {

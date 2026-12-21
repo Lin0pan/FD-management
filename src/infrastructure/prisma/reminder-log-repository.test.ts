@@ -51,9 +51,9 @@ beforeEach(async () => {
   await clearRegister(prisma);
   // Two ended sessions rather than one running: a reminder belongs to the session it was given in,
   // and these tests are about the constraint, not about what may still be written.
-  thisSession = (await sessions.start(createSessionGroups(["RED"]), TODAY)).id;
+  thisSession = (await sessions.start(createSessionGroups(["RED"]), false, TODAY)).id;
   await sessions.end(thisSession, TODAY);
-  nextSession = (await sessions.start(createSessionGroups(["BLUE"]), NEXT_WEEK)).id;
+  nextSession = (await sessions.start(createSessionGroups(["BLUE"]), false, NEXT_WEEK)).id;
   await sessions.end(nextSession, NEXT_WEEK);
 });
 

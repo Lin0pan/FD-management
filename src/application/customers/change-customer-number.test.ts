@@ -119,7 +119,7 @@ class FakeDistributionRecordRepository implements DistributionRecordRepository {
 
   create(record: NewDistributionRecord): Promise<DistributionRecord> {
     this.writes += 1;
-    const stored = { ...record, id: this.records.length + 1 };
+    const stored = { ...record, id: this.records.length + 1, free: false };
     this.records.push(stored);
     return Promise.resolve(stored);
   }
@@ -178,6 +178,7 @@ const RUNNING_SESSION: DistributionSession = {
   startedAt: new Date(TODAY),
   endedAt: null,
   groups: createSessionGroups(["RED", "BLUE"]),
+  free: false,
 };
 
 /** One afternoon behind them, so the household's missed count is not trivially zero either side. */
@@ -186,6 +187,7 @@ const ENDED_SESSION: DistributionSession = {
   startedAt: new Date("2026-08-20T14:00:00.000Z"),
   endedAt: new Date("2026-08-20T17:00:00.000Z"),
   groups: createSessionGroups(["RED"]),
+  free: false,
 };
 
 class FakeDistributionSessionRepository implements DistributionSessionRepository {
@@ -568,6 +570,7 @@ function handOut(
     showedUp: true,
     paidCents,
     priceCents,
+    free: false,
   };
 }
 

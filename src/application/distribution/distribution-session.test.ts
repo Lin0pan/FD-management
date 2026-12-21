@@ -77,6 +77,7 @@ function session(overrides: Partial<DistributionSession> = {}): DistributionSess
     startedAt: overrides.startedAt ?? new Date(STARTED),
     endedAt: overrides.endedAt ?? null,
     groups: overrides.groups ?? createSessionGroups(["RED"]),
+    free: overrides.free ?? false,
   };
 }
 
@@ -139,13 +140,13 @@ class FakeDistributionSessionRepository implements DistributionSessionRepository
     );
   }
 
-  start(groups: SessionGroups, at: Date): Promise<DistributionSession> {
+  start(groups: SessionGroups, free: boolean, at: Date): Promise<DistributionSession> {
     // The store is the final authority on "one at a time", as the `one_running_session` index is.
     const running = this.visible.find((row) => row.session.endedAt === null);
     if (running !== undefined) {
       return Promise.reject(new DistributionSessionAlreadyRunning(running.session.id));
     }
-    const session = { id: this.nextId++, startedAt: at, endedAt: null, groups };
+    const session = { id: this.nextId++, startedAt: at, endedAt: null, groups, free };
     this.rows.push({ discardedAt: null, session });
     return Promise.resolve(session);
   }
@@ -354,6 +355,7 @@ function handout(id: number, paidCents: Cents, sessionId = RUNNING_ID): Distribu
     showedUp: true,
     paidCents,
     priceCents: 500 as Cents,
+    free: false,
   };
 }
 
@@ -447,7 +449,7 @@ describe("startDistributionSession", () => {
   }
 
   it("starts the afternoon at the instant the button was pressed", async () => {
-    const started = await startDistributionSession(deps(), { groups: ["BLUE"] });
+    const started = await startDistributionSession(deps(), { groups: ["BLUE"], free: false });
 
     expect(started.startedAt).toEqual(new Date(STARTED));
     expect(started.endedAt).toBeNull();
@@ -458,29 +460,52 @@ describe("startDistributionSession", () => {
   it("refuses a second session while one is running", async () => {
     sessions = new FakeDistributionSessionRepository(session());
 
-    await expect(startDistributionSession(deps(), { groups: ["RED"] })).rejects.toBeInstanceOf(
-      DistributionSessionAlreadyRunning,
-    );
+    await expect(
+      startDistributionSession(deps(), { groups: ["RED"], free: false }),
+    ).rejects.toBeInstanceOf(DistributionSessionAlreadyRunning);
     expect(sessions.rows).toHaveLength(1);
   });
 
   it("refuses a session that serves no group", async () => {
-    await expect(startDistributionSession(deps(), { groups: [] })).rejects.toBeInstanceOf(
-      MissingRequiredField,
-    );
+    await expect(
+      startDistributionSession(deps(), { groups: [], free: false }),
+    ).rejects.toBeInstanceOf(MissingRequiredField);
     expect(sessions.rows).toHaveLength(0);
   });
 
   it("orders the chosen groups RED before BLUE, whichever way the form sent them", async () => {
-    const started = await startDistributionSession(deps(), { groups: ["BLUE", "RED"] });
+    const started = await startDistributionSession(deps(), {
+      groups: ["BLUE", "RED"],
+      free: false,
+    });
 
     expect(started.groups).toEqual(["RED", "BLUE"]);
+  });
+
+  it("starts a free session when asked, and keeps it free", async () => {
+    const started = await startDistributionSession(deps(), { groups: ["RED"], free: true });
+
+    expect(started.free).toBe(true);
+    expect((await sessions.findRunning())?.free).toBe(true);
+  });
+
+  it("starts an ordinary session unless asked for a free one", async () => {
+    const started = await startDistributionSession(deps(), { groups: ["RED"], free: false });
+
+    expect(started.free).toBe(false);
+  });
+
+  it("writes nothing to the log on starting a free session", async () => {
+    // Free changes the money, not the rule that the one entry is written at the end (ADR-020).
+    await startDistributionSession(deps(), { groups: ["RED"], free: true });
+
+    expect(audit.entries).toHaveLength(0);
   });
 
   it("writes nothing to the log when a session is started", async () => {
     // A session that began and never ended is nowhere in the log: the entry is written at the end,
     // where it can name both instants at once (US-34, FR-13).
-    await startDistributionSession(deps(), { groups: ["RED"] });
+    await startDistributionSession(deps(), { groups: ["RED"], free: false });
 
     expect(audit.entries).toHaveLength(0);
   });
@@ -597,10 +622,19 @@ describe("endDistributionSession", () => {
     expect(audit.entries).toHaveLength(1);
     expect(audit.entries[0]).toEqual({
       what: "distribution.session.ended",
-      changedFields: ["startedAt", "endedAt", "groups"],
+      changedFields: ["startedAt", "endedAt", "groups", "free"],
       when: new Date(ENDED),
-      why: `startedAt=${STARTED}, groups=RED,BLUE, households=1, totalPaid=500`,
+      why: `startedAt=${STARTED}, groups=RED,BLUE, free=false, households=1, totalPaid=500`,
     });
+  });
+
+  it("states on the ending entry that the session was free", async () => {
+    sessions = new FakeDistributionSessionRepository(session({ free: true }));
+
+    await endDistributionSession(deps());
+
+    expect(audit.entries[0]?.why).toContain("free=true");
+    expect(audit.entries[0]?.changedFields).toContain("free");
   });
 
   it("refuses to end when no session is running", async () => {
@@ -765,6 +799,7 @@ describe("reopenDistributionSession", () => {
       startedAt: new Date(LATER),
       endedAt: null,
       groups: createSessionGroups(["BLUE"]),
+      free: false,
     });
 
     await expect(
@@ -779,6 +814,19 @@ describe("reopenDistributionSession", () => {
     ).rejects.toBeInstanceOf(DistributionSessionNotReopenable);
     expect((await sessions.findById(EARLIER_ID))?.endedAt).not.toBeNull();
     expect(frozenIn(records)).toHaveLength(1);
+  });
+
+  it("keeps a reopened free session free", async () => {
+    sessions = new FakeDistributionSessionRepository(
+      session({ endedAt: new Date(ENDED), free: true }),
+    );
+
+    await reopenDistributionSession(deps(), {
+      sessionId: RUNNING_ID,
+      reason: "Zahlung nachtragen",
+    });
+
+    expect((await sessions.findRunning())?.free).toBe(true);
   });
 
   it("thaws the frozen state when the session is reopened", async () => {
@@ -903,6 +951,18 @@ describe("readDistributionSessionState", () => {
     );
 
     expect(state.running?.canDiscard).toBe(false);
+  });
+
+  it("tells the counter and the last-afternoon panel which session is free", async () => {
+    const sessions = new FakeDistributionSessionRepository(
+      session({ id: EARLIER_ID, endedAt: new Date(ENDED), free: true }),
+      session({ free: false }),
+    );
+
+    const state = await readDistributionSessionState(deps(sessions));
+
+    expect(state.running?.session.free).toBe(false);
+    expect(state.lastEnded?.session.free).toBe(true);
   });
 
   it("sums what the afternoon that ended last came to", async () => {

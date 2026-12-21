@@ -209,13 +209,13 @@ async function endWithSummary(
   await page.goto("/ausgabe");
   await page.getByTestId("session-end-open").click();
   await expect(page.getByTestId("session-end-confirm")).toHaveText(
-    de.distribution.session.end.confirm(households, totalPaidCents),
+    de.distribution.session.end.confirm(households, totalPaidCents, false),
   );
   await page.getByTestId("session-end-submit").click();
 
   await expect(page.getByTestId("session-start-submit")).toBeVisible();
   await expect(page.getByTestId("last-session-summary")).toHaveText(
-    de.distribution.session.last.summary(households, totalPaidCents),
+    de.distribution.session.last.summary(households, totalPaidCents, false),
   );
 }
 
@@ -462,7 +462,7 @@ test.describe("Ausgabe starten und beenden", () => {
     // all: nothing is written down about it, which is what the confirmation promised.
     await expect(page.getByTestId("session-start-submit")).toBeVisible();
     await expect(page.getByTestId("last-session-summary")).toHaveText(
-      words.last.summary(1, CORRECTED_CENTS),
+      words.last.summary(1, CORRECTED_CENTS, false),
     );
   });
 });

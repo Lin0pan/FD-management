@@ -2,7 +2,7 @@
 
 _Last reviewed: 2026-10-11_
 
-A timeline. The twenty-four decisions that constrain future work and are hard to reverse have an ADR
+A timeline. The twenty-five decisions that constrain future work and are hard to reverse have an ADR
 of their own in [`adr/`](adr/); the smaller ones below them are recorded as a row and nothing more,
 because a decision log full of trivia teaches people to skim it.
 
@@ -34,6 +34,7 @@ because a decision log full of trivia teaches people to skim it.
 | [022](adr/022-record-when-a-card-was-printed-on-the-card-row.md)                                   | Record when a card was printed on the card row                                    | Accepted | 2026-10-01 |
 | [023](adr/023-delete-a-campaign-reminder-s-ticks-when-it-is-switched-off.md)                       | Delete a campaign reminder's ticks when it is switched off                        | Accepted | 2026-10-11 |
 | [024](adr/024-do-not-audit-the-individual-campaign-reminder-tick.md)                               | Do not audit the individual campaign reminder tick                                | Accepted | 2026-10-11 |
+| [025](adr/025-a-free-distribution-session-charges-nothing-and-only-the-session-says-it-is-free.md) | A free distribution session charges nothing and only the session says it is free  | Accepted | 2026-12-21 |
 
 ## Smaller decisions, recorded without an ADR
 

@@ -69,7 +69,7 @@ function permitsServing(verdict: Verdict): boolean {
  * What the mask's write offers for this lookup (the PRD's state table). Today's record comes first:
  * a household served and then blocked still has a record somebody may need to correct.
  */
-function serveModeFor(lookup: CounterLookup | null, nummer: string): ServeMode {
+function serveModeFor(lookup: CounterLookup | null, nummer: string, free: boolean): ServeMode {
   if (lookup === null || lookup.customer === null || lookup.customerId === null) {
     return { kind: "none" };
   }
@@ -78,6 +78,7 @@ function serveModeFor(lookup: CounterLookup | null, nummer: string): ServeMode {
     return {
       kind: "correct",
       lookedUpNumber: nummer,
+      free,
       record: {
         recordId: record.recordId,
         time: germanTime(record.at),
@@ -93,6 +94,7 @@ function serveModeFor(lookup: CounterLookup | null, nummer: string): ServeMode {
       customerId: lookup.customerId,
       customerNumber: lookup.customer.customerNumber,
       amountToPayCents: lookup.customer.amountToPayCents,
+      free,
     };
   }
   return { kind: "refused" };
@@ -110,7 +112,11 @@ function SessionHeader({
   roster: CounterRosterView;
 }): React.ReactElement {
   return (
-    <RunningSessionControls summary={running.summary} canDiscard={running.canDiscard}>
+    <RunningSessionControls
+      summary={running.summary}
+      free={running.session.free}
+      canDiscard={running.canDiscard}
+    >
       <h1 className={H1}>{de.distribution.heading}</h1>
       <p data-testid="session-day" className="text-lg text-muted-foreground tabular-nums">
         {germanSessionDay(running.session.startedAt)}
@@ -118,6 +124,7 @@ function SessionHeader({
       <SessionGroupBadges
         groups={running.session.groups}
         testId="session-groups"
+        free={running.session.free}
         className="h-6 px-2.5 text-sm"
       />
       <SessionTally roster={roster} />
@@ -166,7 +173,11 @@ function LastSessionCard({ ended }: { ended: EndedSession }): React.ReactElement
             </p>
           )}
           <p data-testid="last-session-summary">
-            {words.summary(ended.summary.households, ended.summary.totalPaidCents)}
+            {words.summary(
+              ended.summary.households,
+              ended.summary.totalPaidCents,
+              ended.session.free,
+            )}
           </p>
         </div>
         {ended.canReopen ? <ReopenSessionControls sessionId={ended.session.id} /> : null}
@@ -403,7 +414,7 @@ export default async function DistributionPage({
   const counter = counterReads?.counter ?? null;
   const lookup = counter?.lookup ?? null;
   const lookedUpNumber = typeof nummer === "string" ? nummer : "";
-  const mode = serveModeFor(lookup, lookedUpNumber);
+  const mode = serveModeFor(lookup, lookedUpNumber, counterReads?.running.session.free ?? false);
 
   return (
     // Six write controls stand here. One answer at a time, so a confirmation from the household

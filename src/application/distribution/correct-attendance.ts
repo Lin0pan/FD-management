@@ -12,12 +12,13 @@
  *
  * **A new payment is judged against what was asked at that record's own session.** Today's amount to
  * pay already has this record's payment folded in, so a household settling an old debt would read as
- * paying ahead.
+ * paying ahead. At a free session nothing was asked and nothing but 0 may be set (US-47).
  */
 
 import { canCorrect } from "@/domain/distribution/attendance";
 import { askedForRecord } from "@/domain/distribution/balance";
 import { requirePayment } from "@/domain/distribution/distributionRecord";
+import { requireNoPaymentIfFree } from "@/domain/distribution/session";
 import {
   DistributionRecordNotFound,
   OverpaymentNotConfirmed,
@@ -63,6 +64,7 @@ export type CorrectAttendanceInput =
  * @throws {DistributionRecordNotFound} if no record holds `recordId`.
  * @throws {RecordNoLongerCorrectable} if the session the record belongs to has ended.
  * @throws {InvalidPaymentAmount} if the amount is not a whole, non-negative number of cents.
+ * @throws {PaymentInFreeSession} if any amount is set on a hand-out from a free session (US-47).
  * @throws {OverpaymentNotConfirmed} if more than that session's amount was handed over unconfirmed.
  */
 export async function correctAttendance(
@@ -75,7 +77,8 @@ export async function correctAttendance(
   if (record === null) {
     throw new DistributionRecordNotFound(input.recordId);
   }
-  if (!canCorrect(await deps.sessions.findById(record.sessionId))) {
+  const ownSession = await deps.sessions.findById(record.sessionId);
+  if (ownSession === null || !canCorrect(ownSession)) {
     throw new RecordNoLongerCorrectable(input.recordId, record.sessionId);
   }
 
@@ -92,6 +95,7 @@ export async function correctAttendance(
 
   // Shape before meaning: an unreadable number is refused without a second read of the store.
   requirePayment(input.paidCents);
+  requireNoPaymentIfFree(ownSession, input.paidCents);
 
   // What the counter asked at the session this record was made in — replayed from the history, since
   // nothing stores it. The same question `lookupCustomer` asks, answered in one place.

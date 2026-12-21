@@ -23,6 +23,8 @@ export interface StartDistributionSessionInput {
    * here rather than in the component, so a session serving nobody is refused where the rule lives.
    */
   readonly groups: ReadonlyArray<Group>;
+  /** Whether the afternoon takes no money (ADR-025). */
+  readonly free: boolean;
 }
 
 /**
@@ -33,7 +35,7 @@ export interface StartDistributionSessionInput {
  */
 export async function startDistributionSession(
   deps: StartDistributionSessionDeps,
-  { groups }: StartDistributionSessionInput,
+  { groups, free }: StartDistributionSessionInput,
 ): Promise<DistributionSession> {
   // The running session first: told that the form is incomplete, a staff member would fix the form
   // when what is actually in their way is the afternoon somebody else has under way.
@@ -44,5 +46,5 @@ export async function startDistributionSession(
 
   // The store is asked anyway and is the final authority, exactly as it is for a customer number:
   // two workstations pressing the button in the same second are settled by the database (US-34.3).
-  return deps.sessions.start(createSessionGroups(groups), deps.clock.now());
+  return deps.sessions.start(createSessionGroups(groups), free, deps.clock.now());
 }

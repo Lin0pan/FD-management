@@ -17,6 +17,7 @@ function session(
     startedAt: new Date(`${day}T14:00:00.000Z`),
     endedAt: running ? null : new Date(`${day}T17:30:00.000Z`),
     groups: createSessionGroups(groups),
+    free: false,
   };
 }
 

@@ -63,9 +63,9 @@ afterAll(async () => {
 
 beforeEach(async () => {
   await clearRegister(prisma);
-  thisSession = (await sessions.start(createSessionGroups(["RED"]), MORNING)).id;
+  thisSession = (await sessions.start(createSessionGroups(["RED"]), false, MORNING)).id;
   await sessions.end(thisSession, JUST_AFTER_MIDNIGHT);
-  nextSession = (await sessions.start(createSessionGroups(["BLUE"]), NEXT_WEEK)).id;
+  nextSession = (await sessions.start(createSessionGroups(["BLUE"]), false, NEXT_WEEK)).id;
   await sessions.end(nextSession, NEXT_WEEK);
 });
 
@@ -145,6 +145,7 @@ describe("PrismaDistributionRecordRepository.create", () => {
       showedUp: true,
       paidCents: PART_PAYMENT,
       priceCents: PRICE,
+      free: false,
     });
     expect(await prisma.distributionRecord.count({ where: { customerId } })).toBe(1);
   });
@@ -346,6 +347,26 @@ describe("PrismaDistributionRecordRepository reads and corrections", () => {
       DistributionRecordNotFound,
     );
     await expect(repository.remove(9_999)).rejects.toBeInstanceOf(DistributionRecordNotFound);
+  });
+});
+
+describe("a hand-out carrying its session's flag (US-47)", () => {
+  it("reads free: true off a free session and free: false off an ordinary one, on every read", async () => {
+    const freeSession = (await sessions.start(createSessionGroups(["RED"]), true, AFTERNOON)).id;
+    const customerId = await insertCustomer(50);
+    const ordinary = await repository.create(handOut(customerId));
+    const free = await repository.create(
+      handOut(customerId, { sessionId: freeSession, date: AFTERNOON, paidCents: 0 as Cents }),
+    );
+
+    expect([ordinary.free, free.free]).toEqual([false, true]);
+    expect((await repository.listForCustomer(customerId)).map((r) => r.free)).toEqual([
+      false,
+      true,
+    ]);
+    expect((await repository.listForSession(freeSession)).map((r) => r.free)).toEqual([true]);
+    expect((await repository.findById(free.id))?.free).toBe(true);
+    expect((await repository.setPayment(free.id, 0 as Cents)).free).toBe(true);
   });
 });
 

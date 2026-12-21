@@ -231,7 +231,7 @@ class FakeDistributionRecordRepository implements DistributionRecordRepository {
 
   create(record: NewDistributionRecord): Promise<DistributionRecord> {
     this.writes += 1;
-    const stored = { ...record, id: this.records.length + 1 };
+    const stored = { ...record, id: this.records.length + 1, free: false };
     this.records.push(stored);
     return Promise.resolve(stored);
   }
@@ -306,13 +306,20 @@ class FakeReminderLogRepository implements ReminderLogRepository {
   }
 }
 
-/** The afternoon under way, serving whichever groups a test names — both unless it says otherwise. */
-function session(groups: ReadonlyArray<Group> = ["RED", "BLUE"]): DistributionSession {
+/**
+ * The afternoon under way, serving whichever groups a test names — both unless it says otherwise —
+ * and ordinary unless it says free.
+ */
+function session(
+  groups: ReadonlyArray<Group> = ["RED", "BLUE"],
+  free = false,
+): DistributionSession {
   return {
     id: SESSION_ID,
     startedAt: new Date(TODAY),
     endedAt: null,
     groups: createSessionGroups(groups),
+    free,
   };
 }
 
@@ -337,6 +344,7 @@ function endedSession(id: number, iso: string): DistributionSession {
     startedAt,
     endedAt: new Date(startedAt.getTime() + 3 * 60 * 60 * 1000),
     groups: createSessionGroups(["RED", "BLUE"]),
+    free: false,
   };
 }
 
@@ -401,6 +409,7 @@ function distributionRecord(
     showedUp: true,
     paidCents: 500 as Cents,
     priceCents: 500 as Cents,
+    free: false,
     ...overrides,
   };
 }
@@ -1086,6 +1095,43 @@ describe("lookupCustomer", () => {
     // 5,00 € for the week plus the 3,00 € left open a fortnight ago — not the 5,00 € price.
     expect(result.sessionRecord?.askedCents).toBe(800);
     expect(result.sessionRecord?.paidCents).toBe(800);
+  });
+
+  it("quotes nothing at a free session but keeps the debt in view", async () => {
+    customers = new FakeCustomerRepository(customerRecord({ id: 1 }));
+    records = new FakeDistributionRecordRepository(
+      earlierRecord("2026-07-09T09:00:00.000Z", { id: 1, paidCents: 200 as Cents }),
+    );
+    const ordinary = await lookupCustomer(deps(), "50");
+    sessions = new FakeDistributionSessionRepository(session(["RED", "BLUE"], true));
+
+    const result = await lookupCustomer(deps(), "50");
+
+    expect(result.customer?.priceCents).toBe(0);
+    expect(result.customer?.amountToPayCents).toBe(0);
+    expect(result.customer?.balanceCents).toBe(-300);
+    expect(result.customer?.eggs).toBe(ordinary.customer?.eggs);
+    expect(result.customer?.grownUps).toBe(ordinary.customer?.grownUps);
+    expect(result.customer?.children).toBe(ordinary.customer?.children);
+  });
+
+  it("states nothing asked of a hand-out already recorded at a free session", async () => {
+    customers = new FakeCustomerRepository(customerRecord({ id: 1 }));
+    sessions = new FakeDistributionSessionRepository(session(["RED", "BLUE"], true));
+    records = new FakeDistributionRecordRepository(
+      earlierRecord("2026-07-09T09:00:00.000Z", { id: 1, paidCents: 200 as Cents }),
+      distributionRecord("2026-07-23T07:30:00.000Z", {
+        id: 7,
+        priceCents: 0 as Cents,
+        paidCents: 0 as Cents,
+        free: true,
+      }),
+    );
+
+    const result = await lookupCustomer(deps(), "50");
+
+    expect(result.sessionRecord?.askedCents).toBe(0);
+    expect(result.customer?.balanceCents).toBe(-300);
   });
 
   it("states the balance a removal would return to", async () => {

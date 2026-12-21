@@ -28,6 +28,8 @@ export interface ListedSession {
   /** `null` while the afternoon is under way. What to print in its place is the screen's decision. */
   readonly endedAt: Date | null;
   readonly groups: SessionGroups;
+  /** A „Kostenlose Ausgabe": its sum is no takings, which is the screen's to say (US-47). */
+  readonly free: boolean;
   readonly households: number;
   readonly totalPaidCents: Cents;
   /** Whether this is the afternoon under way, whose two figures are therefore still provisional. */
@@ -55,6 +57,7 @@ export async function listDistributionSessions(
     startedAt: session.startedAt,
     endedAt: session.endedAt,
     groups: session.groups,
+    free: session.free,
     ...(summaries.get(session.id) ?? summariseSession([])),
     running: isRunning(session),
   }));

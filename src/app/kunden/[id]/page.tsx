@@ -295,7 +295,7 @@ function History({
                   balance of every earlier hand-out (`replayPayments`), which is exactly the figure
                   the counter had in front of it that morning. */}
               <TableCell data-testid="history-asked" className="tabular-nums">
-                {formatEuros(askedCents)}
+                {record.free ? words.historyFree : formatEuros(askedCents)}
               </TableCell>
               <TableCell data-testid="history-paid" className="tabular-nums">
                 {/* The amount first and the mark after it, wrapping rather than squeezing: the

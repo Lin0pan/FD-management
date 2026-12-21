@@ -20,6 +20,7 @@ function session(overrides: Partial<DistributionSession> = {}): DistributionSess
     startedAt: new Date("2026-07-23T13:00:00Z"),
     endedAt: null,
     groups: createSessionGroups(["RED"]),
+    free: false,
     ...overrides,
   };
 }

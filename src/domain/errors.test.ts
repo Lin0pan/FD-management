@@ -15,6 +15,7 @@ import {
   MissingAuditReason,
   NoDistributionSessionRunning,
   OverpaymentNotConfirmed,
+  PaymentInFreeSession,
   ReminderAlreadyLoggedInSession,
 } from "./errors";
 
@@ -193,5 +194,20 @@ describe("CampaignReminderNotActive", () => {
     expect(error.code).toBe("CampaignReminderNotActive");
     expect(error.reminderId).toBe(7);
     expect(error.message).toContain("7");
+  });
+});
+
+/**
+ * `PaymentInFreeSession` is raised by recording and correcting a hand-out (US-47.3), which are still
+ * to be taught about a free session.
+ */
+describe("PaymentInFreeSession", () => {
+  it("names the amount a free session was handed", () => {
+    const error = new PaymentInFreeSession(250);
+
+    expect(error).toBeInstanceOf(DomainError);
+    expect(error.code).toBe("PaymentInFreeSession");
+    expect(error.paidCents).toBe(250);
+    expect(error.message).toContain("250");
   });
 });

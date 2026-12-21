@@ -27,8 +27,9 @@ export type NoticeTier = "refusal" | "error";
  * `CustomerNumberTaken` and the two card-run codes are all lost races and are tiered apart on
  * purpose: a taken customer number leaves the registration standing and re-submittable, while a taken
  * card index or card number means the run was read stale and the screen has to be re-read.
- * `InvalidPaymentAmount` is red because the field that could produce one refuses it first — reaching
- * a screen means the amount came from somewhere else, and typing again will not fix it.
+ * `InvalidPaymentAmount` and `PaymentInFreeSession` are red because the field that could produce one
+ * refuses it first — reaching a screen means the amount came from somewhere else, and typing again
+ * will not fix it.
  */
 const TIERS: Record<DomainErrorCode, NoticeTier> = {
   // A rule refused a well-formed request.
@@ -83,6 +84,7 @@ const TIERS: Record<DomainErrorCode, NoticeTier> = {
   CardNotPrinted: "error",
   CardSuperseded: "error",
   InvalidPaymentAmount: "error",
+  PaymentInFreeSession: "error",
   InvalidSessionGroups: "error",
   // The three session codes the *screen* is wrong about: with no session running the counter offers
   // no lookup, a start control is not offered while one runs, and reopening is offered only on the

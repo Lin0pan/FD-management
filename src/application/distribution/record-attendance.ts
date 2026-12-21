@@ -15,7 +15,8 @@
  *  3. **Eligibility** (`evaluateAtCounter`). `OUTDATED_CARD` cannot arise — a bare-number hand-out
  *     presents no card — and an expired certificate serves and reminds rather than refusing.
  *  4. **The payment.** Only now is an amount looked at; asked earlier, the screen would put a staff
- *     member to confirming a credit for a household that may not be served at all.
+ *     member to confirming a credit for a household that may not be served at all. At a free
+ *     session (US-47) the price and the amount asked are 0 and any other amount is refused.
  *
  * The price comes through `describeAllowance` at today's instant, so the amount stored is the one
  * staff saw. What the household is *asked for* is that price offset by their balance — the arithmetic
@@ -24,9 +25,10 @@
 
 import { groupOf } from "@/domain/customer/group";
 import { canRecord } from "@/domain/distribution/attendance";
-import { amountToPay, balanceOf } from "@/domain/distribution/balance";
+import { amountToPayInSession, balanceOf } from "@/domain/distribution/balance";
 import { evaluateAtCounter } from "@/domain/distribution/counterVerdict";
 import { requirePayment, type DistributionRecord } from "@/domain/distribution/distributionRecord";
+import { priceInSession, requireNoPaymentIfFree } from "@/domain/distribution/session";
 import {
   CustomerNotFound,
   NoDistributionSessionRunning,
@@ -83,6 +85,7 @@ export interface RecordAttendanceInput {
  * @throws {AlreadyServedInSession} if the household already collected at this session.
  * @throws {NoSettingsInForce} if no settings version had taken effect by today.
  * @throws {InvalidPaymentAmount} if the amount is not a whole, non-negative number of cents.
+ * @throws {PaymentInFreeSession} if any amount was handed over at a free session (US-47).
  * @throws {OverpaymentNotConfirmed} if more than the amount asked for was handed over unconfirmed.
  */
 export async function recordAttendance(
@@ -133,9 +136,11 @@ export async function recordAttendance(
   }
 
   const allowance = await describeAllowance(deps, customer.details.householdMembers, now);
-  const amountToPayCents = amountToPay(allowance.priceCents, balanceOf(history));
+  const priceCents = priceInSession(session, allowance.priceCents);
+  const amountToPayCents = amountToPayInSession(session, priceCents, balanceOf(history));
   const paidCents = input.paidCents ?? amountToPayCents;
   requirePayment(paidCents);
+  requireNoPaymentIfFree(session, paidCents);
   if (paidCents > amountToPayCents && input.overpaymentConfirmed !== true) {
     throw new OverpaymentNotConfirmed(paidCents, amountToPayCents);
   }
@@ -146,7 +151,7 @@ export async function recordAttendance(
     date: now,
     showedUp: true,
     paidCents,
-    priceCents: allowance.priceCents,
+    priceCents,
   });
 
   await deps.audit.append({

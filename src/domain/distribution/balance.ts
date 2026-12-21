@@ -49,6 +49,12 @@ export interface PaidRecord {
   readonly paidCents: Cents;
 }
 
+/** A hand-out as the replay sees it: the amounts, the day, and whether its session was free. */
+export interface ReplayedRecord extends PaidRecord {
+  readonly date: Date;
+  readonly free: boolean;
+}
+
 /** What a balance means to the staff member reading it, so no screen compares a sign to zero. */
 export type BalanceKind = "CREDIT" | "DEBT" | "SETTLED";
 
@@ -70,6 +76,18 @@ export function balanceOf(records: ReadonlyArray<PaidRecord>): Cents {
  */
 export function amountToPay(priceCents: Cents, balanceCents: Cents): Cents {
   return Math.max(0, priceCents - balanceCents);
+}
+
+/**
+ * {@link amountToPay} at a given session: nothing at a free one, an old debt included —
+ * `amountToPay(0, debt)` would ask the debt (ADR-025).
+ */
+export function amountToPayInSession(
+  session: { readonly free: boolean },
+  priceCents: Cents,
+  balanceCents: Cents,
+): Cents {
+  return session.free ? 0 : amountToPay(priceCents, balanceCents);
 }
 
 /**
@@ -129,7 +147,7 @@ export interface Settlement<T extends PaidRecord> {
  *
  * The last `balanceAfter` is necessarily {@link balanceOf} of the same rows, and a test says so.
  */
-export function replayPayments<T extends PaidRecord & { date: Date }>(
+export function replayPayments<T extends ReplayedRecord>(
   records: ReadonlyArray<T>,
 ): ReadonlyArray<Settlement<T>> {
   const oldestFirst = [...records].sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -137,7 +155,7 @@ export function replayPayments<T extends PaidRecord & { date: Date }>(
   const settlements: Settlement<T>[] = [];
   let balance: Cents = 0;
   for (const record of oldestFirst) {
-    const askedCents = amountToPay(record.priceCents, balance);
+    const askedCents = amountToPayInSession(record, record.priceCents, balance);
     balance = balance + record.paidCents - record.priceCents;
     settlements.push({
       record,
@@ -160,7 +178,7 @@ export function replayPayments<T extends PaidRecord & { date: Date }>(
  * When `records` does not contain `record`, the answer is its own price: a record no history knows
  * about has no earlier rows to be offset by.
  */
-export function askedForRecord<T extends PaidRecord & { date: Date; id: number }>(
+export function askedForRecord<T extends ReplayedRecord & { id: number }>(
   records: ReadonlyArray<T>,
   record: T,
 ): Cents {
