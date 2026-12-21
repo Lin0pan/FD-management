@@ -88,6 +88,7 @@ describe("PrismaDistributionSessionRepository.start", () => {
       startedAt: STARTED,
       endedAt: null,
       groups: ["RED", "BLUE"],
+      free: false,
     });
     expect(await repository.findRunning()).toEqual(started);
   });

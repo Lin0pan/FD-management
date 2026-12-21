@@ -55,6 +55,7 @@ export type DomainErrorCode =
   | "EggsNotIncreasing"
   | "OverpaymentNotConfirmed"
   | "InvalidPaymentAmount"
+  | "PaymentInFreeSession"
   | "CertificateTypeTooLong"
   | "DuplicateCertificateType"
   | "CampaignReminderNameTooLong"
@@ -814,6 +815,21 @@ export class InvalidPaymentAmount extends DomainError {
 
   constructor(paidCents: number) {
     super(`${paidCents} is not a whole, non-negative number of cents`);
+    this.paidCents = paidCents;
+  }
+}
+
+/**
+ * An amount other than zero recorded or corrected at a free session (US-47). The counter disables the
+ * field, so reaching here means the amount came from somewhere else — refused rather than stored,
+ * since a free session stores price 0 and paid 0 and nothing else.
+ */
+export class PaymentInFreeSession extends DomainError {
+  readonly code = "PaymentInFreeSession";
+  readonly paidCents: number;
+
+  constructor(paidCents: number) {
+    super(`${paidCents} cents were handed over at a session that takes no money`);
     this.paidCents = paidCents;
   }
 }

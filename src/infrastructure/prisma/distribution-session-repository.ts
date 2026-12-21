@@ -36,6 +36,8 @@ function toSession(row: SessionRow): DistributionSession {
     startedAt: row.startedAt,
     endedAt: row.endedAt,
     groups: parseSessionGroups(row.groups),
+    // Ordinary until US-47.2 gives the row its `free` column.
+    free: false,
   };
 }
 

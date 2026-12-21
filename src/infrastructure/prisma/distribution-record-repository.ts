@@ -41,6 +41,8 @@ function toRecord(row: RecordRow): DistributionRecord {
     showedUp: row.showedUp,
     paidCents: row.paidCents as Cents,
     priceCents: row.priceCents as Cents,
+    // No session can be free until US-47.2 gives the row its column and this reads it by a join.
+    free: false,
   };
 }
 

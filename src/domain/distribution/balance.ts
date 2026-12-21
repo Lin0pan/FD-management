@@ -49,6 +49,15 @@ export interface PaidRecord {
   readonly paidCents: Cents;
 }
 
+/**
+ * A hand-out as the replay sees it: the amounts, the day, and whether its session was free — the
+ * flag is the session's, read with the hand-out and never stored on it (US-47).
+ */
+export interface ReplayedRecord extends PaidRecord {
+  readonly date: Date;
+  readonly free: boolean;
+}
+
 /** What a balance means to the staff member reading it, so no screen compares a sign to zero. */
 export type BalanceKind = "CREDIT" | "DEBT" | "SETTLED";
 
@@ -128,8 +137,11 @@ export interface Settlement<T extends PaidRecord> {
  * running balance and the port promises nothing about it. The sort is on a copy.
  *
  * The last `balanceAfter` is necessarily {@link balanceOf} of the same rows, and a test says so.
+ *
+ * A free session asked nothing, whatever was owed: `amountToPay(0, debt)` would read the debt as
+ * asked and the row as short at an afternoon that took no money (US-47).
  */
-export function replayPayments<T extends PaidRecord & { date: Date }>(
+export function replayPayments<T extends ReplayedRecord>(
   records: ReadonlyArray<T>,
 ): ReadonlyArray<Settlement<T>> {
   const oldestFirst = [...records].sort((a, b) => a.date.getTime() - b.date.getTime());
@@ -137,7 +149,7 @@ export function replayPayments<T extends PaidRecord & { date: Date }>(
   const settlements: Settlement<T>[] = [];
   let balance: Cents = 0;
   for (const record of oldestFirst) {
-    const askedCents = amountToPay(record.priceCents, balance);
+    const askedCents = record.free ? 0 : amountToPay(record.priceCents, balance);
     balance = balance + record.paidCents - record.priceCents;
     settlements.push({
       record,
@@ -160,7 +172,7 @@ export function replayPayments<T extends PaidRecord & { date: Date }>(
  * When `records` does not contain `record`, the answer is its own price: a record no history knows
  * about has no earlier rows to be offset by.
  */
-export function askedForRecord<T extends PaidRecord & { date: Date; id: number }>(
+export function askedForRecord<T extends ReplayedRecord & { id: number }>(
   records: ReadonlyArray<T>,
   record: T,
 ): Cents {

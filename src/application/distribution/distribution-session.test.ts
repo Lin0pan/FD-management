@@ -77,6 +77,7 @@ function session(overrides: Partial<DistributionSession> = {}): DistributionSess
     startedAt: overrides.startedAt ?? new Date(STARTED),
     endedAt: overrides.endedAt ?? null,
     groups: overrides.groups ?? createSessionGroups(["RED"]),
+    free: overrides.free ?? false,
   };
 }
 
@@ -145,7 +146,7 @@ class FakeDistributionSessionRepository implements DistributionSessionRepository
     if (running !== undefined) {
       return Promise.reject(new DistributionSessionAlreadyRunning(running.session.id));
     }
-    const session = { id: this.nextId++, startedAt: at, endedAt: null, groups };
+    const session = { id: this.nextId++, startedAt: at, endedAt: null, groups, free: false };
     this.rows.push({ discardedAt: null, session });
     return Promise.resolve(session);
   }
@@ -354,6 +355,7 @@ function handout(id: number, paidCents: Cents, sessionId = RUNNING_ID): Distribu
     showedUp: true,
     paidCents,
     priceCents: 500 as Cents,
+    free: false,
   };
 }
 
@@ -765,6 +767,7 @@ describe("reopenDistributionSession", () => {
       startedAt: new Date(LATER),
       endedAt: null,
       groups: createSessionGroups(["BLUE"]),
+      free: false,
     });
 
     await expect(

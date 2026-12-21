@@ -200,6 +200,7 @@ function session(groups: ReadonlyArray<Group> = ["RED"]): DistributionSession {
     startedAt: new Date(RED_DISTRIBUTION_DAY),
     endedAt: null,
     groups: createSessionGroups(groups),
+    free: false,
   };
 }
 
@@ -249,6 +250,7 @@ function recordFor(customerId: number, sessionId = SESSION_ID): DistributionReco
     showedUp: true,
     paidCents: 200 as Cents,
     priceCents: 200 as Cents,
+    free: false,
   };
 }
 

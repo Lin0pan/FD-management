@@ -55,7 +55,7 @@ class FakeDistributionRecordRepository implements DistributionRecordRepository {
   }
 
   create(record: NewDistributionRecord): Promise<DistributionRecord> {
-    const stored = { ...record, id: this.records.length + 1 };
+    const stored = { ...record, id: this.records.length + 1, free: false };
     this.records.push(stored);
     return Promise.resolve(stored);
   }
@@ -120,6 +120,7 @@ function session(endedAt: Date | null = null): DistributionSession {
     startedAt: new Date("2026-07-23T06:00:00.000Z"),
     endedAt,
     groups: createSessionGroups(["RED", "BLUE"]),
+    free: false,
   };
 }
 
@@ -176,6 +177,7 @@ function record(date: string, paidCents: Cents = PRICE, id = 7): DistributionRec
     showedUp: true,
     paidCents,
     priceCents: PRICE,
+    free: false,
   };
 }
 

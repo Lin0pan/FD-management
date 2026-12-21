@@ -26,6 +26,8 @@ export interface DistributionSession {
   /** `null` while the session is running. Only a human ever fills it in (FR-5). */
   readonly endedAt: Date | null;
   readonly groups: SessionGroups;
+  /** A „Kostenlose Ausgabe": no money taken. Chosen at the start and never changed (US-47). */
+  readonly free: boolean;
 }
 
 /** What an afternoon came to. Derived from its hand-outs at every read, never stored (ADR-015). */
@@ -114,6 +116,14 @@ export function proposeGroups(lastSession: DistributionSession | null): SessionG
   // A session that served both groups leaves nothing "not up", and both are proposed again.
   const notUpLastTime = GROUPS.filter((group) => !servesGroup(lastSession.groups, group));
   return createSessionGroups(notUpLastTime.length === 0 ? GROUPS : notUpLastTime);
+}
+
+/**
+ * What a hand-out at this session costs: the price the settings set, or nothing at a free session.
+ * Every use case that stores or shows a price asks here, so no screen decides „free" on its own.
+ */
+export function priceInSession(session: DistributionSession, priceCents: Cents): Cents {
+  return session.free ? 0 : priceCents;
 }
 
 /**

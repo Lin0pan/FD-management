@@ -37,6 +37,11 @@ describe("balanceOf", () => {
     expect(balanceOf([handOut(500, 200), handOut(400, 100)])).toBe(-600);
   });
 
+  it("still counts a household owing 3,00 € as owing 3,00 € after a free hand-out", () => {
+    // A free hand-out is stored as price 0, paid 0 (US-47), and moves nothing.
+    expect(balanceOf([handOut(500, 200), handOut(0, 0)])).toBe(-300);
+  });
+
   it("settles an earlier shortfall from a later payment", () => {
     // Weeks 1 and 2: 3,00 € owed, then 8,00 € handed over against a 5,00 € price.
     expect(balanceOf([handOut(500, 200), handOut(500, 800)])).toBe(0);
@@ -121,9 +126,12 @@ describe("the worked five-week table", () => {
   });
 });
 
-/** One hand-out as the replay sees it: the same two amounts, plus the day it happened. */
-function handOutOn(day: string, priceCents: number, paidCents: number) {
-  return { date: new Date(day), priceCents, paidCents };
+/**
+ * One hand-out as the replay sees it: the same two amounts, plus the day it happened and whether its
+ * session was free — ordinary unless a test says otherwise.
+ */
+function handOutOn(day: string, priceCents: number, paidCents: number, free = false) {
+  return { date: new Date(day), priceCents, paidCents, free };
 }
 
 describe("standingOf", () => {
@@ -224,11 +232,48 @@ describe("replayPayments", () => {
 
     expect(replayPayments(history).at(-1)?.balanceAfter).toBe(balanceOf(history));
   });
+
+  it("asks nothing at a free session even of a household in debt", () => {
+    // `amountToPay(0, −300)` is 3,00 €: read off the price alone, a free afternoon would mark a
+    // household owing money as having paid short at a session that took no money at all (US-47).
+    const history = [handOutOn("2026-01-08", 500, 200), handOutOn("2026-01-15", 0, 0, true)];
+
+    const free = replayPayments(history).at(-1);
+
+    expect(free?.askedCents).toBe(0);
+    expect(free?.standing).toBe("EXACT");
+  });
+
+  it("leaves the balance where it was after a free hand-out", () => {
+    const history = [handOutOn("2026-01-08", 500, 200), handOutOn("2026-01-15", 0, 0, true)];
+
+    expect(replayPayments(history).map((settlement) => settlement.balanceAfter)).toEqual([
+      -300, -300,
+    ]);
+  });
+
+  it("asks the old debt again at the ordinary session after a free one", () => {
+    const history = [
+      handOutOn("2026-01-08", 500, 200),
+      handOutOn("2026-01-15", 0, 0, true),
+      handOutOn("2026-01-22", 500, 800),
+    ];
+
+    expect(replayPayments(history).map((settlement) => settlement.askedCents)).toEqual([
+      500, 0, 800,
+    ]);
+  });
 });
 
 /** One hand-out as `askedForRecord` sees it: a replayable row that a caller can also hold by id. */
-function identifiedHandOut(id: number, day: string, priceCents: number, paidCents: number) {
-  return { id, date: new Date(day), priceCents, paidCents };
+function identifiedHandOut(
+  id: number,
+  day: string,
+  priceCents: number,
+  paidCents: number,
+  free = false,
+) {
+  return { id, date: new Date(day), priceCents, paidCents, free };
 }
 
 describe("askedForRecord", () => {
@@ -263,5 +308,11 @@ describe("askedForRecord", () => {
     const stranger = identifiedHandOut(99, "2026-02-05", 300, 0);
 
     expect(askedForRecord([first, second], stranger)).toBe(300);
+  });
+
+  it("states nothing asked of a hand-out from a free session", () => {
+    const free = identifiedHandOut(3, "2026-01-22", 0, 0, true);
+
+    expect(askedForRecord([identifiedHandOut(1, "2026-01-08", 500, 200), free], free)).toBe(0);
   });
 });

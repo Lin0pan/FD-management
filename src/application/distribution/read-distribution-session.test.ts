@@ -52,6 +52,7 @@ function ended(id = SESSION_ID): DistributionSession {
     startedAt: new Date(STARTED),
     endedAt: new Date(ENDED),
     groups: createSessionGroups(["RED"]),
+    free: false,
   };
 }
 
@@ -61,6 +62,7 @@ function running(id = SESSION_ID): DistributionSession {
     startedAt: new Date(STARTED),
     endedAt: null,
     groups: createSessionGroups(["RED"]),
+    free: false,
   };
 }
 
@@ -307,6 +309,7 @@ function handout(
     showedUp: true,
     paidCents: (overrides.paidCents ?? 700) as Cents,
     priceCents: (overrides.priceCents ?? 500) as Cents,
+    free: false,
     ...overrides,
   };
 }

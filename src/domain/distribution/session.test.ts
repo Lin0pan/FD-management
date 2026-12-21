@@ -7,6 +7,7 @@ import {
   formatSessionGroups,
   isRunning,
   parseSessionGroups,
+  priceInSession,
   proposeGroups,
   servesGroup,
   summariseSession,
@@ -21,8 +22,9 @@ function session(
   id: number,
   groups: ReadonlyArray<"RED" | "BLUE">,
   ended: Date | null = endedAt,
+  free = false,
 ): DistributionSession {
-  return { id, startedAt, endedAt: ended, groups: createSessionGroups(groups) };
+  return { id, startedAt, endedAt: ended, groups: createSessionGroups(groups), free };
 }
 
 describe("createSessionGroups", () => {
@@ -158,6 +160,13 @@ describe("canReopen", () => {
 
   it("refuses to reopen when no session has ended yet", () => {
     expect(canReopen(session(7, ["RED"]), { mostRecentlyEnded: null, running: null })).toBe(false);
+  });
+});
+
+describe("priceInSession", () => {
+  it("charges the settings' price at an ordinary session and nothing at a free one", () => {
+    expect(priceInSession(session(1, ["RED"]), 500)).toBe(500);
+    expect(priceInSession(session(2, ["RED"], null, true), 500)).toBe(0);
   });
 });
 

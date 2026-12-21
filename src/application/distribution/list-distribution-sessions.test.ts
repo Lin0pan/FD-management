@@ -21,11 +21,12 @@ function ended(id: number, startedAt: Date, groups: ReadonlyArray<"RED" | "BLUE"
     startedAt,
     endedAt: new Date(startedAt.getTime() + END_OF_AFTERNOON),
     groups: createSessionGroups(groups),
+    free: false,
   };
 }
 
 function running(id: number, startedAt: Date, groups: ReadonlyArray<"RED" | "BLUE">) {
-  return { id, startedAt, endedAt: null, groups: createSessionGroups(groups) };
+  return { id, startedAt, endedAt: null, groups: createSessionGroups(groups), free: false };
 }
 
 /**

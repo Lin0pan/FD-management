@@ -198,6 +198,7 @@ function session(id: number): DistributionSession {
     startedAt: new Date(TODAY),
     endedAt: null,
     groups: createSessionGroups(["RED"]),
+    free: false,
   };
 }
 

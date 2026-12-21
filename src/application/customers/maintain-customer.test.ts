@@ -171,6 +171,7 @@ const RUNNING_SESSION: DistributionSession = {
   startedAt: new Date(TODAY),
   endedAt: null,
   groups: createSessionGroups(["RED"]),
+  free: false,
 };
 
 class FakeDistributionSessionRepository implements DistributionSessionRepository {

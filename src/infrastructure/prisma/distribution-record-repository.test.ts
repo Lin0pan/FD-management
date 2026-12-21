@@ -145,6 +145,7 @@ describe("PrismaDistributionRecordRepository.create", () => {
       showedUp: true,
       paidCents: PART_PAYMENT,
       priceCents: PRICE,
+      free: false,
     });
     expect(await prisma.distributionRecord.count({ where: { customerId } })).toBe(1);
   });
