@@ -64,7 +64,7 @@
         "Lint passes"
       ],
       "priority": 3,
-      "passes": false,
+      "passes": true,
       "notes": "Application only. The start server action must still compile: pass `free: false` from it until US-005 adds the checkbox."
     },
     {
