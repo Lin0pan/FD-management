@@ -194,6 +194,25 @@ describe("listDistributionSessions", () => {
     ]);
   });
 
+  it("marks a free session in the list of afternoons", async () => {
+    const sessions = new FakeDistributionSessionRepository(
+      { ...ended(1, FIRST, ["RED"]), free: true },
+      ended(2, SECOND, ["BLUE"]),
+      { ...running(3, THIRD, ["RED"]), free: true },
+    );
+
+    const listed = await listDistributionSessions({
+      sessions,
+      records: new FakeDistributionRecordRepository(),
+    });
+
+    expect(listed.map((row) => [row.id, row.free])).toEqual([
+      [3, true],
+      [2, false],
+      [1, true],
+    ]);
+  });
+
   it("omits a discarded session", async () => {
     const sessions = new FakeDistributionSessionRepository(
       ended(1, FIRST, ["RED"]),

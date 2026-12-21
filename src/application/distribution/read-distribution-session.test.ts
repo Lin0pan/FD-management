@@ -344,6 +344,25 @@ function receipt(recordId: number, overrides: ReceiptOverrides = {}): FrozenHand
 }
 
 describe("readDistributionSession", () => {
+  it("says that an afternoon was free, with the nothing each household paid", async () => {
+    const detail = await readDistributionSession(
+      {
+        sessions: new FakeDistributionSessionRepository({ ...ended(), free: true }),
+        records: new FakeDistributionRecordRepository(
+          [handout(1, 1, { priceCents: 0 as Cents, paidCents: 0 as Cents, free: true })],
+          [receipt(1)],
+        ),
+        customers: new FakeCustomerRepository(customerRecord()),
+        clock: fakeClock(TODAY),
+      },
+      SESSION_ID,
+    );
+
+    expect(detail.session.free).toBe(true);
+    expect(detail.households.map((household) => household.paidCents)).toEqual([0]);
+    expect(detail.summary).toEqual({ households: 1, totalPaidCents: 0 });
+  });
+
   it("shows the name as it stood at an ended session", async () => {
     const detail = await readDistributionSession(
       {

@@ -461,6 +461,8 @@ class FakeCardRepository implements CardRepository {
  */
 class FakeDistributionRecordRepository implements DistributionRecordRepository {
   readonly records: DistributionRecord[] = [];
+  /** Sessions a test made free; a hand-out reads the flag off its session, as the adapter does. */
+  readonly freeSessions = new Set<number>();
   writes = 0;
 
   constructor(...records: DistributionRecord[]) {
@@ -481,7 +483,11 @@ class FakeDistributionRecordRepository implements DistributionRecordRepository {
 
   create(record: NewDistributionRecord): Promise<DistributionRecord> {
     this.writes += 1;
-    const stored = { ...record, id: this.records.length + 1, free: false };
+    const stored = {
+      ...record,
+      id: this.records.length + 1,
+      free: this.freeSessions.has(record.sessionId),
+    };
     this.records.push(stored);
     return Promise.resolve(stored);
   }
@@ -2040,6 +2046,32 @@ describe("readCustomer", () => {
     // 8,00 € against a 5,00 € price, and yet not `OVER`: the mark judges the payment against what
     // was asked that day, so the household reads as having paid up rather than paid ahead.
     expect(view.history.map((handOut) => handOut.standing)).toEqual(["EXACT", "SHORT"]);
+  });
+
+  it("marks a hand-out from a free session in the history, asked nothing and exact", async () => {
+    const registered = await seedLongStanding();
+    const freeSessionId = SESSION_ID + 1;
+    records.freeSessions.add(freeSessionId);
+    await attend(registered.id, "2026-06-11T09:00:00.000Z", 200);
+    await records.create({
+      customerId: registered.id,
+      sessionId: freeSessionId,
+      date: new Date("2026-07-09T09:00:00.000Z"),
+      showedUp: true,
+      paidCents: 0 as Cents,
+      priceCents: 0 as Cents,
+    });
+
+    const view = await readCustomer(deps(), registered.id);
+
+    // Newest first. The debt from 06-11 is still owed after the free afternoon, and not asked.
+    expect(view.history.map((handOut) => handOut.record.free)).toEqual([true, false]);
+    expect(view.history.at(0)).toMatchObject({
+      askedCents: 0,
+      standing: "EXACT",
+      balanceAfter: -300,
+    });
+    expect(view.balanceCents).toBe(-300);
   });
 
   it("keeps an archived household's balance", async () => {

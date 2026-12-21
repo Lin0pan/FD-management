@@ -953,6 +953,18 @@ describe("readDistributionSessionState", () => {
     expect(state.running?.canDiscard).toBe(false);
   });
 
+  it("tells the counter and the last-afternoon panel which session is free", async () => {
+    const sessions = new FakeDistributionSessionRepository(
+      session({ id: EARLIER_ID, endedAt: new Date(ENDED), free: true }),
+      session({ free: false }),
+    );
+
+    const state = await readDistributionSessionState(deps(sessions));
+
+    expect(state.running?.session.free).toBe(false);
+    expect(state.lastEnded?.session.free).toBe(true);
+  });
+
   it("sums what the afternoon that ended last came to", async () => {
     const sessions = new FakeDistributionSessionRepository(
       session({ id: EARLIER_ID, endedAt: new Date(ENDED) }),
