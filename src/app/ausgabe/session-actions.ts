@@ -52,7 +52,11 @@ export async function startSessionAction(
   }
 
   try {
-    await startDistributionSession(counterActionDeps, { groups: GROUP_OPTIONS[chosen.data] });
+    // Ordinary until US-47.5 puts the „Kostenlose Ausgabe" checkbox on the form.
+    await startDistributionSession(counterActionDeps, {
+      groups: GROUP_OPTIONS[chosen.data],
+      free: false,
+    });
   } catch (error: unknown) {
     return {
       status: "error",

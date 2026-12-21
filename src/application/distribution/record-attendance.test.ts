@@ -27,6 +27,7 @@ import {
   NoDistributionSessionRunning,
   NotClearToServe,
   OverpaymentNotConfirmed,
+  PaymentInFreeSession,
 } from "@/domain/errors";
 import type { Cents } from "@/domain/money";
 import { createSettings, type SettingsInput, type SettingsVersion } from "@/domain/policy/settings";
@@ -343,15 +344,26 @@ interface RecordOverrides {
   readonly sessionId?: number;
 }
 
-/** The afternoon under way, serving whichever groups a test names — both unless it says otherwise. */
-function session(groups: ReadonlyArray<Group> = ["RED", "BLUE"]): DistributionSession {
+/**
+ * The afternoon under way, serving whichever groups a test names — both unless it says otherwise —
+ * and ordinary unless a test asks for a free one (US-47).
+ */
+function session(
+  groups: ReadonlyArray<Group> = ["RED", "BLUE"],
+  free = false,
+): DistributionSession {
   return {
     id: SESSION_ID,
     startedAt: new Date(TODAY),
     endedAt: null,
     groups: createSessionGroups(groups),
-    free: false,
+    free,
   };
+}
+
+/** A free afternoon serving both groups (US-47). */
+function freeSession(): DistributionSession {
+  return session(["RED", "BLUE"], true);
 }
 
 /** The session the counter is working in, unless a test hands `null` for "between afternoons". */
@@ -629,6 +641,79 @@ describe("recordAttendance", () => {
 
     expect(record.priceCents).toBe(250);
     expect(record.paidCents).toBe(350);
+  });
+
+  it("records a free hand-out at nothing, whatever the settings say", async () => {
+    // The settings would ask 300 of this household; a free session stores no price and no payment.
+    sessions = new FakeDistributionSessionRepository(freeSession());
+
+    const record = await recordAttendance(deps(), { customerId: 1 });
+
+    expect(record).toMatchObject({ showedUp: true, priceCents: 0, paidCents: 0 });
+    expect(records.records).toHaveLength(1);
+  });
+
+  it("asks nothing at a free session even of a household in debt", async () => {
+    // They owe 200 from a fortnight ago. An ordinary afternoon would ask 500; a free one asks
+    // nothing, and the debt waits for the next ordinary afternoon.
+    sessions = new FakeDistributionSessionRepository(freeSession());
+    records = new FakeDistributionRecordRepository(
+      earlierRecord("2026-07-09T09:00:00.000Z", { paidCents: 100 as Cents }),
+    );
+
+    const record = await recordAttendance(deps(), { customerId: 1 });
+
+    expect(record).toMatchObject({ priceCents: 0, paidCents: 0 });
+  });
+
+  it("records an explicit payment of nothing at a free session", async () => {
+    sessions = new FakeDistributionSessionRepository(freeSession());
+
+    const record = await recordAttendance(deps(), { customerId: 1, paidCents: 0 as Cents });
+
+    expect(record.paidCents).toBe(0);
+  });
+
+  it("refuses a payment at a free session, and writes nothing", async () => {
+    sessions = new FakeDistributionSessionRepository(freeSession());
+
+    const error = await recordAttendance(deps(), {
+      customerId: 1,
+      paidCents: 300 as Cents,
+    }).catch((e) => e);
+
+    expect(error).toBeInstanceOf(PaymentInFreeSession);
+    expect(error).toMatchObject({ paidCents: 300 });
+    expect(records.creates).toBe(0);
+    expect(audit.entries).toHaveLength(0);
+  });
+
+  it("refuses a payment at a free session even when an overpayment was confirmed", async () => {
+    // A confirmation answers „is this credit meant?", which a session taking no money never asks.
+    sessions = new FakeDistributionSessionRepository(freeSession());
+
+    const error = await recordAttendance(deps(), {
+      customerId: 1,
+      paidCents: 400 as Cents,
+      overpaymentConfirmed: true,
+    }).catch((e) => e);
+
+    expect(error).toBeInstanceOf(PaymentInFreeSession);
+    expect(records.creates).toBe(0);
+  });
+
+  it("refuses a blocked household at a free session before it looks at the amount", async () => {
+    // The payment guard stays last: a free afternoon changes the money, not who may be served.
+    sessions = new FakeDistributionSessionRepository(freeSession());
+    customers = new FakeCustomerRepository(customerRecord({ status: "BLOCKED" }));
+
+    const error = await recordAttendance(deps(), {
+      customerId: 1,
+      paidCents: 300 as Cents,
+    }).catch((e) => e);
+
+    expect(error).toBeInstanceOf(NotClearToServe);
+    expect(records.creates).toBe(0);
   });
 
   it("writes an audit entry with no actor for the recorded hand-out", async () => {
