@@ -5,10 +5,11 @@ import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
 import { de } from "@/i18n/de";
 import { foldName } from "@/domain/customer/nameSearch";
-import { formatEuroAmount } from "@/domain/money";
+import { balanceKind } from "@/domain/distribution/balance";
+import { formatEuroAmount, formatEuros } from "@/domain/money";
 import { hydrated } from "./day";
 import { SHARED } from "./registers";
-import { releaseNumbers } from "./seeding";
+import { releaseNumbers, seedEndedSession } from "./seeding";
 import { endSession, endSessionInHook, startSession } from "./session";
 
 /**
@@ -17,10 +18,11 @@ import { endSession, endSessionInHook, startSession } from "./session";
  * The checkbox is ticked or not at the start and never afterwards, so what this file proves is that
  * the tick reaches the afternoon and the afternoon reaches the hand-out: a session started with the
  * box ticked records its hand-outs at nothing, one started without it is ordinary, and the box is
- * never proposed from the afternoon before.
+ * never proposed from the afternoon before. At the counter a free afternoon takes no money, not
+ * even an old debt, and leaves the balance where it stood (US-47.6).
  *
- * One household on 371, a band no other spec owns: **odd and therefore RED** (US-31), which is the
- * group every afternoon here serves.
+ * Households on 371 and 373, a band no other spec owns: **odd and therefore RED** (US-31), which is
+ * the group every afternoon here serves.
  *
  * Runs on the real clock, like `session.spec.ts`: it pins nothing and states no price the policy in
  * force decides — a free hand-out is 0,00 € whatever an earlier file left in force.
@@ -38,7 +40,13 @@ const GROWN_UP_BIRTH_DATE = "1985-02-11";
 const NUMBERS = {
   /** RED: served at a free afternoon. */
   served: 371,
+  /** RED: owes {@link DEBT_CENTS} from an ordinary afternoon long ago. */
+  inDebt: 373,
 } as const;
+
+/** 2,00 € paid of 5,00 € asked, at an afternoon well before any this spec holds. */
+const DEBT_CENTS = 300;
+const OLD_AFTERNOON = new Date("2025-01-02T14:00:00.000Z");
 
 /** The database the built app is running against — the same file, opened a second time. */
 const prisma = new PrismaClient({ datasourceUrl: `file:${resolve(SHARED.database)}` });
@@ -90,6 +98,21 @@ async function seedHousehold(customerNumber: number): Promise<number> {
   return customer.id;
 }
 
+/** {@link seedHousehold}, owing {@link DEBT_CENTS} from a seeded past afternoon. */
+async function seedHouseholdInDebt(customerNumber: number): Promise<void> {
+  const customerId = await seedHousehold(customerNumber);
+  await prisma.distributionRecord.create({
+    data: {
+      customerId,
+      sessionId: await seedEndedSession(prisma, { at: OLD_AFTERNOON, groups: "RED" }),
+      date: OLD_AFTERNOON,
+      showedUp: true,
+      priceCents: 500,
+      paidCents: 500 - DEBT_CENTS,
+    },
+  });
+}
+
 /** Whether the afternoon now running was started free, read straight out of SQLite. */
 async function runningIsFree(): Promise<boolean | null> {
   const running = await prisma.distributionSession.findFirst({
@@ -116,6 +139,7 @@ test.describe("Kostenlose Ausgabe", () => {
     // The real clock: a pinned day an earlier file forgot would date this afternoon in its past.
     rmSync(SHARED.now, { force: true });
     served = await seedHousehold(NUMBERS.served);
+    await seedHouseholdInDebt(NUMBERS.inDebt);
     // A retry replays this block against whatever the failed attempt left running.
     await endSessionInHook({ browser, baseURL });
   });
@@ -151,6 +175,54 @@ test.describe("Kostenlose Ausgabe", () => {
     await endSession(page);
   });
 
+  test("takes no money at a free afternoon, not even a debt, and leaves the balance", async ({
+    page,
+  }) => {
+    const debt = de.customers.derived.balanceValue(balanceKind(-DEBT_CENTS), -DEBT_CENTS);
+    const zero = formatEuroAmount(0);
+    await startSession(page, "RED", { free: true });
+    await expect(page.getByTestId("session-groups-free")).toHaveText(de.distribution.session.free);
+
+    await page.goto("/");
+    await expect(page.getByTestId("running-session-groups-free")).toHaveText(
+      de.distribution.session.free,
+    );
+
+    // From here on one page load: the write is followed on the panels it reaches (CLAUDE.md).
+    await lookUp(page, NUMBERS.inDebt);
+    await expect(page.getByTestId("counter-amount-to-pay")).toHaveText(
+      de.distribution.serve.asked(0),
+    );
+    await expect(page.getByTestId("serve-amount")).toHaveValue(zero);
+    await expect(page.getByTestId("serve-amount")).toBeDisabled();
+    await expect(page.getByTestId("counter-balance")).toContainText(debt);
+    // The regular price appears nowhere, the list under the counter included.
+    await expect(
+      page.locator(`[data-customer-number="${NUMBERS.inDebt}"]`).getByTestId("customer-row-price"),
+    ).toHaveText(formatEuros(0));
+
+    await hydrated(page.getByTestId("serve-button"));
+    await page.getByTestId("serve-button").click();
+    await expect(page.getByTestId("serve-recorded-confirmation")).toBeVisible();
+    await expect(page.getByTestId(`served-${NUMBERS.inDebt}`)).toBeVisible();
+
+    // Back to the household by its row, as staff do to correct it.
+    await page.getByTestId(`group-member-${NUMBERS.inDebt}`).click();
+    await expect(page.getByTestId("correct-amount")).toHaveValue(zero);
+    await expect(page.getByTestId("correct-amount")).toBeDisabled();
+    await expect(page.getByTestId("correct-save")).toBeDisabled();
+    await expect(page.getByTestId("counter-balance")).toContainText(debt);
+    await expect(page.getByTestId("serve-error")).toHaveCount(0);
+
+    await page.getByTestId("correct-remove-open").click();
+    await page.getByTestId("correct-remove").click();
+    await expect(page.getByTestId("serve-removed-confirmation")).toBeVisible();
+    await expect(page.getByTestId("serve-amount")).toBeDisabled();
+    await expect(page.getByTestId("counter-balance")).toContainText(debt);
+
+    await endSession(page);
+  });
+
   test("starts an ordinary afternoon unticked, even after a free one", async ({ page }) => {
     await page.goto("/ausgabe");
     const box = page.getByTestId("session-free");
@@ -160,6 +232,8 @@ test.describe("Kostenlose Ausgabe", () => {
 
     await startSession(page, "RED");
     expect(await runningIsFree()).toBe(false);
+    await expect(page.getByTestId("session-groups")).toBeVisible();
+    await expect(page.getByTestId("session-groups-free")).toHaveCount(0);
     await endSession(page);
   });
 });

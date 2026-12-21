@@ -194,13 +194,13 @@ class FakeDistributionRecordRepository implements DistributionRecordRepository {
   }
 }
 
-function session(groups: ReadonlyArray<Group> = ["RED"]): DistributionSession {
+function session(groups: ReadonlyArray<Group> = ["RED"], free = false): DistributionSession {
   return {
     id: SESSION_ID,
     startedAt: new Date(RED_DISTRIBUTION_DAY),
     endedAt: null,
     groups: createSessionGroups(groups),
-    free: false,
+    free,
   };
 }
 
@@ -437,6 +437,15 @@ describe("readCounterRoster", () => {
       certificateState: "VALID",
       cardNumber: "11k1",
     });
+  });
+
+  it("prices every row at nothing at a free afternoon, so no regular price shows", async () => {
+    customers.holders.push(customerRecord({ customerNumber: 11 }));
+    sessions = new FakeDistributionSessionRepository(session(["RED"], true));
+
+    const roster = await readCounterRoster(deps());
+
+    expect(roster.rows[0]).toMatchObject({ customerId: 11, priceCents: 0, grownUps: 1 });
   });
 
   it("reports a session whose groups hold nobody as empty", async () => {

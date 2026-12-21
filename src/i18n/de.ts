@@ -1173,6 +1173,8 @@ export const de = {
        * serves.
        */
       running: "Ausgabe läuft",
+      /** Beside the group badges while a free afternoon runs: the counter and the Start screen. */
+      free: "Kostenlose Ausgabe",
       /**
        * The counter's header line: the day the afternoon *started* and its ISO week,
        * „Mo 12.10.2026 · KW 42“ (US-41.3). Indexed by `getUTCDay()`, so Sunday comes first.
@@ -1504,6 +1506,8 @@ export const de = {
         notFound: "Der Eintrag wurde nicht gefunden. Bitte die Seite neu laden.",
         /** The field takes euros as DF write them — `4`, `4,00` and `4.00` all read the same. */
         notAnAmount: "Kein gültiger Betrag, z. B. 4,00.",
+        /** Only a stale or tampered form reaches it: the field is disabled at a free afternoon. */
+        paymentInFreeSession: "Bei einer kostenlosen Ausgabe wird kein Geld erfasst.",
         unknown: "Die Ausgabe konnte nicht gespeichert werden.",
       },
     },

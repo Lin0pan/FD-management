@@ -53,7 +53,11 @@ function RunningSessionPanel({ session }: { session: DistributionSession }): Rea
               it do, and a translucent fill behind them would composite into a third colour meaning
               neither (`ui_styling_guide.md` §5). */}
           <p className="text-2xl font-semibold tracking-tight">{de.distribution.session.running}</p>
-          <SessionGroupBadges groups={session.groups} testId="running-session-groups" />
+          <SessionGroupBadges
+            groups={session.groups}
+            testId="running-session-groups"
+            free={session.free}
+          />
         </div>
         <p data-testid="running-session-started" className="text-base">
           {words.startedAt(germanDateTime(session.startedAt))}

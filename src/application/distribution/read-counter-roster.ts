@@ -4,13 +4,14 @@
  * throughout — nothing is written.
  *
  * The rows are `listCustomers`' and nothing else's, so the two lists cannot tell different stories
- * about one household. Archived households hold no slot and are left off; blocked ones are listed,
- * because the counter has to state the block (US-23). The groups are the session's own (US-34.6).
+ * about one household — save the price, which at a free afternoon is the session's (US-47.6).
+ * Archived households hold no slot and are left off; blocked ones are listed, because the counter
+ * has to state the block (US-23). The groups are the session's own (US-34.6).
  */
 
 import type { Group } from "@/domain/customer/group";
 import { groupProgress, type Progress } from "@/domain/distribution/groupProgress";
-import { servesGroup, type SessionGroups } from "@/domain/distribution/session";
+import { priceInSession, servesGroup, type SessionGroups } from "@/domain/distribution/session";
 import { NoDistributionSessionRunning } from "@/domain/errors";
 import {
   listCustomers,
@@ -75,7 +76,11 @@ export async function readCounterRoster(deps: ReadCounterRosterDeps): Promise<Co
   ]);
   const rows: ReadonlyArray<CounterRosterRow> = register
     .filter((row) => servesGroup(session.groups, row.group))
-    .map((row) => ({ ...row, servedInSession: served.has(row.customerId) }));
+    .map((row) => ({
+      ...row,
+      priceCents: priceInSession(session, row.priceCents),
+      servedInSession: served.has(row.customerId),
+    }));
 
   return {
     groups: session.groups,
