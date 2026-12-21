@@ -1192,6 +1192,10 @@ export const de = {
           BLUE: "Blau",
           BOTH: "Rot und Blau",
         },
+        /** Never proposed from history, unlike the groups (US-47.5). */
+        freeLabel: "Kostenlose Ausgabe",
+        /** The one-way door, which is what earns the hint its place (`ui_styling_guide.md` §8). */
+        freeHint: "Es wird kein Geld erfasst. Lässt sich nach dem Start nicht mehr ändern.",
         submit: "Ausgabe starten",
         submitting: "Wird gestartet …",
         errors: {

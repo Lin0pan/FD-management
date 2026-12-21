@@ -31,13 +31,19 @@ import type { SessionActionState } from "./session-state";
 /** What the radio group sends: one of the three options, never a list of groups (US-34.7). */
 const groupsField = z.enum(GROUP_OPTIONS_IN_ORDER);
 
+/** „Kostenlose Ausgabe": a native checkbox posts `on` when ticked and nothing when not (US-47.5). */
+const freeField = z
+  .literal("on")
+  .optional()
+  .transform((value): boolean => value === "on");
+
 /** The session a hidden field names — a positive whole number, or the screen is stale. */
 const sessionIdField = z
   .string()
   .regex(/^\d+$/)
   .transform((value): number => Number(value));
 
-/** Start the afternoon. The chosen groups are the form's only field. */
+/** Start the afternoon with the chosen groups, free or not — chosen here and never afterwards. */
 export async function startSessionAction(
   _previous: SessionActionState,
   formData: FormData,
@@ -51,11 +57,20 @@ export async function startSessionAction(
     };
   }
 
+  const free = freeField.safeParse(formData.get("free") ?? undefined);
+  if (!free.success) {
+    // Anything but `on` or nothing is a tampered form, not a choice to explain.
+    return {
+      status: "error",
+      message: de.distribution.session.start.errors.unknown,
+      tier: "error",
+    };
+  }
+
   try {
-    // Ordinary until US-47.5 puts the „Kostenlose Ausgabe" checkbox on the form.
     await startDistributionSession(counterActionDeps, {
       groups: GROUP_OPTIONS[chosen.data],
-      free: false,
+      free: free.data,
     });
   } catch (error: unknown) {
     return {
