@@ -62,7 +62,10 @@ handed over. Both the balance and the amount to pay are derived from the hand-ou
 already loaded ([ADR-015](adr/015-derive-the-customer-balance-from-the-hand-out-history-never-store-it.md)),
 so the counter issues no second query for them. The field arrives pre-filled with the amount to pay
 and is normally just confirmed; a staff member may overwrite it with less (a part payment) or with
-more (paying ahead), and what is stored is what was handed over.
+more (paying ahead), and what is stored is what was handed over. At a **free** session the price
+and the amount to pay are 0, the field is disabled at 0,00 € even for a household in debt, and
+`recordAttendance` refuses any other amount with `PaymentInFreeSession` — the screen is not the only
+caller ([ADR-025](adr/025-a-free-distribution-session-charges-nothing-and-only-the-session-says-it-is-free.md)).
 
 **A recorded hand-out clears the screen.** Only a _successful_ write navigates: the action
 revalidates and redirects to the counter's initial state, handing the household's **customer

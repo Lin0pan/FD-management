@@ -109,12 +109,20 @@ nach einem Grund und warnt nicht. **Während die Ausgabe läuft, lässt sich die
 ändern.** Wurde versehentlich die falsche gewählt, verwerfen Sie die Ausgabe (siehe unten) und
 starten sie neu.
 
+**Kostenlose Ausgabe.** Wird an diesem Nachmittag nichts berechnet — etwa bei einer Sonderaktion —,
+setzen Sie vor dem Start den Haken bei **Kostenlose Ausgabe**. Er ist jedes Mal zunächst leer. Bei
+einer kostenlosen Ausgabe wird **kein Geld erfasst**, auch keine alte Schuld: Der Betrag steht für
+jeden Haushalt fest auf 0,00 €. Der Saldo bleibt, wie er ist, und wird bei der nächsten gewöhnlichen
+Ausgabe beglichen. Auch der Haken **lässt sich nach dem Start nicht mehr ändern** — wie bei der
+Gruppe hilft dann nur, die Ausgabe zu verwerfen und neu zu starten, solange noch niemand erfasst
+ist.
+
 Es kann immer nur **eine** Ausgabe gleichzeitig laufen.
 
 **Beenden.** Am Ende des Nachmittags **Ausgabe beenden**. Die Software beendet von sich aus nie eine
 Ausgabe — nicht um Mitternacht, nicht nach einer Wartezeit und auch nicht, wenn Sie die nächste
 starten. Vor dem Beenden nennt sie Ihnen, wie viele Haushalte versorgt wurden und wie viel Geld
-eingenommen wurde. Dass nicht alle Haushalte einer Gruppe gekommen sind, ist der Normalfall und wird
+eingenommen wurde — bei einer kostenlosen Ausgabe stattdessen, dass sie kostenlos war. Dass nicht alle Haushalte einer Gruppe gekommen sind, ist der Normalfall und wird
 nirgends angemahnt.
 
 > **Mit dem Beenden sind die Einträge dieser Ausgabe festgeschrieben.** Betrag ändern und Eintrag
