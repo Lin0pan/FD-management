@@ -171,10 +171,7 @@ export async function recordServe(_previous: ServeState, formData: FormData): Pr
   if (!customerId.success) {
     return { status: "error", message: de.distribution.serve.errors.unknown, tier: "error" };
   }
-  // A disabled field is not submitted, and at a free afternoon it is disabled (US-47.6): no amount
-  // is the use case's „what was asked", which there is 0.
-  const omitted = !formData.has("betrag");
-  const paidCents = omitted ? undefined : amountFrom(formData);
+  const paidCents = amountFrom(formData);
   if (paidCents === null) {
     // A refusal and not an error: nothing is wrong with the installation, somebody typed something
     // the field cannot read.

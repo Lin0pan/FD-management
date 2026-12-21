@@ -295,6 +295,10 @@ export function PaidTile(): React.ReactElement | null {
           <span aria-hidden="true" className="text-lg font-semibold">
             {EURO_SIGN}
           </span>
+          {/* A disabled field is not submitted, and a missing amount must stay a refusal (ADR-025). */}
+          {free && mode.kind === "serve" ? (
+            <input type="hidden" name="betrag" form={FORM_ID} value={formatEuroAmount(0)} />
+          ) : null}
         </span>
       </div>
       {problem === null ? null : (
