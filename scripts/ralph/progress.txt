@@ -666,3 +666,28 @@ indexes at the end of the old `init` must survive it.
     the record's history `handOut.record.free` (askedCents 0 / EXACT already from the replay).
   - The diff-width check `l[1:-1]` is exact for added lines; trust a 101 it reports.
 ---
+
+## 2026-12-21 - US-005 (US-47.5, „Kostenlose Ausgabe" on the start form)
+- Native checkbox `#session-free` (testid `session-free`) in `StartSessionForm`, unticked by default,
+  hint `<p>` joined with `aria-describedby` (useId). Controlled, with `defaultChecked` written by a
+  `ref` (the `card-printed-field.tsx` pattern), so a refusal does not untick it.
+- `startSessionAction` reads `free` with `z.literal("on").optional()` → boolean; a tampered value is
+  refused as `errors.unknown`. Strings `freeLabel`, `freeHint` under `de.distribution.session.start`.
+- `startSession(page, groups, { free })` in `tests/e2e/session.ts`; new `tests/e2e/free-session.spec.ts`
+  (shared register, real clock, band 371 RED): unticked + described, free hand-out stored 0/0, the box
+  not proposed after a free afternoon and the next start ordinary (read off SQLite).
+- playwright-cli at 1440 and 1100: checkbox named, hint as description, Tab from the radios reaches
+  it, Space ticks it, overflow 0, no console errors; a no-group refusal keeps it ticked; a started
+  session reads `free: true` in `data/fd.db` (discarded afterwards).
+- Both engines: 304 passed each.
+- Files: src/app/ausgabe/{session-actions.ts,session-controls.tsx}, src/i18n/de.ts,
+  tests/e2e/{session.ts,free-session.spec.ts}
+- **Learnings for future iterations:**
+  - The start form's radios are uncontrolled and reset on a refusal; a *checkbox* that changes what
+    the afternoon is must not, so it is controlled + ref'd. Drive the no-group refusal to see it.
+  - US-006..008 extend `free-session.spec.ts`: take 373, 375… (odd, RED) for the household in debt.
+    It runs on the shared register on the real clock; the overview assertions of US-007 may want the
+    isolated register (`ISOLATED_SPECS`) if a shared-register row proves hard to find.
+  - A review server on a spare port (3200) runs fine beside the e2e servers (3000–3003); identify
+    which `next-server` is yours via `/proc/<pid>/environ` (`DATABASE_URL`) before killing it.
+---
