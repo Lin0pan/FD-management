@@ -691,3 +691,33 @@ indexes at the end of the old `init` must survive it.
   - A review server on a spare port (3200) runs fine beside the e2e servers (3000–3003); identify
     which `next-server` is yours via `/proc/<pid>/environ` (`DATABASE_URL`) before killing it.
 ---
+
+## 2026-12-21 - US-006 (US-47.6, the counter takes no money in a free session)
+- `SessionGroupBadges` takes `free`; the counter header and `/`'s running panel pass it and render a
+  neutral outline badge „Kostenlose Ausgabe" (`de.distribution.session.free`, testid
+  `<testId>-free`). The overview and the detail pass nothing — US-47.7 wants no badge there.
+- `ServeMode` `serve`/`correct` gain `free` (off `running.session.free`); `PaidTile` disables the
+  field and greys the tile, `correct-save` is disabled; removal untouched.
+- `recordServe`: a disabled field is not submitted, so an absent `betrag` is now *omitted*
+  (`paidCents: undefined` → the use case's own asked amount, 0 at a free afternoon). Both actions
+  map `PaymentInFreeSession` to a sentence (`errors.paymentInFreeSession`).
+- Found in the browser, not in the PRD: the roster under the counter showed every household's
+  regular „Preis". `readCounterRoster` now prices rows with `priceInSession` (test first).
+- e2e `free-session.spec.ts`: 373 (RED) owes 3,00 € from a seeded 2025 afternoon; one page load
+  from lookup through record, roster mark, correction (disabled) and removal; an ordinary start
+  shows no badge.
+- playwright-cli at 1440 and 1100 on the demo register (household 12, −2,00 €, BLUE): snapshot
+  `textbox "Gezahlt" [disabled]: 0,00`, `(von 0,00 €)`, Saldo −2,00 €; after recording the
+  correction greys „Betrag speichern"; `/` reads „Ausgabe läuft · Blau · Kostenlose Ausgabe";
+  overflow 0, console clean.
+- Files: src/app/ausgabe/{session-group-badges,serve-form,page}.tsx, src/app/ausgabe/actions.ts,
+  src/app/page.tsx, src/i18n/de.ts, src/application/distribution/read-counter-roster(.test).ts,
+  tests/e2e/free-session.spec.ts
+- **Learnings for future iterations:**
+  - A disabled `<input>` is left out of `FormData`: a server action that parses it unconditionally
+    refuses every submit from a form that disables it. Test `formData.has(name)` first.
+  - „The regular price appears nowhere" reaches past the mask: the session roster reuses the
+    Kundenliste's priced rows. Scan the *whole* screen in the browser for a figure the AC bans.
+  - `seedEndedSession` dated long ago (2025-01-02) gives a household a debt without disturbing the
+    real-clock `lastEnded` ordering the later specs rely on.
+---

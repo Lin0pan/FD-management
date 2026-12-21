@@ -127,7 +127,7 @@
         "Lint passes"
       ],
       "priority": 6,
-      "passes": false,
+      "passes": true,
       "notes": "If an icon is added it is aria-hidden lucide-react and registered in docs/guideline/ui_styling_guide.md §12. Use the payment field's existing disabled: styling in src/app/ausgabe/serve-form.tsx."
     },
     {
