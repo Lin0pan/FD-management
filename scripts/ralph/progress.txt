@@ -575,3 +575,25 @@ own (PRD §Technical Considerations). The trap the whole batch exists to avoid i
 free hand-out of an indebted household would read `SHORT` unless the replay knows the flag. The
 migration is regenerated (pre-release, confirmed 2026-12-21) — the three hand-written partial unique
 indexes at the end of the old `init` must survive it.
+
+## 2026-12-21 - US-001 (US-47.1, domain: a free session)
+- `DistributionSession.free`, `priceInSession(session, priceCents)` in `session.ts`;
+  `ReplayedRecord` (`PaidRecord` + `date` + `free`) in `balance.ts`, which `replayPayments` and
+  `askedForRecord` now require — a free row is asked 0, `EXACT`, balance unmoved, even in debt.
+- `DistributionRecord` (the read type, not `NewDistributionRecord`) gains `free`; both Prisma
+  adapters answer `free: false` with a comment naming US-47.2 as the story that reads the column.
+- `PaymentInFreeSession(paidCents)` in `errors.ts`, tiered `error` in `notice-tier.ts`, tested in
+  `errors.test.ts` (no caller until US-47.3).
+- Files: src/domain/{errors,distribution/session,distribution/balance,distribution/distributionRecord}.ts
+  + tests, src/app/notice-tier.ts, both distribution Prisma adapters + their tests, 13 application/domain
+  test fakes.
+- **Learnings for future iterations:**
+  - Putting `free` on `DistributionRecord` rather than mapping it in three use cases kept the change
+    to a mechanical fixture fix: three regexes over the files `tsc` named (session literals ending in
+    `groups: …,\n};`, record literals ending in `priceCents…,\n};`, and the fakes' `{ ...record, id }`
+    in `create`) closed ~45 errors; shorthand `priceCents,` needed a second pass.
+  - `create(record: NewDistributionRecord)` fakes now return `{ ...record, id, free: false }` — US-47.2
+    should make them read the flag off their session where a test needs a free one.
+  - The two adapter round-trip `toEqual`s (record `create`, session `start`) were the only run-time
+    breaks, as the „whole record toEqual" pattern predicts.
+---

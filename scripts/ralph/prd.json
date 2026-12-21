@@ -21,7 +21,7 @@
         "Lint passes"
       ],
       "priority": 1,
-      "passes": false,
+      "passes": true,
       "notes": "Domain only. Adding `free` to DistributionSession breaks callers that build one (fakes, adapter, tests): make them compile with `free: false` in this story so the suite stays green; US-002 wires the real column."
     },
     {
