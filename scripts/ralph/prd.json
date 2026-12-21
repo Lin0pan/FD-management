@@ -43,7 +43,7 @@
         "Lint passes"
       ],
       "priority": 2,
-      "passes": false,
+      "passes": true,
       "notes": "Wide but mechanical: the port change ripples through every fake. Prisma only in src/infrastructure/. grep the old init migration for „hand-written\" before deleting it."
     },
     {

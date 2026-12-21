@@ -597,3 +597,31 @@ indexes at the end of the old `init` must survive it.
   - The two adapter round-trip `toEqual`s (record `create`, session `start`) were the only run-time
     breaks, as the „whole record toEqual" pattern predicts.
 ---
+
+## 2026-12-21 - US-002 (US-47.2, persist „free" on the session)
+- `DistributionSession.free Boolean @default(false)` in the schema; migration regenerated as
+  `20261221134831_init` — `diff` against the old init shows the one new column, the three
+  hand-written indexes appended by slicing the old tail, and all three verified in `data/fd.db`
+  after `db:reset`.
+- `DistributionSessionRepository.start(groups, free, at)`; the port says it is never changed and
+  has no setter. The adapter maps `row.free` on every read.
+- `PrismaDistributionRecordRepository` reads the flag with `include: WITH_SESSION_FLAG` (a
+  `session: { select: { free: true } }`) on every read *and* on `create`/`setPayment`, which also
+  hand a record back. No column on `DistributionRecord`.
+- The overview needs nothing from `summariseBySession`: `listDistributionSessions` already reads the
+  `DistributionSession`s, which now carry `free`.
+- `startDistributionSession` passes `false` (comment names US-47.3); `demo-seed.ts` passes `false`.
+- Integration tests: free round-trips through findRunning/findById/lastEnded/listEnded and a
+  reopening; the DB default is ordinary; a hand-out reads `free` off its session on all five reads.
+- Files: prisma/schema.prisma, prisma/migrations/*_init, prisma/demo-seed.ts, src/application/ports.ts,
+  src/application/distribution/{start-distribution-session.ts,distribution-session.test.ts},
+  src/infrastructure/prisma/{distribution-session,distribution-record}-repository(.test).ts,
+  reminder-log-repository.test.ts
+- **Learnings for future iterations:**
+  - Only ONE session fake actually implements `start` (`distribution-session.test.ts`); the other
+    dozen reject, so a `start` signature change is a two-line fake fix, not a wide break.
+  - The record fakes still return `{ ...record, id, free: false }` from `create`. US-47.3 needs a
+    fake that reads the flag off the session the record names, to test a free hand-out end to end.
+  - `include` on a Prisma `create`/`update` is how a write hands back a joined field — without it
+    `toRecord`'s `row.session` is a type error, which is the useful part.
+---
