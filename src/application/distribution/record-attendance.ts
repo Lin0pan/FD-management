@@ -25,16 +25,15 @@
 
 import { groupOf } from "@/domain/customer/group";
 import { canRecord } from "@/domain/distribution/attendance";
-import { amountToPay, balanceOf } from "@/domain/distribution/balance";
+import { amountToPayInSession, balanceOf } from "@/domain/distribution/balance";
 import { evaluateAtCounter } from "@/domain/distribution/counterVerdict";
 import { requirePayment, type DistributionRecord } from "@/domain/distribution/distributionRecord";
-import { priceInSession } from "@/domain/distribution/session";
+import { priceInSession, requireNoPaymentIfFree } from "@/domain/distribution/session";
 import {
   CustomerNotFound,
   NoDistributionSessionRunning,
   NotClearToServe,
   OverpaymentNotConfirmed,
-  PaymentInFreeSession,
 } from "@/domain/errors";
 import type { Cents } from "@/domain/money";
 import { describeAllowance } from "../allowance/describe-allowance";
@@ -138,13 +137,10 @@ export async function recordAttendance(
 
   const allowance = await describeAllowance(deps, customer.details.householdMembers, now);
   const priceCents = priceInSession(session, allowance.priceCents);
-  // A free session asks nothing, an old debt included: `amountToPay(0, debt)` would ask the debt.
-  const amountToPayCents = session.free ? 0 : amountToPay(priceCents, balanceOf(history));
+  const amountToPayCents = amountToPayInSession(session, priceCents, balanceOf(history));
   const paidCents = input.paidCents ?? amountToPayCents;
   requirePayment(paidCents);
-  if (session.free && paidCents !== 0) {
-    throw new PaymentInFreeSession(paidCents);
-  }
+  requireNoPaymentIfFree(session, paidCents);
   if (paidCents > amountToPayCents && input.overpaymentConfirmed !== true) {
     throw new OverpaymentNotConfirmed(paidCents, amountToPayCents);
   }

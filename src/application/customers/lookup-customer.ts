@@ -23,7 +23,7 @@ import type { CustomerStatus } from "@/domain/customer/customer";
 import { groupOf, type Group } from "@/domain/customer/group";
 import type { HouseholdComposition } from "@/domain/customer/householdComposition";
 import { lastHandoutAt, recordForSession } from "@/domain/distribution/attendance";
-import { amountToPay, askedForRecord, balanceOf } from "@/domain/distribution/balance";
+import { amountToPayInSession, askedForRecord, balanceOf } from "@/domain/distribution/balance";
 import {
   certificateExpired,
   evaluateAtCounter,
@@ -303,9 +303,8 @@ export async function lookupCustomer(
       // than the one its household collects in today (ADR-016, ADR-017).
       groupOnCard: groupOf(customer.card.customerNumber),
       balanceCents,
-      // The figure `recordAttendance` asks, so the counter quotes what the write expects: a free
-      // session asks nothing, an old debt included — the balance stays in view (US-47).
-      amountToPayCents: session.free ? 0 : amountToPay(priceCents, balanceCents),
+      // The figure `recordAttendance` asks, so the counter quotes what the write expects.
+      amountToPayCents: amountToPayInSession(session, priceCents, balanceCents),
       staleCard: staleCardReason(customer.card.countsAtIssue, {
         grownUps: allowance.grownUps,
         children: allowance.children,

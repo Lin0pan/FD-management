@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   amountToPay,
+  amountToPayInSession,
   askedForRecord,
   balanceKind,
   balanceOf,
@@ -88,6 +89,17 @@ describe("amountToPay", () => {
     // an already-capped price and is not itself capped. Not a defect to be "fixed" later.
     const cappedPrice = 800;
     expect(amountToPay(cappedPrice, -450)).toBe(1250);
+  });
+});
+
+describe("amountToPayInSession", () => {
+  it("asks the price offset by the balance at an ordinary session", () => {
+    expect(amountToPayInSession({ free: false }, 500, -200)).toBe(700);
+    expect(amountToPayInSession({ free: false }, 500, 300)).toBe(200);
+  });
+
+  it("asks nothing at a free session, not even an old debt", () => {
+    expect(amountToPayInSession({ free: true }, 0, -200)).toBe(0);
   });
 });
 

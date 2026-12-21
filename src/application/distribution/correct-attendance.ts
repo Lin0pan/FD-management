@@ -18,10 +18,10 @@
 import { canCorrect } from "@/domain/distribution/attendance";
 import { askedForRecord } from "@/domain/distribution/balance";
 import { requirePayment } from "@/domain/distribution/distributionRecord";
+import { requireNoPaymentIfFree } from "@/domain/distribution/session";
 import {
   DistributionRecordNotFound,
   OverpaymentNotConfirmed,
-  PaymentInFreeSession,
   RecordNoLongerCorrectable,
 } from "@/domain/errors";
 import type { Cents } from "@/domain/money";
@@ -95,9 +95,7 @@ export async function correctAttendance(
 
   // Shape before meaning: an unreadable number is refused without a second read of the store.
   requirePayment(input.paidCents);
-  if (ownSession.free && input.paidCents !== 0) {
-    throw new PaymentInFreeSession(input.paidCents);
-  }
+  requireNoPaymentIfFree(ownSession, input.paidCents);
 
   // What the counter asked at the session this record was made in — replayed from the history, since
   // nothing stores it. The same question `lookupCustomer` asks, answered in one place.

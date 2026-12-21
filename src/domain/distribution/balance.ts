@@ -49,10 +49,7 @@ export interface PaidRecord {
   readonly paidCents: Cents;
 }
 
-/**
- * A hand-out as the replay sees it: the amounts, the day, and whether its session was free — the
- * flag is the session's, read with the hand-out and never stored on it (US-47).
- */
+/** A hand-out as the replay sees it: the amounts, the day, and whether its session was free. */
 export interface ReplayedRecord extends PaidRecord {
   readonly date: Date;
   readonly free: boolean;
@@ -79,6 +76,18 @@ export function balanceOf(records: ReadonlyArray<PaidRecord>): Cents {
  */
 export function amountToPay(priceCents: Cents, balanceCents: Cents): Cents {
   return Math.max(0, priceCents - balanceCents);
+}
+
+/**
+ * {@link amountToPay} at a given session: nothing at a free one, an old debt included —
+ * `amountToPay(0, debt)` would ask the debt (ADR-025).
+ */
+export function amountToPayInSession(
+  session: { readonly free: boolean },
+  priceCents: Cents,
+  balanceCents: Cents,
+): Cents {
+  return session.free ? 0 : amountToPay(priceCents, balanceCents);
 }
 
 /**
@@ -137,9 +146,6 @@ export interface Settlement<T extends PaidRecord> {
  * running balance and the port promises nothing about it. The sort is on a copy.
  *
  * The last `balanceAfter` is necessarily {@link balanceOf} of the same rows, and a test says so.
- *
- * A free session asked nothing, whatever was owed: `amountToPay(0, debt)` would read the debt as
- * asked and the row as short at an afternoon that took no money (US-47).
  */
 export function replayPayments<T extends ReplayedRecord>(
   records: ReadonlyArray<T>,
@@ -149,7 +155,7 @@ export function replayPayments<T extends ReplayedRecord>(
   const settlements: Settlement<T>[] = [];
   let balance: Cents = 0;
   for (const record of oldestFirst) {
-    const askedCents = record.free ? 0 : amountToPay(record.priceCents, balance);
+    const askedCents = amountToPayInSession(record, record.priceCents, balance);
     balance = balance + record.paidCents - record.priceCents;
     settlements.push({
       record,

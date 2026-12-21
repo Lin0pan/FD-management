@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { InvalidSessionGroups, MissingRequiredField } from "../errors";
+import { InvalidSessionGroups, MissingRequiredField, PaymentInFreeSession } from "../errors";
 import {
   canDiscard,
   canReopen,
@@ -9,6 +9,7 @@ import {
   parseSessionGroups,
   priceInSession,
   proposeGroups,
+  requireNoPaymentIfFree,
   servesGroup,
   summariseSession,
   type DistributionSession,
@@ -167,6 +168,22 @@ describe("priceInSession", () => {
   it("charges the settings' price at an ordinary session and nothing at a free one", () => {
     expect(priceInSession(session(1, ["RED"]), 500)).toBe(500);
     expect(priceInSession(session(2, ["RED"], null, true), 500)).toBe(0);
+  });
+});
+
+describe("requireNoPaymentIfFree", () => {
+  it("accepts any amount at an ordinary session", () => {
+    expect(() => requireNoPaymentIfFree(session(1, ["RED"]), 500)).not.toThrow();
+  });
+
+  it("accepts nothing handed over at a free session", () => {
+    expect(() => requireNoPaymentIfFree(session(2, ["RED"], null, true), 0)).not.toThrow();
+  });
+
+  it("refuses any amount handed over at a free session", () => {
+    expect(() => requireNoPaymentIfFree(session(2, ["RED"], null, true), 1)).toThrow(
+      PaymentInFreeSession,
+    );
   });
 });
 
