@@ -713,6 +713,11 @@ export const de = {
         price: "Preis",
       },
       /**
+       * „Gefordert“ of a hand-out at a free session (US-47.8): nothing was asked, and a bare
+       * „0,00 €“ beside a household in debt would read as a waived debt rather than a free afternoon.
+       */
+      historyFree: "kostenlos",
+      /**
        * How the payment stood against what was asked that day: „−2,00 €“ short, „+2,00 €“ over,
        * „genau“ exact.
        *

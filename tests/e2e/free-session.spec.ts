@@ -20,9 +20,10 @@ import { endSession, endSessionInHook, startSession } from "./session";
  * box ticked records its hand-outs at nothing, one started without it is ordinary, and the box is
  * never proposed from the afternoon before. At the counter a free afternoon takes no money, not
  * even an old debt, and leaves the balance where it stood (US-47.6). Read back, it is summed up as
- * free rather than as „0,00 € eingenommen" (US-47.7).
+ * free rather than as „0,00 € eingenommen" (US-47.7), and a household's history reads the hand-out as
+ * free and settled rather than as a shortfall against its debt (US-47.8).
  *
- * Households on 371 and 373, a band no other spec owns: **odd and therefore RED** (US-31), which is
+ * Households on 371, 373 and 375, a band no other spec owns: **odd and therefore RED** (US-31), which is
  * the group every afternoon here serves.
  *
  * Runs on the real clock, like `session.spec.ts`: it pins nothing and states no price the policy in
@@ -43,6 +44,8 @@ const NUMBERS = {
   served: 371,
   /** RED: owes {@link DEBT_CENTS} from an ordinary afternoon long ago. */
   inDebt: 373,
+  /** RED: owes {@link DEBT_CENTS} too, and keeps the hand-out of a free afternoon in its history. */
+  servedInDebt: 375,
 } as const;
 
 /** 2,00 € paid of 5,00 € asked, at an afternoon well before any this spec holds. */
@@ -100,7 +103,7 @@ async function seedHousehold(customerNumber: number): Promise<number> {
 }
 
 /** {@link seedHousehold}, owing {@link DEBT_CENTS} from a seeded past afternoon. */
-async function seedHouseholdInDebt(customerNumber: number): Promise<void> {
+async function seedHouseholdInDebt(customerNumber: number): Promise<number> {
   const customerId = await seedHousehold(customerNumber);
   await prisma.distributionRecord.create({
     data: {
@@ -112,6 +115,7 @@ async function seedHouseholdInDebt(customerNumber: number): Promise<void> {
       paidCents: 500 - DEBT_CENTS,
     },
   });
+  return customerId;
 }
 
 /** Whether the afternoon now running was started free, read straight out of SQLite. */
@@ -135,12 +139,14 @@ test.describe.configure({ mode: "serial" });
 
 test.describe("Kostenlose Ausgabe", () => {
   let served: number;
+  let servedInDebt: number;
 
   test.beforeAll(async ({ browser, baseURL }) => {
     // The real clock: a pinned day an earlier file forgot would date this afternoon in its past.
     rmSync(SHARED.now, { force: true });
     served = await seedHousehold(NUMBERS.served);
     await seedHouseholdInDebt(NUMBERS.inDebt);
+    servedInDebt = await seedHouseholdInDebt(NUMBERS.servedInDebt);
     // A retry replays this block against whatever the failed attempt left running.
     await endSessionInHook({ browser, baseURL });
   });
@@ -256,6 +262,37 @@ test.describe("Kostenlose Ausgabe", () => {
     await expect(page.getByTestId("counter-balance")).toContainText(debt);
 
     await endSession(page);
+  });
+
+  test("reads a free hand-out in the history as free and settled, the debt untouched", async ({
+    page,
+  }) => {
+    const debt = de.customers.derived.balanceValue(balanceKind(-DEBT_CENTS), -DEBT_CENTS);
+    await startSession(page, "RED", { free: true });
+    await lookUp(page, NUMBERS.servedInDebt);
+    await hydrated(page.getByTestId("serve-button"));
+    await page.getByTestId("serve-button").click();
+    await expect(page.getByTestId("serve-recorded-confirmation")).toBeVisible();
+    await endSession(page);
+
+    await page.goto(`/kunden/${servedInDebt}`);
+    await expect(page.getByTestId("record-balance")).toHaveText(debt);
+    await page.getByTestId("history-open").click();
+    await expect(page.getByTestId("history-row")).toHaveCount(2);
+
+    // Newest first: the free afternoon, then the old one that left the debt.
+    const free = page.getByTestId("history-row").first();
+    await expect(free.getByTestId("history-asked")).toHaveText(de.customers.record.historyFree);
+    await expect(free.getByTestId("history-paid")).toContainText(formatEuros(0));
+    await expect(free.getByTestId("history-standing")).toHaveText(
+      de.customers.record.historyStanding("EXACT", 0),
+    );
+    await expect(free.getByTestId("history-price")).toHaveText(formatEuros(0));
+
+    const old = page.getByTestId("history-row").last();
+    await expect(old.getByTestId("history-standing")).toHaveText(
+      de.customers.record.historyStanding("SHORT", -DEBT_CENTS),
+    );
   });
 
   test("starts an ordinary afternoon unticked, even after a free one", async ({ page }) => {

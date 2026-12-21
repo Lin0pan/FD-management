@@ -347,7 +347,9 @@ dem gezahlten Betrag steht **−2,00 €**, wenn an dem Tag 2,00 € zu wenig ü
 wenn es 2,00 € zu viel waren, und **genau**, wenn der geforderte Betrag genau gezahlt wurde. Dieser
 Hinweis ist zusätzlich rot, blau oder grün hinterlegt — auch hier nur als Wiederholung dessen, was
 schon dasteht. **Gefordert** ist dabei der Betrag, der an jenem Tag verlangt wurde (der Preis, um den
-damaligen Saldo verschoben), **Preis** die reinen Kosten der Woche.
+damaligen Saldo verschoben), **Preis** die reinen Kosten der Woche. Bei einer kostenlosen Ausgabe
+steht unter **Gefordert** das Wort **kostenlos**, gezahlt sind 0,00 € und der Hinweis lautet
+**genau** — eine alte Schuld bleibt im Saldo stehen.
 
 Der **geforderte Betrag** ist der, den Sie heute kassieren — unter **Ausgabe** steht er neben
 **Gezahlt** in Klammern („von 4,00 €"): der Preis dieser Woche, um den Saldo erhöht
