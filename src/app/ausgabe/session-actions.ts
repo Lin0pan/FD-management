@@ -43,7 +43,7 @@ const sessionIdField = z
   .regex(/^\d+$/)
   .transform((value): number => Number(value));
 
-/** Start the afternoon with the chosen groups, free or not — chosen here and never afterwards. */
+/** Start the afternoon with the chosen groups, free or not. */
 export async function startSessionAction(
   _previous: SessionActionState,
   formData: FormData,

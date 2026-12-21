@@ -375,7 +375,7 @@ export interface FrozenHandout {
  * made while the record's own session runs removes one.
  *
  * Every record handed back carries `free` off its own session's row, read with it — the hand-out
- * has no such column, and a second copy would be two answers to one question (US-47).
+ * has no such column (ADR-025).
  */
 export interface DistributionRecordRepository {
   /** Every record ever written for the customer — the raw material the duplicate check reads. */
@@ -466,7 +466,7 @@ export interface DistributionSessionRepository {
   findById(sessionId: number): Promise<DistributionSession | null>;
   /**
    * Start one and hand it back as stored. `free` is chosen here and never changed afterwards, not
-   * even by {@link reopen}: there is deliberately no method that moves it (US-47).
+   * even by {@link reopen}: there is deliberately no method that moves it (ADR-025).
    *
    * @throws {DistributionSessionAlreadyRunning} if another session was already running.
    */

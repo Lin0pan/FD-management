@@ -23,7 +23,7 @@ export interface StartDistributionSessionInput {
    * here rather than in the component, so a session serving nobody is refused where the rule lives.
    */
   readonly groups: ReadonlyArray<Group>;
-  /** Whether the afternoon takes no money (US-47). Chosen here and never changed afterwards. */
+  /** Whether the afternoon takes no money (ADR-025). */
   readonly free: boolean;
 }
 
