@@ -1,0 +1,191 @@
+{
+  "project": "FD-Management",
+  "branchName": "ralph/us-47-free-distribution-session",
+  "description": "US-47 — FREE DISTRIBUTION SESSION („Kostenlose Ausgabe\"). An opt-in checkbox on the start form, unticked by default, with the hint „Es wird kein Geld erfasst. Lässt sich nach dem Start nicht mehr ändern.\" „Free\" is stored on DistributionSession only (free Boolean @default(false)), chosen at the start and never changed, not even by a reopening. In a free session every hand-out stores price 0 and paid 0, the payment field is disabled at 0,00 € (also for an old debt), and any non-zero payment is refused by the use case with a typed error. The balance is untouched and shown as always; replayPayments asks 0 of a free hand-out (standing EXACT, never SHORT). Visible as text in the counter header and on /, as „N Haushalte versorgt, kostenlose Ausgabe.\" in the three summaries, „kostenlos\" in the overview's Summe and in a household's history „Gefordert\". No audit entry on starting (ADR-020); the ending entry records free. Everything else — groups, blocks, certificates, eggs, counts, receipts, no-shows — as an ordinary session. Source: tasks/prd-us-47-free-distribution-session.md. Out of scope (PRD §Non-Goals): occasion field, link to the campaign reminder, per-household free, changing free after the start, a confirmation dialog, a shown or stored regular price. Schema change (migration regenerated, pre-release), new ADR-025. Both e2e engines stay green.",
+  "userStories": [
+    {
+      "id": "US-001",
+      "title": "Domain: a session knows it is free, and the money rules answer for it",
+      "description": "As a developer, I need the session to carry whether it is free and the money rules to answer for it, so no screen and no use case decides „free\" on its own. Source: tasks/prd-us-47-free-distribution-session.md §US-47.1",
+      "acceptanceCriteria": [
+        "DistributionSession (src/domain/distribution/session.ts) gains `readonly free: boolean`",
+        "A pure function names what a session charges, e.g. priceInSession(session, priceCents): 0 for a free session, priceCents otherwise",
+        "replayPayments (src/domain/distribution/balance.ts) treats a hand-out from a free session as asked 0: askedCents 0, standing EXACT, balanceAfter equal to the balance before — ALSO for a household carrying a debt (today amountToPay(0, −300) would read 300 asked and SHORT; that is the bug prevented here)",
+        "The record shape the replay reads gains the flag (e.g. `free: boolean` on the replayed record type); the flag is read off the session, never stored on the hand-out",
+        "askedForRecord returns 0 for a hand-out from a free session (a test says so)",
+        "balanceOf is unchanged; a test states a household owing 3,00 € still owes 3,00 € after a free hand-out",
+        "New typed error in src/domain/errors.ts, e.g. PaymentInFreeSession(paidCents), for recording or correcting a non-zero payment in a free session",
+        "Strict TDD, invariant-breaking test first, one named test per rule, e.g. `asks nothing at a free session even of a household in debt`, `leaves the balance where it was after a free hand-out`, `charges the settings' price at an ordinary session and nothing at a free one`",
+        "Full unit suite passes with coverage (domain and application stay at 100%): npm run test:coverage",
+        "Typecheck passes",
+        "Lint passes"
+      ],
+      "priority": 1,
+      "passes": false,
+      "notes": "Domain only. Adding `free` to DistributionSession breaks callers that build one (fakes, adapter, tests): make them compile with `free: false` in this story so the suite stays green; US-002 wires the real column."
+    },
+    {
+      "id": "US-002",
+      "title": "Persist „free\" on the session; hand-outs read it off their session",
+      "description": "As a developer, I need „free\" persisted on the session and visible to every reader of a hand-out, so the history can be replayed correctly a year later. Source: tasks/prd-us-47-free-distribution-session.md §US-47.2",
+      "acceptanceCriteria": [
+        "prisma/schema.prisma: DistributionSession gains `free Boolean @default(false)` with a `///` line saying it is chosen at the start and never changed (US-47)",
+        "Migration per CLAUDE.md §Database migrations. Pre-release (confirmed by the user 2026-12-21): delete prisma/migrations/, regenerate with `npx prisma migrate dev --name init`, carry over VERBATIM (with comments) the three hand-written partial unique indexes at the end of the old init — Customer_customerNumber_onRegister_key, one_running_session, one_active_campaign_reminder — then `npm run db:reset`",
+        "DistributionSessionRepository.start (src/application/ports.ts) takes the flag (e.g. start(groups, free, at) or an options object); the port doc says it is never changed afterwards; there is deliberately NO method to change it",
+        "findRunning, lastEnded, listEnded, findById all return `free`; reopen and discard leave it untouched",
+        "Every hand-out read the replay or a summary uses (at least DistributionRecordRepository.listForCustomer, listForSession, findById) carries the session's flag on each record (e.g. `readonly free: boolean` on DistributionRecord, not on NewDistributionRecord), read by a join/select on the session row — NO column on DistributionRecord",
+        "The overview's per-session summary (summariseBySession or its caller) can tell a free session from an ordinary one",
+        "Every hand-written fake in src/application/** gains the flag",
+        "Thin integration tests against a throwaway SQLite file: a session started free reads back free after end and after reopen; a hand-out read back from a free session carries free: true, one from an ordinary session free: false",
+        "src/infrastructure/prisma/schema.test.ts still passes (no cascade, nullable relations still Restrict)",
+        "Full unit suite passes with coverage (domain and application stay at 100%): npm run test:coverage",
+        "Typecheck passes",
+        "Lint passes"
+      ],
+      "priority": 2,
+      "passes": false,
+      "notes": "Wide but mechanical: the port change ripples through every fake. Prisma only in src/infrastructure/. grep the old init migration for „hand-written\" before deleting it."
+    },
+    {
+      "id": "US-003",
+      "title": "Start, record, correct and end honour a free session",
+      "description": "As a staff member, I want the software itself — not only the screen — to refuse money in a free session, so no amount can slip into the record by any route. Source: tasks/prd-us-47-free-distribution-session.md §US-47.3",
+      "acceptanceCriteria": [
+        "startDistributionSession input gains required `free: boolean`, passed to the store; still NO audit entry on starting (ADR-020); existing guard order unchanged",
+        "recordAttendance in a free session stores priceCents 0 and paidCents 0; omitted paidCents means 0; an explicit paidCents ≠ 0 is refused with PaymentInFreeSession and nothing is written; OverpaymentNotConfirmed cannot arise; eligibility guards and their order unchanged, payment guard still last",
+        "recordAttendance in an ordinary session unchanged (existing tests green as they are)",
+        "correctAttendance SET_PAYMENT on a hand-out from a free session refuses any amount ≠ 0 with PaymentInFreeSession; REMOVE works as today, including after a reopening; the check reads the flag of the record's OWN session (already loaded for canCorrect), never the running one",
+        "endDistributionSession: ENDED_FIELDS gains \"free\" and the entry's `why` gains `free=true` / `free=false` in the existing key=value style; receipt freeze unchanged",
+        "reopen and discard use cases unchanged; a reopened free session is still free",
+        "TDD against hand-written fakes, one named test per rule, e.g. `records a free hand-out at nothing, whatever the settings say`, `refuses a payment at a free session`, `refuses to correct a free hand-out to an amount`, `still removes a hand-out at a reopened free session`, `states on the ending entry that the session was free`, `writes nothing to the log on starting a free session`",
+        "@throws lists on each use case updated",
+        "Full unit suite passes with coverage (domain and application stay at 100%): npm run test:coverage",
+        "Typecheck passes",
+        "Lint passes"
+      ],
+      "priority": 3,
+      "passes": false,
+      "notes": "Application only. The start server action must still compile: pass `free: false` from it until US-005 adds the checkbox."
+    },
+    {
+      "id": "US-004",
+      "title": "Reads tell every screen that a session is free",
+      "description": "As a developer building the screens, I need each read model to say „free\" and to state the price and amount to pay the screen must show, so no component decides it. Source: tasks/prd-us-47-free-distribution-session.md §US-47.4",
+      "acceptanceCriteria": [
+        "lookupCustomer (src/application/customers/lookup-customer.ts) in a free session returns priceCents 0 and amountToPayCents 0; balanceCents is the balance as always (not zeroed); eggs, grownUps, children unchanged; a hand-out already recorded at this session reports askedCents 0",
+        "The read model feeding /ausgabe (read-distribution-session-state.ts or equivalent) exposes the running session's `free`",
+        "readCustomer's history (src/application/customers/read-customer.ts) carries per row whether it was free",
+        "listDistributionSessions rows (including the running one) and readDistributionSession carry `free`",
+        "The „Letzte Ausgabe\" panel's data on /ausgabe carries the ended session's `free`",
+        "Reads stay reads: no audit entry",
+        "Tests first against fakes, e.g. `quotes nothing at a free session but keeps the debt in view`, `marks a free session in the list of afternoons`",
+        "Full unit suite passes with coverage (domain and application stay at 100%): npm run test:coverage",
+        "Typecheck passes",
+        "Lint passes"
+      ],
+      "priority": 4,
+      "passes": false,
+      "notes": "Application only; screens read the new fields from US-005 on."
+    },
+    {
+      "id": "US-005",
+      "title": "„Kostenlose Ausgabe\" checkbox on the start form",
+      "description": "As a staff member starting the afternoon, I want to tick „Kostenlose Ausgabe\" so the whole session takes no money. Source: tasks/prd-us-47-free-distribution-session.md §US-47.5",
+      "acceptanceCriteria": [
+        "The start form on /ausgabe gets one checkbox „Kostenlose Ausgabe\", unticked by default — also after a previous free session (no proposal from history)",
+        "Hint „Es wird kein Geld erfasst. Lässt sich nach dem Start nicht mehr ändern.\" joined to the checkbox with aria-describedby; no other hint, no confirmation dialog",
+        "A real <label> for the checkbox; reachable and toggleable by keyboard",
+        "The server action validates the field with Zod (absent = false) and passes it to startDistributionSession; group choice and every error message unchanged",
+        "Strings only in src/i18n/de.ts under de.distribution.session.start",
+        "e2e: a session started with the box ticked is free (the hand-out records 0,00 € paid — header marker arrives in US-006); one started without it is ordinary",
+        "Driven and reviewed with the playwright-cli skill (accessibility snapshot, not only a screenshot): the start form unticked and ticked, at desktop width and at 1100px",
+        "Both e2e engines green: npm run test:e2e and npm run test:e2e:webkit",
+        "Full unit suite passes with coverage (domain and application stay at 100%): npm run test:coverage",
+        "Typecheck passes",
+        "Lint passes"
+      ],
+      "priority": 5,
+      "passes": false,
+      "notes": "The hint passes ui_styling_guide.md §8 because it names a one-way door."
+    },
+    {
+      "id": "US-006",
+      "title": "The counter takes no money in a free session",
+      "description": "As a staff member at the counter, I want to see that today is free and be unable to enter an amount, so I neither ask for money nor record any. Source: tasks/prd-us-47-free-distribution-session.md §US-47.6",
+      "acceptanceCriteria": [
+        "While a free session runs, the counter header states „Kostenlose Ausgabe\" as TEXT beside the group badges (SessionGroupBadges, src/app/ausgabe/session-group-badges.tsx, or a sibling), and so does the running-session panel on / — never colour or icon alone",
+        "The price reads 0,00 €; the regular price appears nowhere (not struck through, not in a tooltip)",
+        "The payment field shows 0,00 € and has the `disabled` attribute, also for a household with a debt; the record button still records the hand-out",
+        "The balance is shown as always, with no extra sentence about the debt; the overpayment question cannot appear; eggs and counts shown as always",
+        "Correcting a hand-out made at a free session (also after a reopening): the amount field stays disabled at 0,00 €; removing works as today",
+        "An ordinary session's counter is unchanged",
+        "e2e (counter spec), in ONE page load: start free → look up a household with a debt → price 0,00 €, field disabled showing 0,00 €, balance shows the debt → record → session household list shows served and balance still the old debt → correct: field still disabled → remove works",
+        "Driven and reviewed with the playwright-cli skill (accessibility snapshot, not only a screenshot): /ausgabe in a free session with a household in debt, before and after recording, and /",
+        "Both e2e engines green: npm run test:e2e and npm run test:e2e:webkit",
+        "Full unit suite passes with coverage (domain and application stay at 100%): npm run test:coverage",
+        "Typecheck passes",
+        "Lint passes"
+      ],
+      "priority": 6,
+      "passes": false,
+      "notes": "If an icon is added it is aria-hidden lucide-react and registered in docs/guideline/ui_styling_guide.md §12. Use the payment field's existing disabled: styling in src/app/ausgabe/serve-form.tsx."
+    },
+    {
+      "id": "US-007",
+      "title": "Summaries and the session overview say „kostenlose Ausgabe\"",
+      "description": "As DF reading back an afternoon, I want a free session summed up as free rather than as „0,00 € eingenommen\". Source: tasks/prd-us-47-free-distribution-session.md §US-47.7",
+      "acceptanceCriteria": [
+        "For a free session, de.distribution.session.end.confirm, …session.last.summary and …pastSessions.detail.summary read „N Haushalte versorgt, kostenlose Ausgabe.\" via ONE shared helper beside servedAndTook in src/i18n/de.ts",
+        "In /ausgabetermine the „Summe\" cell of a free session reads „kostenlos\" instead of „0,00 €\" — the running row too; no extra badge",
+        "On /ausgabetermine/[id] the summary sentence is the marker; the per-household „Gezahlt\" column shows 0,00 € as stored",
+        "Ordinary sessions read exactly as today",
+        "e2e: end a free session → the end confirmation, „Letzte Ausgabe\" on /ausgabe, the overview row and the detail all say free",
+        "Driven and reviewed with the playwright-cli skill (accessibility snapshot, not only a screenshot): the end confirmation, „Letzte Ausgabe\", /ausgabetermine and /ausgabetermine/[id] for a free session",
+        "Both e2e engines green: npm run test:e2e and npm run test:e2e:webkit",
+        "Full unit suite passes with coverage (domain and application stay at 100%): npm run test:coverage",
+        "Typecheck passes",
+        "Lint passes"
+      ],
+      "priority": 7,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-008",
+      "title": "A household's history reads a free hand-out as „kostenlos\"",
+      "description": "As a staff member reading a household's record, I want a free hand-out to read as free and settled, not as a short payment. Source: tasks/prd-us-47-free-distribution-session.md §US-47.8",
+      "acceptanceCriteria": [
+        "On /kunden/[id] the history row of a hand-out from a free session shows „kostenlos\" under „Gefordert\" (new de.ts key), 0,00 € under „Gezahlt\", standing „genau\"; balance after equals balance before",
+        "A household in debt served at a free session still shows that debt as current balance, and the free row does NOT read „−X,00 €\"",
+        "„Preis\" (where shown) reads 0,00 € as stored",
+        "e2e: household with a debt served at a free session → history row as above, balance unchanged",
+        "Driven and reviewed with the playwright-cli skill (accessibility snapshot, not only a screenshot): /kunden/[id] of a household in debt with one ordinary and one free hand-out",
+        "Both e2e engines green: npm run test:e2e and npm run test:e2e:webkit",
+        "Full unit suite passes with coverage (domain and application stay at 100%): npm run test:coverage",
+        "Typecheck passes",
+        "Lint passes"
+      ],
+      "priority": 8,
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "US-009",
+      "title": "Handout paragraph, ADR-025 and arc42 updates",
+      "description": "As DF and as the next developer, I want the printed handout and the architecture record to say what a free session is. Source: tasks/prd-us-47-free-distribution-session.md §US-47.9",
+      "acceptanceCriteria": [
+        "docs/handout/betriebsanleitung.md §„Die Ausgabe starten und beenden\" gains a short German paragraph: when to tick Kostenlose Ausgabe, that it cannot be changed after the start (discard and start again while nobody is served), that no money — also no old debt — is collected that day and the balance stays to be settled at the next ordinary session; the sentence about ending naming „wie viel Geld eingenommen wurde\" is adjusted for a free session. No links, file paths or npm scripts (docs/handout/README.md)",
+        "ADR-025 via the record-adr skill: a free session stores price 0 and paid 0 on each hand-out and „free\" on the session only; alternatives weighed (regular price with paid = price; regular price plus per-record waiver; per-household free — refused); consequence: the regular price is derivable from date + settings history, and replayPayments must know the flag",
+        "ADR in the chapter 9 decision log; arc42 chapters describing the session, the hand-out's price or the balance replay (check 05, 06, 08) updated with the arc42 skill; counts in chapter 5/12 recounted, not incremented; `arc42.py check` passes",
+        "CLAUDE.md updated in the same commit only if the ADR makes a statement in it untrue",
+        "Committed as docs(…): …",
+        "Full unit suite passes with coverage (domain and application stay at 100%): npm run test:coverage",
+        "Typecheck passes",
+        "Lint passes"
+      ],
+      "priority": 9,
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}
