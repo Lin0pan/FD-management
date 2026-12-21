@@ -746,3 +746,22 @@ indexes at the end of the old `init` must survive it.
   - Never `pkill -f "<pattern>"` inside a compound command: it matches its own shell and kills
     everything after it (exit 144). Find PIDs with `ps | grep "[p]attern"` instead.
 ---
+
+## 2026-12-21 - US-008 (US-47.8, a household's history reads a free hand-out as „kostenlos")
+- `/kunden/[id]` history: „Gefordert" reads `de.customers.record.historyFree` („kostenlos") when
+  `record.free`; Gezahlt 0,00 € and „genau" come from the replay already (US-47.1); Preis as stored.
+- e2e `free-session.spec.ts`: 375 (RED) owes 3,00 €, is served at a free afternoon which is ended,
+  then the record shows the debt unchanged, two rows, the free one „kostenlos / 0,00 € genau / 0,00 €",
+  the old one still „−3,00 €".
+- Handout: one sentence in the „Bisherige Ausgaben" paragraph names „kostenlos" (US-009 still owes
+  the start/end paragraph).
+- playwright-cli (chromium, 1440 and 1100) on a copy of the demo db, household 12 (−2,00 €): row
+  `cell "kostenlos"`, `cell "0,00 € genau"`, Saldo −2,00 €, overflow 0, console clean.
+- Both engines: 307 passed, 1 skipped.
+- Files: src/app/kunden/[id]/page.tsx, src/i18n/de.ts, tests/e2e/free-session.spec.ts,
+  docs/handout/betriebsanleitung.md
+- **Learnings for future iterations:**
+  - The Prisma relation from Customer to its hand-outs is `distributions`, not `distributionRecords`.
+  - `playwright-cli` commands must run from the same cwd each time (`cd /tmp; …`); a command issued
+    from the repo root after `open` from /tmp silently missed the session's refs.
+---
