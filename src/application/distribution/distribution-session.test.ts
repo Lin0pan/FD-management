@@ -140,13 +140,13 @@ class FakeDistributionSessionRepository implements DistributionSessionRepository
     );
   }
 
-  start(groups: SessionGroups, at: Date): Promise<DistributionSession> {
+  start(groups: SessionGroups, free: boolean, at: Date): Promise<DistributionSession> {
     // The store is the final authority on "one at a time", as the `one_running_session` index is.
     const running = this.visible.find((row) => row.session.endedAt === null);
     if (running !== undefined) {
       return Promise.reject(new DistributionSessionAlreadyRunning(running.session.id));
     }
-    const session = { id: this.nextId++, startedAt: at, endedAt: null, groups, free: false };
+    const session = { id: this.nextId++, startedAt: at, endedAt: null, groups, free };
     this.rows.push({ discardedAt: null, session });
     return Promise.resolve(session);
   }

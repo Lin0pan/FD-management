@@ -81,7 +81,7 @@ async function insertCustomer(customerNumber: number): Promise<number> {
 
 describe("PrismaDistributionSessionRepository.start", () => {
   it("round-trips a session: when it started, that it runs, and which groups it serves", async () => {
-    const started = await repository.start(BOTH, STARTED);
+    const started = await repository.start(BOTH, false, STARTED);
 
     expect(started).toEqual({
       id: expect.any(Number),
@@ -94,9 +94,9 @@ describe("PrismaDistributionSessionRepository.start", () => {
   });
 
   it("refuses a second session while one is running, as DistributionSessionAlreadyRunning", async () => {
-    const running = await repository.start(RED, STARTED);
+    const running = await repository.start(RED, false, STARTED);
 
-    const error = await repository.start(BOTH, ENDED).catch((e: unknown) => e);
+    const error = await repository.start(BOTH, false, ENDED).catch((e: unknown) => e);
 
     expect(error).toBeInstanceOf(DistributionSessionAlreadyRunning);
     expect((error as DistributionSessionAlreadyRunning).runningId).toBe(running.id);
@@ -105,8 +105,8 @@ describe("PrismaDistributionSessionRepository.start", () => {
 
   it("lets neither of two simultaneous starts leave two running sessions", async () => {
     const results = await Promise.allSettled([
-      repository.start(RED, STARTED),
-      repository.start(BOTH, STARTED),
+      repository.start(RED, false, STARTED),
+      repository.start(BOTH, false, STARTED),
     ]);
 
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
@@ -117,10 +117,10 @@ describe("PrismaDistributionSessionRepository.start", () => {
   });
 
   it("lets the next session start once the last one has ended", async () => {
-    const first = await repository.start(RED, STARTED);
+    const first = await repository.start(RED, false, STARTED);
     await repository.end(first.id, ENDED);
 
-    const second = await repository.start(BOTH, NEXT_WEEK);
+    const second = await repository.start(BOTH, false, NEXT_WEEK);
 
     expect(await repository.findRunning()).toEqual(second);
   });
@@ -128,7 +128,7 @@ describe("PrismaDistributionSessionRepository.start", () => {
 
 describe("PrismaDistributionSessionRepository.end and reopen", () => {
   it("stamps the end instant, so nothing is running any more", async () => {
-    const started = await repository.start(RED, STARTED);
+    const started = await repository.start(RED, false, STARTED);
 
     await repository.end(started.id, ENDED);
 
@@ -137,16 +137,16 @@ describe("PrismaDistributionSessionRepository.end and reopen", () => {
   });
 
   it("answers the session that ended last, not the one before it", async () => {
-    const first = await repository.start(RED, STARTED);
+    const first = await repository.start(RED, false, STARTED);
     await repository.end(first.id, ENDED);
-    const second = await repository.start(BOTH, NEXT_WEEK);
+    const second = await repository.start(BOTH, false, NEXT_WEEK);
     await repository.end(second.id, NEXT_WEEK);
 
     expect((await repository.lastEnded())?.id).toBe(second.id);
   });
 
   it("clears the end instant on a reopening, so the afternoon runs again", async () => {
-    const started = await repository.start(RED, STARTED);
+    const started = await repository.start(RED, false, STARTED);
     await repository.end(started.id, ENDED);
 
     await repository.reopen(started.id);
@@ -156,9 +156,9 @@ describe("PrismaDistributionSessionRepository.end and reopen", () => {
   });
 
   it("refuses to reopen a session while another one is running", async () => {
-    const first = await repository.start(RED, STARTED);
+    const first = await repository.start(RED, false, STARTED);
     await repository.end(first.id, ENDED);
-    const second = await repository.start(BOTH, NEXT_WEEK);
+    const second = await repository.start(BOTH, false, NEXT_WEEK);
 
     const error = await repository.reopen(first.id).catch((e: unknown) => e);
 
@@ -167,11 +167,41 @@ describe("PrismaDistributionSessionRepository.end and reopen", () => {
   });
 });
 
+describe("a free session (US-47)", () => {
+  it("stores free as chosen at the start and reads it back from every read", async () => {
+    const started = await repository.start(RED, true, STARTED);
+
+    expect(started.free).toBe(true);
+    expect((await repository.findRunning())?.free).toBe(true);
+    expect((await repository.findById(started.id))?.free).toBe(true);
+  });
+
+  it("stays free after it is ended and after it is reopened", async () => {
+    const started = await repository.start(RED, true, STARTED);
+    await repository.end(started.id, ENDED);
+
+    expect((await repository.lastEnded())?.free).toBe(true);
+    expect((await repository.listEnded()).map((session) => session.free)).toEqual([true]);
+
+    await repository.reopen(started.id);
+
+    expect((await repository.findRunning())?.free).toBe(true);
+  });
+
+  it("defaults to ordinary in the database, so a row written without the flag takes money", async () => {
+    const row = await prisma.distributionSession.create({
+      data: { startedAt: STARTED, groups: "RED" },
+    });
+
+    expect((await repository.findById(row.id))?.free).toBe(false);
+  });
+});
+
 describe("PrismaDistributionSessionRepository.listEnded", () => {
   it("hands back the afternoons that took place, most recent first", async () => {
-    const first = await repository.start(RED, STARTED);
+    const first = await repository.start(RED, false, STARTED);
     await repository.end(first.id, ENDED);
-    const second = await repository.start(BOTH, NEXT_WEEK);
+    const second = await repository.start(BOTH, false, NEXT_WEEK);
     await repository.end(second.id, NEXT_WEEK);
 
     expect((await repository.listEnded()).map((session) => session.id)).toEqual([
@@ -181,11 +211,11 @@ describe("PrismaDistributionSessionRepository.listEnded", () => {
   });
 
   it("leaves out the running session and the discarded one, which no afternoon was", async () => {
-    const ended = await repository.start(RED, STARTED);
+    const ended = await repository.start(RED, false, STARTED);
     await repository.end(ended.id, ENDED);
-    const discarded = await repository.start(RED, NEXT_WEEK);
+    const discarded = await repository.start(RED, false, NEXT_WEEK);
     await repository.discard(discarded.id, NEXT_WEEK);
-    await repository.start(BOTH, NEXT_WEEK);
+    await repository.start(BOTH, false, NEXT_WEEK);
 
     expect((await repository.listEnded()).map((session) => session.id)).toEqual([ended.id]);
   });
@@ -193,7 +223,7 @@ describe("PrismaDistributionSessionRepository.listEnded", () => {
 
 describe("PrismaDistributionSessionRepository.discard", () => {
   it("stamps the row rather than deleting it — the register deletes nothing (ADR-010)", async () => {
-    const started = await repository.start(RED, STARTED);
+    const started = await repository.start(RED, false, STARTED);
 
     await repository.discard(started.id, ENDED);
 
@@ -203,7 +233,7 @@ describe("PrismaDistributionSessionRepository.discard", () => {
   });
 
   it("hides the discarded session from every read, so the domain never sees a third state", async () => {
-    const started = await repository.start(RED, STARTED);
+    const started = await repository.start(RED, false, STARTED);
 
     await repository.discard(started.id, ENDED);
 
@@ -213,20 +243,20 @@ describe("PrismaDistributionSessionRepository.discard", () => {
   });
 
   it("lets the next session start, because the discarded one no longer counts as running", async () => {
-    const started = await repository.start(RED, STARTED);
+    const started = await repository.start(RED, false, STARTED);
     await repository.discard(started.id, ENDED);
 
-    await expect(repository.start(BOTH, NEXT_WEEK)).resolves.toBeDefined();
+    await expect(repository.start(BOTH, false, NEXT_WEEK)).resolves.toBeDefined();
   });
 });
 
 describe("a session and the hand-outs that belong to it", () => {
   it("keeps the hand-outs of one session apart from another's", async () => {
     const customerId = await insertCustomer(50);
-    const first = await repository.start(RED, STARTED);
+    const first = await repository.start(RED, false, STARTED);
     await records.create(handOut(customerId, first.id, STARTED));
     await repository.end(first.id, ENDED);
-    const second = await repository.start(BOTH, NEXT_WEEK);
+    const second = await repository.start(BOTH, false, NEXT_WEEK);
     await records.create(handOut(customerId, second.id, NEXT_WEEK));
 
     expect(await records.listForSession(first.id)).toHaveLength(1);
@@ -235,7 +265,7 @@ describe("a session and the hand-outs that belong to it", () => {
 
   it("refuses to delete a session that served somebody, rather than cascading its records away", async () => {
     const customerId = await insertCustomer(50);
-    const started = await repository.start(RED, STARTED);
+    const started = await repository.start(RED, false, STARTED);
     await records.create(handOut(customerId, started.id, STARTED));
 
     await expect(

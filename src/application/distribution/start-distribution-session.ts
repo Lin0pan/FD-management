@@ -44,5 +44,6 @@ export async function startDistributionSession(
 
   // The store is asked anyway and is the final authority, exactly as it is for a customer number:
   // two workstations pressing the button in the same second are settled by the database (US-34.3).
-  return deps.sessions.start(createSessionGroups(groups), deps.clock.now());
+  // Ordinary until US-47.3 gives the input its `free`.
+  return deps.sessions.start(createSessionGroups(groups), false, deps.clock.now());
 }
