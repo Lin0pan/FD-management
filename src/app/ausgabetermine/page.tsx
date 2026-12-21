@@ -81,7 +81,9 @@ function SessionRow({ session }: { session: ListedSession }): React.ReactElement
           right edge: a word on the same line pushes the one figure that is still moving out of
           line with the eight below it. */}
       <TableCell className="text-right tabular-nums">
-        <span data-testid="past-session-total">{formatEuros(session.totalPaidCents)}</span>
+        <span data-testid="past-session-total">
+          {session.free ? words.free : formatEuros(session.totalPaidCents)}
+        </span>
         {session.running ? (
           <span
             data-testid="past-session-provisional"

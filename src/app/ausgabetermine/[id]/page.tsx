@@ -180,7 +180,7 @@ function SessionHeader({ detail }: { detail: DistributionSessionDetail }): React
             </p>
           )}
           <p data-testid="session-detail-summary">
-            {words.summary(summary.households, summary.totalPaidCents)}
+            {words.summary(summary.households, summary.totalPaidCents, session.free)}
           </p>
           {/* The overview's word, on the overview's terms: the figures of an afternoon still under
               way are what it has taken so far. Nothing beside it explains that they may still

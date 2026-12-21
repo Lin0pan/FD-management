@@ -148,10 +148,12 @@ export function StartSessionForm({
  */
 export function RunningSessionControls({
   summary,
+  free,
   canDiscard,
   children,
 }: {
   summary: SessionSummary;
+  free: boolean;
   canDiscard: boolean;
   children: React.ReactNode;
 }): React.ReactElement {
@@ -205,7 +207,11 @@ export function RunningSessionControls({
         <form id={endId} action={end} className="flex flex-col items-end gap-3">
           <Alert className="w-fit">
             <AlertDescription data-testid="session-end-confirm" className="max-w-prose">
-              {de.distribution.session.end.confirm(summary.households, summary.totalPaidCents)}
+              {de.distribution.session.end.confirm(
+                summary.households,
+                summary.totalPaidCents,
+                free,
+              )}
             </AlertDescription>
           </Alert>
           <Button type="submit" disabled={ending} data-testid="session-end-submit">

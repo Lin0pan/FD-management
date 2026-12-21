@@ -126,13 +126,19 @@ function householdCount(count: number): string {
   return count === 1 ? "1 Haushalt" : `${count} Haushalte`;
 }
 
-/**
- * What an afternoon came to, in one clause: „7 Haushalte versorgt, 42,50 € eingenommen“. Read
- * twice — in the confirmation that ends a session and in the summary of the one that ended last —
- * and lifted here so the two cannot come to word the same figures differently.
- */
+/** What an ordinary afternoon came to, in one clause: „7 Haushalte versorgt, 42,50 € eingenommen“. */
 function servedAndTook(households: number, totalPaidCents: number): string {
   return `${householdCount(households)} versorgt, ${formatEuros(totalPaidCents)} eingenommen`;
+}
+
+/**
+ * The one sentence an afternoon is summed up in — on ending, as „Letzte Ausgabe“ and on its detail —
+ * lifted so the three cannot drift. A free one says so instead of „0,00 € eingenommen“ (US-47).
+ */
+function sessionSummary(households: number, totalPaidCents: number, free: boolean): string {
+  return free
+    ? `${householdCount(households)} versorgt, kostenlose Ausgabe.`
+    : `${servedAndTook(households, totalPaidCents)}.`;
 }
 
 /**
@@ -1209,8 +1215,7 @@ export const de = {
       /** Ending is the freeze (FR-14); the confirmation names the afternoon's totals that it fixes. */
       end: {
         open: "Ausgabe beenden",
-        confirm: (households: number, totalPaidCents: number): string =>
-          `${servedAndTook(households, totalPaidCents)}.`,
+        confirm: sessionSummary,
         submit: "Ja, Ausgabe beenden",
         submitting: "Wird beendet …",
         errors: {
@@ -1242,8 +1247,7 @@ export const de = {
         heading: "Letzte Ausgabe",
         startedAt,
         endedAt,
-        summary: (households: number, totalPaidCents: number): string =>
-          `${servedAndTook(households, totalPaidCents)}.`,
+        summary: sessionSummary,
       },
       /**
        * The Start screen while an afternoon runs (US-34.9). It states the two facts the counter
@@ -1292,6 +1296,8 @@ export const de = {
       running: "Läuft",
       /** What that row's two figures are, in the one word that says it. */
       provisional: "vorläufig",
+      /** The „Summe“ of a free afternoon, in place of a 0,00 € that would read as nobody paying. */
+      free: "kostenlos",
       empty: "Es wurde noch keine Ausgabe erfasst.",
       table: {
         date: "Datum",
@@ -1310,8 +1316,7 @@ export const de = {
         heading: (day: string): string => `Ausgabe vom ${day}`,
         startedAt,
         endedAt,
-        summary: (households: number, totalPaidCents: number): string =>
-          `${servedAndTook(households, totalPaidCents)}.`,
+        summary: sessionSummary,
         /** A typed or a stale URL — a discarded afternoon reads the same as one that never was. */
         notFound: "Dieser Ausgabetermin wurde nicht gefunden.",
         empty: "An dieser Ausgabe hat niemand etwas abgeholt.",

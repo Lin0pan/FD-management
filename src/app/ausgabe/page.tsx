@@ -112,7 +112,11 @@ function SessionHeader({
   roster: CounterRosterView;
 }): React.ReactElement {
   return (
-    <RunningSessionControls summary={running.summary} canDiscard={running.canDiscard}>
+    <RunningSessionControls
+      summary={running.summary}
+      free={running.session.free}
+      canDiscard={running.canDiscard}
+    >
       <h1 className={H1}>{de.distribution.heading}</h1>
       <p data-testid="session-day" className="text-lg text-muted-foreground tabular-nums">
         {germanSessionDay(running.session.startedAt)}
@@ -169,7 +173,11 @@ function LastSessionCard({ ended }: { ended: EndedSession }): React.ReactElement
             </p>
           )}
           <p data-testid="last-session-summary">
-            {words.summary(ended.summary.households, ended.summary.totalPaidCents)}
+            {words.summary(
+              ended.summary.households,
+              ended.summary.totalPaidCents,
+              ended.session.free,
+            )}
           </p>
         </div>
         {ended.canReopen ? <ReopenSessionControls sessionId={ended.session.id} /> : null}

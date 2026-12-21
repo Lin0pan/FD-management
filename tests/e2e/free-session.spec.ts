@@ -19,7 +19,8 @@ import { endSession, endSessionInHook, startSession } from "./session";
  * the tick reaches the afternoon and the afternoon reaches the hand-out: a session started with the
  * box ticked records its hand-outs at nothing, one started without it is ordinary, and the box is
  * never proposed from the afternoon before. At the counter a free afternoon takes no money, not
- * even an old debt, and leaves the balance where it stood (US-47.6).
+ * even an old debt, and leaves the balance where it stood (US-47.6). Read back, it is summed up as
+ * free rather than as „0,00 € eingenommen" (US-47.7).
  *
  * Households on 371 and 373, a band no other spec owns: **odd and therefore RED** (US-31), which is
  * the group every afternoon here serves.
@@ -171,8 +172,42 @@ test.describe("Kostenlose Ausgabe", () => {
       select: { priceCents: true, paidCents: true },
     });
     expect(handOuts).toEqual([{ priceCents: 0, paidCents: 0 }]);
+  });
 
-    await endSession(page);
+  test("sums a free afternoon up as free, on ending and wherever it is read back", async ({
+    page,
+  }) => {
+    const summary = de.distribution.session.last.summary(1, 0, true);
+    const running = await prisma.distributionSession.findFirstOrThrow({
+      where: { endedAt: null, discardedAt: null },
+      select: { id: true },
+    });
+    const row = page.locator(`[data-testid="past-session-row"][data-session-id="${running.id}"]`);
+
+    // The running row at the top of the overview already says it.
+    await page.goto("/ausgabetermine");
+    await expect(row.getByTestId("past-session-total")).toHaveText(
+      de.distribution.pastSessions.free,
+    );
+
+    await page.goto("/ausgabe");
+    await hydrated(page.getByTestId("session-end-open"));
+    await page.getByTestId("session-end-open").click();
+    await expect(page.getByTestId("session-end-confirm")).toHaveText(summary);
+    await page.getByTestId("session-end-submit").click();
+
+    // The real clock: this afternoon ended last of all, so it is the one „Letzte Ausgabe" shows.
+    await expect(page.getByTestId("last-session-summary")).toHaveText(summary);
+
+    await page.goto("/ausgabetermine");
+    await expect(row.getByTestId("past-session-total")).toHaveText(
+      de.distribution.pastSessions.free,
+    );
+
+    await row.getByTestId("past-session-link").click();
+    await expect(page.getByTestId("session-detail-summary")).toHaveText(summary);
+    await expect(page.getByTestId("session-household-row")).toHaveCount(1);
+    await expect(page.getByTestId("session-household-paid")).toHaveText(formatEuros(0));
   });
 
   test("takes no money at a free afternoon, not even a debt, and leaves the balance", async ({
@@ -235,5 +270,9 @@ test.describe("Kostenlose Ausgabe", () => {
     await expect(page.getByTestId("session-groups")).toBeVisible();
     await expect(page.getByTestId("session-groups-free")).toHaveCount(0);
     await endSession(page);
+    // An ordinary afternoon reads exactly as before.
+    await expect(page.getByTestId("last-session-summary")).toHaveText(
+      de.distribution.session.last.summary(0, 0, false),
+    );
   });
 });

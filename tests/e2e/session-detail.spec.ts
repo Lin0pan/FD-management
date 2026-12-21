@@ -374,7 +374,11 @@ test.describe("Ein vergangener Ausgabetermin", () => {
 
     // The header's two figures are the overview's, on the afternoon that has now closed with them.
     await expect(page.getByTestId("session-detail-summary")).toHaveText(
-      pastSessions.detail.summary(2, paidCents[NUMBERS.corrected] + paidCents[NUMBERS.handedOn]),
+      pastSessions.detail.summary(
+        2,
+        paidCents[NUMBERS.corrected] + paidCents[NUMBERS.handedOn],
+        false,
+      ),
     );
     await expectRow(page, corrected, served(corrected));
     await expectRow(page, handedOn, served(handedOn));
