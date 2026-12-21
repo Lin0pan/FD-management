@@ -646,3 +646,23 @@ indexes at the end of the old `init` must survive it.
   - The record fakes still answer `free: false` from `create`; tests of a free hand-out assert the
     stored price/paid, not the returned `free`, which is the adapter's join (US-47.2's tests).
 ---
+
+## 2026-12-21 - US-004 (US-47.4, the reads say „free")
+- `lookupCustomer`: `priceCents` is `priceInSession(...)`; `amountToPayCents` is
+  `session.free ? 0 : amountToPay(...)` — the same figure `recordAttendance` asks; balance unchanged.
+  An already-recorded free hand-out reads `askedCents: 0` through `askedForRecord` (US-47.1).
+- `ListedSession` gains `free`.
+- No new fields needed for `readDistributionSessionState` (`running.session.free`,
+  `lastEnded.session.free`), `readDistributionSession` (`detail.session.free`) or `readCustomer`
+  (`history[i].record.free`): each passes the session or the record through. Tests prove it.
+- The customers suite's `FakeDistributionRecordRepository` gained `freeSessions: Set<number>`;
+  `create` answers `free: freeSessions.has(sessionId)`, the adapter's join rule.
+- Files: src/application/customers/{lookup-customer.ts,lookup-customer.test.ts,customers.test.ts},
+  src/application/distribution/{list-distribution-sessions.ts,list-distribution-sessions.test.ts,
+  distribution-session.test.ts,read-distribution-session.test.ts}
+- **Learnings for future iterations:**
+  - For the screens (US-005..008): the counter reads `state.running.session.free`, „Letzte Ausgabe"
+    reads `state.lastEnded.session.free`, the overview `row.free`, the detail `detail.session.free`,
+    the record's history `handOut.record.free` (askedCents 0 / EXACT already from the replay).
+  - The diff-width check `l[1:-1]` is exact for added lines; trust a 101 it reports.
+---

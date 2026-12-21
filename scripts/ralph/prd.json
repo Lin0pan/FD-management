@@ -84,7 +84,7 @@
         "Lint passes"
       ],
       "priority": 4,
-      "passes": false,
+      "passes": true,
       "notes": "Application only; screens read the new fields from US-005 on."
     },
     {
