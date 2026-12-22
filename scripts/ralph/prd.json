@@ -192,7 +192,7 @@
         "Lint passes"
       ],
       "priority": 10,
-      "passes": false,
+      "passes": true,
       "notes": "playwright.config.ts keeps next start for the shared servers so a crash fails a spec; only the round-trip server runs under the watchdog. Mind the fake-clock file each register uses."
     },
     {

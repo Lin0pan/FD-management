@@ -826,3 +826,38 @@ under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exp
     `allowJs`, so the JSDoc types are what `tsc` sees.
   - `npm run lint` shows 3 warnings in `local_only/us42/many-archived.ts`; they predate this batch.
 ---
+
+## 2026-12-22 - US-010
+- Integration tests in new `src/infrastructure/backup/backup-with-data.test.ts`: five snapshots
+  taken while a second client writes pairs in transactions all hold equal halves; an older backup
+  with two households and two hand-outs, checked through the real `checkBackup` against a COPY of
+  `prisma/` with one extra nullable-column migration, reports `migrationsApplied: 1` and keeps every
+  row (the new column is there); a copy whose extra migration is broken SQL throws
+  `BackupMigrationFailed`, the live register's SHA-256 is unchanged and no candidate is left.
+- e2e `tests/e2e/backup-round-trip.spec.ts` on a third server: `ROUND_TRIP` in `registers.ts`
+  (ports 3004 Chromium / 3006 WebKit, register `data/e2e[-webkit]-round-trip/fd.db`, safety copies in
+  that folder), project `<engine>-round-trip`, `roundTripServer` in `playwright.config.ts` deletes
+  the folder and runs `node scripts/start.mjs --port …`. Shared project ignores `ROUND_TRIP_SPEC`.
+  Four tests: non-backup refused, „Abbrechen" leaves register + files alone, step-2 refusal once a
+  session started in a second tab (then the disabled state on a re-check), and the round trip.
+- Chapter 07's environment table gained the two round-trip rows and a paragraph; `.gitignore`
+  ignores `/data/e2e*-round-trip/`.
+- Gates: typecheck, lint, 1706 unit tests at 100%, build, e2e Chromium 314 passed, WebKit 314
+  passed (1 skipped each, the pre-existing settings skip).
+- Files: src/infrastructure/backup/backup-with-data.test.ts, tests/e2e/{backup-round-trip.spec.ts,
+  registers.ts}, playwright.config.ts, .gitignore, docs/architecture/07-deployment-view.md
+- **Learnings for future iterations:**
+  - A "newer software" for a migration test is a temp project root holding a copy of `prisma/`
+    plus a `node_modules` SYMLINK to the repo's: `prismaCliMigration(root)` then resolves the real
+    CLI and runs `migrate deploy` with cwd = that root, i.e. the production code path, no fake.
+  - A spec reading the register across a restore must open a fresh `PrismaClient` per read — the
+    swap renames another file over the register and a held client keeps the old inode.
+  - `page.goto("/einstellungen#datensicherung")` from that same URL only scrolls; the page (and
+    any client state like a checked backup) survives. Goto the URL without the hash to reload.
+  - A household seeded without a certificate and a card crashes `/ausgabe`
+    (`InvalidCustomerRecord: certificate`) — seed the full shape `block.spec.ts` uses.
+  - A step-2 refusal (session running) keeps the checked candidate on disk so it can be restored
+    after the afternoon; only „Abbrechen" removes it. Assert "nothing staged", not "nothing waits".
+  - US-011: chapter 07 says „Five specs share it" for the isolated register, but `ISOLATED_SPECS`
+    lists nine — pre-existing drift, left for the documentation story.
+---
