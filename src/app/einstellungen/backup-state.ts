@@ -1,6 +1,6 @@
 /**
- * The state the restore form and its server action pass between them. Outside `actions.ts` because a
- * `"use server"` module may export nothing but async functions.
+ * What the upload route answers the restore form with. Outside the route because a `route.ts` may
+ * export nothing but its handlers.
  */
 
 import type { NoticeTier } from "../notice-tier";

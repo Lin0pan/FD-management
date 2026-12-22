@@ -620,6 +620,8 @@ export interface DatabaseBackups {
   receiveCandidate(content: Uint8Array): Promise<void>;
   /** `null` when the candidate is not an SQLite file at all. */
   inspectCandidate(): Promise<BackupInspection | null>;
+  /** Whether {@link migrateCandidate} can run at all on this installation. */
+  canMigrate(): Promise<boolean>;
   /**
    * Apply this software's pending migrations to the candidate.
    *
@@ -630,7 +632,10 @@ export interface DatabaseBackups {
   /** Make the candidate the restore the next start swaps in. */
   stageCandidate(): Promise<void>;
   hasStagedRestore(): Promise<boolean>;
-  /** Copy the register about to be replaced into the safety-copy folder under this name. */
+  /**
+   * Copy the register about to be replaced into the safety-copy folder under this name, then delete
+   * all but the newest `SAFETY_COPIES_KEPT` copies there (`safetyCopiesToDelete`).
+   */
   preserveCurrent(fileName: string): Promise<void>;
   /** Replace the register with the staged restore. Called only before the database is opened. */
   swapInStaged(): Promise<void>;

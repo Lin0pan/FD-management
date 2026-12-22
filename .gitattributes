@@ -11,3 +11,8 @@
 # left alone; `eol=lf` fixes what the text files are written as. The shell files this repository
 # runs — the Husky hooks — need LF for their own sake as well.
 * text=auto eol=lf
+
+# A migration's checksum is the SHA-256 of `migration.sql` as checked out, and a restore compares
+# them, so a CRLF checkout would refuse every other machine's backups. Kept apart from the line
+# above, so loosening that one cannot loosen this.
+*.sql text eol=lf

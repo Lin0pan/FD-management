@@ -76,6 +76,7 @@ const TIERS: Record<DomainErrorCode, NoticeTier> = {
 
   // Something is wrong, and typing again will not fix it.
   BackupMigrationFailed: "error",
+  BackupNeedsMigrationTool: "error",
   CustomerNotFound: "error",
   WaitingListEntryNotFound: "error",
   DistributionRecordNotFound: "error",

@@ -65,7 +65,8 @@ export type DomainErrorCode =
   | "BackupDamaged"
   | "BackupFromNewerVersion"
   | "BackupIncompatible"
-  | "BackupMigrationFailed";
+  | "BackupMigrationFailed"
+  | "BackupNeedsMigrationTool";
 
 /** Base class of every domain error. `code` lets callers switch over the closed set above. */
 export abstract class DomainError extends Error {
@@ -951,5 +952,17 @@ export class BackupMigrationFailed extends DomainError {
 
   constructor() {
     super("Migrating the backup to this version failed");
+  }
+}
+
+/**
+ * An older backup would need migrating, and this installation has no migration tool to do it with
+ * (the `prisma` CLI did not resolve). Refused before anything is staged.
+ */
+export class BackupNeedsMigrationTool extends DomainError {
+  readonly code = "BackupNeedsMigrationTool";
+
+  constructor() {
+    super("The backup needs migrating, and this installation cannot migrate");
   }
 }

@@ -7,13 +7,12 @@
  */
 
 import { useRouter } from "next/navigation";
-import { useActionState, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { de } from "@/i18n/de";
-import { stageRestoreAction } from "./actions";
-import { initialRestoreActionState } from "./backup-state";
+import { initialRestoreActionState, type RestoreActionState } from "./backup-state";
 import { ControlSummary } from "../disclosure";
 import { Notice } from "../notice";
 
@@ -136,9 +135,30 @@ function AwaitRestart({
   );
 }
 
+/**
+ * The file goes to its own route as the raw body rather than through a server action, which would
+ * need every action's body limit raised for it.
+ */
 function RestoreBackup(): React.ReactElement {
   const words = de.settings.backup;
-  const [state, action, pending] = useActionState(stageRestoreAction, initialRestoreActionState);
+  const [state, setState] = useState<RestoreActionState>(initialRestoreActionState);
+  const [pending, setPending] = useState(false);
+
+  async function upload(form: HTMLFormElement): Promise<void> {
+    const file = new FormData(form).get("backup");
+    setPending(true);
+    try {
+      const response = await fetch("/einstellungen/datensicherung/pruefen", {
+        method: "POST",
+        body: file instanceof File ? file : null,
+      });
+      setState((await response.json()) as RestoreActionState);
+    } catch {
+      setState({ status: "error", message: words.errors.unknown, tier: "error" });
+    } finally {
+      setPending(false);
+    }
+  }
 
   if (state.status === "staged") {
     return (
@@ -151,7 +171,13 @@ function RestoreBackup(): React.ReactElement {
   return (
     <details className="group border-t pt-6">
       <ControlSummary testId="backup-restore-open">{words.restore}</ControlSummary>
-      <form action={action} className="mt-3 flex flex-col items-start gap-3">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void upload(event.currentTarget);
+        }}
+        className="mt-3 flex flex-col items-start gap-3"
+      >
         <div className="flex flex-col gap-1">
           <label htmlFor="backup-file" className="text-sm font-medium">
             {words.file}

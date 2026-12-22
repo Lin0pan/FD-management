@@ -1762,6 +1762,7 @@ export const de = {
         "Stand. Der Grund steht im Protokoll der Software.",
       errors: {
         noFile: "Bitte eine Sicherungsdatei auswählen.",
+        tooLarge: "Diese Datei ist zu groß für eine Sicherung dieser Software.",
         notADatabase: "Diese Datei ist keine Sicherung dieser Software.",
         damaged: "Diese Sicherung ist beschädigt und kann nicht eingespielt werden.",
         newerVersion:
@@ -1770,6 +1771,10 @@ export const de = {
         incompatible: "Diese Sicherung passt nicht zu dieser Version der Software.",
         migrationFailed:
           "Die Sicherung konnte nicht auf diese Version gebracht werden. Es wurde nichts verändert.",
+        /** The `prisma` CLI is missing from this installation (`BackupNeedsMigrationTool`). */
+        needsMigrationTool:
+          "Diese Sicherung stammt aus einer älteren Version und müsste angepasst werden. Diese " +
+          "Installation kann das nicht. Es wurde nichts verändert.",
         unknown: "Die Sicherung konnte nicht eingespielt werden. Es wurde nichts verändert.",
       },
     },

@@ -5,6 +5,7 @@ import {
   BackupFromNewerVersion,
   BackupIncompatible,
   BackupMigrationFailed,
+  BackupNeedsMigrationTool,
   BackupNotADatabase,
 } from "@/domain/errors";
 import type {
@@ -39,6 +40,7 @@ class FakeDatabaseBackups implements DatabaseBackups {
   inspection: BackupInspection | null = { intact: true, migrations: [INIT, SECOND] };
   software: ReadonlyArray<MigrationRecord> = [INIT, SECOND];
   migrationFails = false;
+  migrationTool = true;
   migrated = false;
   last: Date | null = null;
 
@@ -57,6 +59,9 @@ class FakeDatabaseBackups implements DatabaseBackups {
   }
   inspectCandidate(): Promise<BackupInspection | null> {
     return Promise.resolve(this.inspection);
+  }
+  canMigrate(): Promise<boolean> {
+    return Promise.resolve(this.migrationTool);
   }
   migrateCandidate(): Promise<void> {
     if (this.migrationFails) {
@@ -230,6 +235,27 @@ describe("stageRestore", () => {
     expect(backups.candidate).toBeNull();
     expect(backups.staged).toBeNull();
     expect(process.restarted).toBe(false);
+  });
+
+  it("refuses an older backup before staging it where nothing can bring it up", async () => {
+    backups.inspection = { intact: true, migrations: [INIT] };
+    backups.migrationTool = false;
+
+    await expect(stageRestore(deps(), OFFERED)).rejects.toThrow(BackupNeedsMigrationTool);
+
+    expect(backups.migrated).toBe(false);
+    expect(backups.candidate).toBeNull();
+    expect(backups.staged).toBeNull();
+    expect(audit.entries).toEqual([]);
+    expect(process.restarted).toBe(false);
+  });
+
+  it("still restores a backup of the same version where nothing could migrate one", async () => {
+    backups.migrationTool = false;
+
+    await stageRestore(deps(), OFFERED);
+
+    expect(backups.staged).toBe(OFFERED);
   });
 });
 

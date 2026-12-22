@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   backupFileName,
   compareMigrationHistories,
+  SAFETY_COPIES_KEPT,
+  safetyCopiesToDelete,
   safetyCopyFileName,
   type MigrationRecord,
 } from "./backup";
@@ -78,5 +80,46 @@ describe("safetyCopyFileName", () => {
     expect(safetyCopyFileName(new Date("2026-11-03T13:05:09.000Z"), "0.5.0")).toBe(
       "fd-before-restore_2026-11-03_14-05-09_v0.5.0.db",
     );
+  });
+});
+
+describe("safetyCopiesToDelete", () => {
+  const copy = (day: string, time: string): string => `fd-before-restore_${day}_${time}_v0.5.0.db`;
+
+  it("keeps the three newest safety copies", () => {
+    const names = [
+      copy("2026-11-03", "14-05-09"),
+      copy("2026-12-01", "09-00-00"),
+      copy("2026-10-30", "23-59-59"),
+      copy("2026-11-03", "14-05-10"),
+    ];
+
+    expect(safetyCopiesToDelete(names, SAFETY_COPIES_KEPT)).toEqual([
+      copy("2026-10-30", "23-59-59"),
+    ]);
+  });
+
+  it("orders by the instant in the name, not by the version after it", () => {
+    const older = "fd-before-restore_2026-11-03_14-05-09_v0.10.0.db";
+    const newer = "fd-before-restore_2026-11-04_08-00-00_v0.9.0.db";
+
+    expect(safetyCopiesToDelete([newer, older], 1)).toEqual([older]);
+  });
+
+  it("deletes nothing while there are no more than three", () => {
+    const names = [copy("2026-11-03", "14-05-09"), copy("2026-11-04", "14-05-09")];
+
+    expect(safetyCopiesToDelete(names, SAFETY_COPIES_KEPT)).toEqual([]);
+  });
+
+  it("never deletes a file that is not a safety copy", () => {
+    const names = [
+      "fd-backup_2026-01-01_10-00_v0.5.0.db",
+      "notizen.txt",
+      `${copy("2026-01-01", "10-00-00")}-journal`,
+      copy("2026-11-03", "14-05-09"),
+    ];
+
+    expect(safetyCopiesToDelete(names, 0)).toEqual([copy("2026-11-03", "14-05-09")]);
   });
 });

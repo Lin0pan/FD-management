@@ -1,12 +1,17 @@
 import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
 import { mkdir, open, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { PrismaClient } from "@prisma/client";
 import type { BackupInspection, DatabaseBackups } from "@/application/ports";
-import type { MigrationRecord } from "@/domain/backup/backup";
+import {
+  SAFETY_COPIES_KEPT,
+  safetyCopiesToDelete,
+  type MigrationRecord,
+} from "@/domain/backup/backup";
 import { BackupMigrationFailed } from "@/domain/errors";
 
 /** The first sixteen bytes of every SQLite 3 database file. */
@@ -18,15 +23,28 @@ const SIDECARS = ["-wal", "-shm", "-journal"];
 /** Runs `prisma migrate deploy` against one file. Injectable, so a test can make it fail. */
 export type MigrateDatabase = (databaseFile: string) => Promise<void>;
 
-/** The Windows spawn is `test-support.ts`'s, for the reasons given there. */
-export const migrateWithPrismaCli: MigrateDatabase = async (databaseFile) => {
-  const args = ["prisma", "migrate", "deploy"];
-  const [file, argv]: [string, string[]] =
-    process.platform === "win32" ? ["cmd.exe", ["/d", "/c", "npx.cmd", ...args]] : ["npx", args];
-  await promisify(execFile)(file, argv, {
-    env: { ...process.env, DATABASE_URL: `file:${databaseFile}` },
-  });
-};
+/**
+ * `prisma migrate deploy` run by this very Node on the CLI in `node_modules`, the way
+ * `scripts/start.mjs` starts Next — no `npx`, so no shell and no Windows `.cmd` hurdle. `null` where
+ * the CLI is not installed, which is what {@link DatabaseBackups.canMigrate} reports.
+ *
+ * Resolved from the project root rather than from this module: in the server build this file is a
+ * bundled chunk, and `import.meta.url` would name the chunk.
+ */
+export function prismaCliMigration(projectRoot: string): MigrateDatabase | null {
+  let cli: string;
+  try {
+    cli = createRequire(join(projectRoot, "package.json")).resolve("prisma/build/index.js");
+  } catch {
+    return null;
+  }
+  return async (databaseFile) => {
+    await promisify(execFile)(process.execPath, [cli, "migrate", "deploy"], {
+      cwd: projectRoot,
+      env: { ...process.env, DATABASE_URL: `file:${databaseFile}` },
+    });
+  };
+}
 
 export interface FileDatabaseBackupsOptions {
   /** The client on the live register. Never used by the start-up swap, which runs before it opens. */
@@ -35,7 +53,8 @@ export interface FileDatabaseBackupsOptions {
   readonly databaseFile: string;
   readonly migrationsDirectory: string;
   readonly safetyCopyDirectory: string;
-  readonly migrate?: MigrateDatabase;
+  /** `null` where nothing can migrate a backup; the CLI from the working directory by default. */
+  readonly migrate?: MigrateDatabase | null;
 }
 
 /** A client on a file other than the register, closed again whatever `work` does. */
@@ -87,7 +106,7 @@ export class FileDatabaseBackups implements DatabaseBackups {
   private readonly stagedFile: string;
   private readonly migrationsDirectory: string;
   private readonly safetyCopyDirectory: string;
-  private readonly migrate: MigrateDatabase;
+  private readonly migrate: MigrateDatabase | null;
 
   constructor(options: FileDatabaseBackupsOptions) {
     this.prisma = options.prisma;
@@ -96,7 +115,8 @@ export class FileDatabaseBackups implements DatabaseBackups {
     this.stagedFile = `${options.databaseFile}.restore-staged`;
     this.migrationsDirectory = options.migrationsDirectory;
     this.safetyCopyDirectory = options.safetyCopyDirectory;
-    this.migrate = options.migrate ?? migrateWithPrismaCli;
+    this.migrate =
+      options.migrate === undefined ? prismaCliMigration(process.cwd()) : options.migrate;
   }
 
   async snapshot(): Promise<Uint8Array> {
@@ -169,7 +189,14 @@ export class FileDatabaseBackups implements DatabaseBackups {
     }
   }
 
+  canMigrate(): Promise<boolean> {
+    return Promise.resolve(this.migrate !== null);
+  }
+
   async migrateCandidate(): Promise<void> {
+    if (this.migrate === null) {
+      throw new BackupMigrationFailed();
+    }
     try {
       await this.migrate(this.candidateFile);
     } catch {
@@ -197,6 +224,8 @@ export class FileDatabaseBackups implements DatabaseBackups {
     await mkdir(this.safetyCopyDirectory, { recursive: true });
     const target = join(this.safetyCopyDirectory, fileName);
     await withDatabase(this.databaseFile, (client) => client.$executeRaw`VACUUM INTO ${target}`);
+    const stale = safetyCopiesToDelete(await readdir(this.safetyCopyDirectory), SAFETY_COPIES_KEPT);
+    await Promise.all(stale.map((name) => rm(join(this.safetyCopyDirectory, name))));
   }
 
   async swapInStaged(): Promise<void> {

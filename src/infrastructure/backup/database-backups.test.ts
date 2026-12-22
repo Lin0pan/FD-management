@@ -10,10 +10,10 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { compareMigrationHistories } from "@/domain/backup/backup";
+import { compareMigrationHistories, safetyCopyFileName } from "@/domain/backup/backup";
 import { BackupMigrationFailed } from "@/domain/errors";
 import { migrateThrowawayDatabase } from "../prisma/test-support";
-import { FileDatabaseBackups, databaseFileFromUrl } from "./database-backups";
+import { FileDatabaseBackups, databaseFileFromUrl, prismaCliMigration } from "./database-backups";
 
 const MIGRATIONS = resolve("prisma/migrations");
 const WHEN = new Date("2026-11-03T13:05:00.000Z");
@@ -161,6 +161,27 @@ describe("migrateCandidate", () => {
   });
 });
 
+describe("canMigrate", () => {
+  it("finds the CLI this repository installs", async () => {
+    expect(prismaCliMigration(process.cwd())).not.toBeNull();
+    expect(await backups.canMigrate()).toBe(true);
+  });
+
+  it("is false where no CLI resolves, and a migration is then refused", async () => {
+    expect(prismaCliMigration(directory)).toBeNull();
+    const without = new FileDatabaseBackups({
+      prisma,
+      databaseFile,
+      migrationsDirectory: MIGRATIONS,
+      safetyCopyDirectory: join(directory, "sicherheitskopien"),
+      migrate: null,
+    });
+
+    expect(await without.canMigrate()).toBe(false);
+    await expect(without.migrateCandidate()).rejects.toThrow(BackupMigrationFailed);
+  });
+});
+
 describe("staging and the start-up swap", () => {
   it("swaps the staged restore in and keeps a copy of the register it replaced", async () => {
     await mark(prisma, "in.the.backup");
@@ -184,6 +205,27 @@ describe("staging and the start-up swap", () => {
       "after.the.backup",
     ]);
     expect(readFileSync(databaseFile).subarray(0, 15).toString()).toBe("SQLite format 3");
+  });
+});
+
+describe("preserveCurrent", () => {
+  it("leaves three safety copies after a fourth restore, the oldest gone", async () => {
+    const folder = join(directory, "pruned");
+    const pruning = new FileDatabaseBackups({
+      prisma,
+      databaseFile,
+      migrationsDirectory: MIGRATIONS,
+      safetyCopyDirectory: folder,
+    });
+    const names = [1, 2, 3, 4].map((day) =>
+      safetyCopyFileName(new Date(`2026-11-0${day}T10:00:00.000Z`), "0.5.0"),
+    );
+
+    for (const name of names) {
+      await pruning.preserveCurrent(name);
+    }
+
+    expect(readdirSync(folder).sort()).toEqual(names.slice(1));
   });
 });
 

@@ -92,3 +92,24 @@ export function safetyCopyFileName(at: Date, softwareVersion: string): string {
   const s = berlinStamp(at);
   return `fd-before-restore_${s.day}_${s.minute}-${s.second}_v${softwareVersion}.db`;
 }
+
+/**
+ * How many safety copies are kept. A technical limit, not DF policy: each copy is the whole register,
+ * and the newest is the one way back from a wrong restore.
+ */
+export const SAFETY_COPIES_KEPT = 3;
+
+const SAFETY_COPY = /^fd-before-restore_(\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2})_v.+\.db$/;
+
+/**
+ * The safety copies to delete so that only the `keep` newest remain, read off the instant in each
+ * name. Anything else in the folder is left alone, whoever put it there.
+ */
+export function safetyCopiesToDelete(names: ReadonlyArray<string>, keep: number): string[] {
+  const copies = names.flatMap((name) => {
+    const stamp = SAFETY_COPY.exec(name)?.[1];
+    return stamp === undefined ? [] : [{ name, stamp }];
+  });
+  copies.sort((a, b) => b.stamp.localeCompare(a.stamp));
+  return copies.slice(keep).map((copy) => copy.name);
+}

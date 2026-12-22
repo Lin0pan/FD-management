@@ -3,6 +3,7 @@ import {
   BackupDamaged,
   BackupFromNewerVersion,
   BackupIncompatible,
+  BackupNeedsMigrationTool,
   BackupNotADatabase,
 } from "@/domain/errors";
 import type { AuditLog, Clock, DatabaseBackups, ProcessControl } from "../ports";
@@ -31,6 +32,7 @@ export interface StageRestoreDeps {
  * @throws {BackupDamaged} if it fails the integrity check or a migration in it never finished.
  * @throws {BackupFromNewerVersion} if it carries migrations this software does not know.
  * @throws {BackupIncompatible} if its migration history parted from this software's.
+ * @throws {BackupNeedsMigrationTool} if it is older and this installation cannot migrate it.
  * @throws {BackupMigrationFailed} if bringing an older backup up failed.
  */
 export async function stageRestore(
@@ -81,6 +83,9 @@ async function checkAndMigrate(backups: DatabaseBackups): Promise<number> {
     case "DIVERGED":
       throw new BackupIncompatible();
     case "BEHIND":
+      if (!(await backups.canMigrate())) {
+        throw new BackupNeedsMigrationTool();
+      }
       await backups.migrateCandidate();
       return comparison.missing.length;
     case "CURRENT":
