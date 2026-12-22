@@ -1,11 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { ProcessControl } from "@/application/ports";
+import { RESTART_EXIT_CODE } from "../../scripts/watchdog.mjs";
 
 /** Long enough for the server action's answer to be written to the browser. */
 const GRACE_MS = 1500;
-
-/** The code `scripts/start.mjs` restarts on; the two must agree. */
-const RESTART_EXIT_CODE = 75;
 
 const bootId = randomUUID();
 const supervised = process.env.FD_SUPERVISED === "1";

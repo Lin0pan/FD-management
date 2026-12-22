@@ -1,12 +1,7 @@
 /**
  * `npm start`: runs `next start` as a child and starts it again when it asks to be restarted — which
- * is how a staged restore takes effect without anyone at the terminal (`local_only/datensicherung`).
- *
- * - Exit code {@link RESTART_EXIT_CODE}: restart at once. `src/infrastructure/process-control.ts`
- *   exits with it after a restore is staged; the two must agree.
- * - Exit code 0, or a stop signal sent to this process: stop for good.
- * - Anything else is a crash: restart after a pause, but give up after {@link MAX_CRASHES} crashes
- *   within {@link CRASH_WINDOW_MS}, so a start that always fails does not loop forever.
+ * is how a staged restore takes effect without anyone at the terminal. The rules for when to start it
+ * again are `scripts/watchdog.mjs`'s; this file only spawns and logs.
  *
  * Spawns `process.execPath` with Next's own entry file rather than `npx`, so it needs no shell and
  * clears the Windows `.cmd` hurdle `scripts/setup.mjs` describes.
@@ -14,11 +9,7 @@
 
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-
-const RESTART_EXIT_CODE = 75;
-const MAX_CRASHES = 3;
-const CRASH_WINDOW_MS = 60_000;
-const CRASH_PAUSE_MS = 2_000;
+import { afterExit } from "./watchdog.mjs";
 
 const nextBin = createRequire(import.meta.url).resolve("next/dist/bin/next");
 const args = ["start", ...process.argv.slice(2)];
@@ -42,29 +33,30 @@ function run() {
 
 function onExit(code, signal) {
   child = null;
-  if (stopping) {
-    process.exit(code ?? 0);
+  const step = afterExit({ code, signal, stopping, now: Date.now(), crashes });
+  const cause = signal ?? `Code ${code}`;
+  switch (step.kind) {
+    case "stop":
+      process.exit(step.exitCode);
+      break;
+    case "giveUp":
+      log(
+        `Die Software ist ${step.crashes.length}-mal hintereinander abgestürzt (zuletzt ${cause}). ` +
+          "Sie wird nicht erneut gestartet.",
+      );
+      process.exit(1);
+      break;
+    case "restart":
+      crashes = step.crashes;
+      if (step.delayMs === 0) {
+        log("Neustart …");
+        run();
+      } else {
+        log(`Abgestürzt (${cause}). Neustart in ${step.delayMs / 1000} Sekunden …`);
+        setTimeout(run, step.delayMs);
+      }
+      break;
   }
-  if (code === RESTART_EXIT_CODE) {
-    log("Neustart …");
-    run();
-    return;
-  }
-  if (code === 0) {
-    process.exit(0);
-  }
-
-  const now = Date.now();
-  crashes = [...crashes.filter((at) => now - at < CRASH_WINDOW_MS), now];
-  if (crashes.length >= MAX_CRASHES) {
-    log(
-      `Die Software ist ${crashes.length}-mal hintereinander abgestürzt (zuletzt ${signal ?? `Code ${code}`}). ` +
-        "Sie wird nicht erneut gestartet.",
-    );
-    process.exit(1);
-  }
-  log(`Abgestürzt (${signal ?? `Code ${code}`}). Neustart in ${CRASH_PAUSE_MS / 1000} Sekunden …`);
-  setTimeout(run, CRASH_PAUSE_MS);
 }
 
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
