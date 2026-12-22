@@ -322,7 +322,12 @@ export default async function SettingsPage(): Promise<React.ReactElement> {
         />
       </section>
       {/* A fourth chapter: it writes nothing a setting reads. Last, since it is the rarest. */}
-      <section aria-labelledby="backup-heading" className="mt-8 flex flex-col gap-4 border-t pt-8">
+      {/* `id` is the start page's link target (US-48.8). */}
+      <section
+        id="datensicherung"
+        aria-labelledby="backup-heading"
+        className="mt-8 flex flex-col gap-4 border-t pt-8"
+      >
         <h2 id="backup-heading" className="text-2xl font-bold">
           {de.settings.backup.heading}
         </h2>

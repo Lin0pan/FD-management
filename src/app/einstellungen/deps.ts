@@ -6,6 +6,7 @@ import type {
   CustomerCounter,
   CustomerRepository,
   DatabaseBackups,
+  DistributionSessionRepository,
   ProcessControl,
   SettingsRepository,
 } from "@/application/ports";
@@ -19,6 +20,7 @@ import {
   PrismaCustomerRepository,
 } from "@/infrastructure/prisma/customer-repository";
 import { prisma } from "@/infrastructure/prisma/client";
+import { PrismaDistributionSessionRepository } from "@/infrastructure/prisma/distribution-session-repository";
 import { PrismaSettingsRepository } from "@/infrastructure/prisma/settings-repository";
 import { nodeProcessControl } from "@/infrastructure/process-control";
 
@@ -58,17 +60,22 @@ export const campaignReminderDeps: {
   clock: systemClock,
 };
 
-/** The Datensicherung section: a backup handed out, and a restore staged for the next start. */
+/**
+ * The Datensicherung section: a backup handed out, and a restore staged for the next start — never
+ * while an afternoon runs, hence `sessions`.
+ */
 export const backupDeps: {
   readonly backups: DatabaseBackups;
   readonly audit: AuditLog;
   readonly clock: Clock;
   readonly process: ProcessControl;
+  readonly sessions: DistributionSessionRepository;
   readonly softwareVersion: string;
 } = {
   backups: databaseBackupsFor(prisma),
   audit: new PrismaAuditLog(prisma),
   clock: systemClock,
   process: nodeProcessControl,
+  sessions: new PrismaDistributionSessionRepository(prisma),
   softwareVersion,
 };

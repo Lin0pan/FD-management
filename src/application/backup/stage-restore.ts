@@ -1,5 +1,11 @@
-import { BackupCandidateChanged } from "@/domain/errors";
-import type { AuditLog, Clock, DatabaseBackups, ProcessControl } from "../ports";
+import { BackupCandidateChanged, RestoreDuringRunningSession } from "@/domain/errors";
+import type {
+  AuditLog,
+  Clock,
+  DatabaseBackups,
+  DistributionSessionRepository,
+  ProcessControl,
+} from "../ports";
 
 export interface StagedRestore {
   /** The start that is ending — the browser waits for a different one. */
@@ -13,6 +19,7 @@ export interface StageRestoreDeps {
   readonly clock: Clock;
   readonly audit: AuditLog;
   readonly process: ProcessControl;
+  readonly sessions: DistributionSessionRepository;
 }
 
 /**
@@ -20,9 +27,14 @@ export interface StageRestoreDeps {
  * checked again: the token proves it is the same bytes. The register itself is not touched here:
  * it is swapped at the next start, so nothing written in between could be lost by a live swap.
  *
+ * @throws {RestoreDuringRunningSession} if a distribution session is running; asked first, since
+ *   no file could be restored then.
  * @throws {BackupCandidateChanged} if no candidate waits or it is not the one `token` names.
  */
 export async function stageRestore(deps: StageRestoreDeps, token: string): Promise<StagedRestore> {
+  if ((await deps.sessions.findRunning()) !== null) {
+    throw new RestoreDuringRunningSession();
+  }
   if ((await deps.backups.candidateToken()) !== token) {
     throw new BackupCandidateChanged();
   }

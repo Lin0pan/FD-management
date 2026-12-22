@@ -50,6 +50,7 @@ const TIERS: Record<DomainErrorCode, NoticeTier> = {
   QuotaBelowActiveCustomers: "refusal",
   WrongGroupForWeek: "refusal",
   OverpaymentNotConfirmed: "refusal",
+  RestoreDuringRunningSession: "refusal",
 
   // The input needs fixing, and the form is right there.
   MissingAuditReason: "refusal",

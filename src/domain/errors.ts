@@ -68,7 +68,8 @@ export type DomainErrorCode =
   | "BackupMigrationFailed"
   | "BackupNeedsMigrationTool"
   | "BackupVerificationFailed"
-  | "BackupCandidateChanged";
+  | "BackupCandidateChanged"
+  | "RestoreDuringRunningSession";
 
 /** Base class of every domain error. `code` lets callers switch over the closed set above. */
 export abstract class DomainError extends Error {
@@ -990,5 +991,17 @@ export class BackupCandidateChanged extends DomainError {
 
   constructor() {
     super("The backup offered for the restore is not the one that was checked");
+  }
+}
+
+/**
+ * A restore was asked for while a distribution session runs. Everything entered at the counter since
+ * the backup would be lost mid-afternoon, so it waits until the session is ended (US-48.5).
+ */
+export class RestoreDuringRunningSession extends DomainError {
+  readonly code = "RestoreDuringRunningSession";
+
+  constructor() {
+    super("A backup cannot be restored while a distribution session is running");
   }
 }

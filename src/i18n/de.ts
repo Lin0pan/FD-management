@@ -1737,14 +1737,29 @@ export const de = {
       create: "Jetzt sichern",
       creating: "Wird gesichert …",
       createFailed: "Die Sicherung konnte nicht erstellt werden.",
-      restore: "Sicherung einspielen …",
+      restoreHeading: "Sicherung einspielen",
       file: "Sicherungsdatei",
-      /** The one-way door, and where the way back is kept (`ui_styling_guide.md` §8). */
-      restoreWarning:
-        "Alles, was seit dieser Sicherung erfasst wurde, geht verloren. Der heutige Stand wird " +
-        "vorher im Ordner „data/sicherheitskopien“ gesichert. Die Software startet dafür neu.",
-      restoreConfirm: "Einspielen und neu starten",
-      restoring: "Wird geprüft …",
+      check: "Prüfen",
+      checking: "Wird geprüft …",
+      /** What a checked backup holds: „Stand vom 12.10.2026, 14:05 · 238 Haushalte · letzte Ausgabe am 10.10.2026". */
+      summary: (takenAt: string | null, households: number, lastSession: string | null): string =>
+        [
+          takenAt === null ? "Datum unbekannt" : `Stand vom ${takenAt}`,
+          households === 1 ? "1 Haushalt" : `${households} Haushalte`,
+          lastSession === null ? "noch keine Ausgabe" : `letzte Ausgabe am ${lastSession}`,
+        ].join(" · "),
+      /** An older backup was brought up to this version on the way in. */
+      migrationsApplied: (count: number): string =>
+        count === 1
+          ? "1 Änderung an der Datenbank wird nachgezogen."
+          : `${count} Änderungen an der Datenbank werden nachgezogen.`,
+      /** The one-way door (`ui_styling_guide.md` §8). */
+      restoreWarning: "Alles, was danach eingegeben wurde, geht verloren.",
+      /** The date in the label, so the button says which state it brings back. */
+      restoreConfirm: (takenOn: string | null): string =>
+        takenOn === null ? "Diese Sicherung einspielen" : `Stand vom ${takenOn} einspielen`,
+      staging: "Wird eingespielt …",
+      cancel: "Abbrechen",
       /** While the page waits for the restarted server; nothing on it works until then. */
       restarting: "Die Sicherung ist geprüft. Die Software startet neu und spielt sie ein …",
       /** Without the watchdog (`npm run dev`) nothing starts the server again. */
@@ -1778,6 +1793,8 @@ export const de = {
         /** Another tab checked another file or cancelled in between (`BackupCandidateChanged`). */
         candidateChanged:
           "Die geprüfte Sicherung liegt nicht mehr bereit. Bitte die Datei noch einmal prüfen.",
+        /** Also said beside the disabled button after a check (`RestoreDuringRunningSession`). */
+        sessionRunning: "Während einer laufenden Ausgabe kann keine Sicherung eingespielt werden.",
         unknown: "Die Sicherung konnte nicht eingespielt werden. Es wurde nichts verändert.",
       },
     },

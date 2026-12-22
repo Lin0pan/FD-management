@@ -9,7 +9,9 @@ import {
   BackupNeedsMigrationTool,
   BackupNotADatabase,
   BackupVerificationFailed,
+  RestoreDuringRunningSession,
 } from "@/domain/errors";
+import type { DistributionSession } from "@/domain/distribution/session";
 import type {
   AuditEntry,
   AuditLog,
@@ -18,6 +20,7 @@ import type {
   CandidateSummary,
   Clock,
   DatabaseBackups,
+  DistributionSessionRepository,
   ProcessControl,
 } from "../ports";
 import { applyStagedRestore } from "./apply-staged-restore";
@@ -139,20 +142,59 @@ class FakeProcess implements ProcessControl {
   }
 }
 
+/** Only whether a session runs matters here; every other read fails loudly. */
+class FakeSessions implements DistributionSessionRepository {
+  running: DistributionSession | null = null;
+  findRunning(): Promise<DistributionSession | null> {
+    return Promise.resolve(this.running);
+  }
+  lastEnded(): Promise<DistributionSession | null> {
+    return Promise.reject(new Error("lastEnded has a suite of its own"));
+  }
+  listEnded(): Promise<ReadonlyArray<DistributionSession>> {
+    return Promise.reject(new Error("listEnded has a suite of its own"));
+  }
+  findById(): Promise<DistributionSession | null> {
+    return Promise.reject(new Error("findById has a suite of its own"));
+  }
+  start(): Promise<DistributionSession> {
+    return Promise.reject(new Error("start has a suite of its own"));
+  }
+  end(): Promise<void> {
+    return Promise.reject(new Error("end has a suite of its own"));
+  }
+  discard(): Promise<void> {
+    return Promise.reject(new Error("discard has a suite of its own"));
+  }
+  reopen(): Promise<void> {
+    return Promise.reject(new Error("reopen has a suite of its own"));
+  }
+}
+
+const RUNNING: DistributionSession = {
+  id: 7,
+  startedAt: new Date("2026-11-03T12:30:00.000Z"),
+  endedAt: null,
+  groups: ["BLUE"],
+  free: false,
+};
+
 const clock: Clock = { now: () => NOW };
 
 let backups: FakeDatabaseBackups;
 let audit: FakeAuditLog;
 let process: FakeProcess;
+let sessions: FakeSessions;
 
 beforeEach(() => {
   backups = new FakeDatabaseBackups();
   audit = new FakeAuditLog();
   process = new FakeProcess();
+  sessions = new FakeSessions();
 });
 
 function deps() {
-  return { backups, audit, clock, process, softwareVersion: VERSION };
+  return { backups, audit, clock, process, sessions, softwareVersion: VERSION };
 }
 
 describe("createBackup", () => {
@@ -229,7 +271,17 @@ describe("checkBackup", () => {
       lastSessionStartedAt: new Date("2026-10-10T12:00:00.000Z"),
       migrationsApplied: 0,
       token: "sha-4.5.6",
+      sessionRunning: false,
     });
+  });
+
+  it("checks a backup while a session runs, and says the restore must wait", async () => {
+    sessions.running = RUNNING;
+
+    const check = await checkBackup(deps(), OFFERED);
+
+    expect(check.sessionRunning).toBe(true);
+    expect(backups.candidate).toBe(OFFERED);
   });
 
   it("says the date is unknown for a backup that does not carry one", async () => {
@@ -369,6 +421,26 @@ describe("stageRestore", () => {
     expect(backups.staged).toBeNull();
     expect(audit.entries).toEqual([]);
     expect(process.restarted).toBe(false);
+  });
+
+  it("refuses to restore while a distribution session runs", async () => {
+    const { token } = await checkBackup(deps(), OFFERED);
+    sessions.running = RUNNING;
+
+    await expect(stageRestore(deps(), token)).rejects.toThrow(RestoreDuringRunningSession);
+
+    expect(backups.staged).toBeNull();
+    expect(backups.candidate).toBe(OFFERED);
+    expect(audit.entries).toEqual([]);
+    expect(process.restarted).toBe(false);
+  });
+
+  it("refuses a running session before it asks about the file", async () => {
+    sessions.running = RUNNING;
+
+    await expect(stageRestore(deps(), "no-such-token")).rejects.toThrow(
+      RestoreDuringRunningSession,
+    );
   });
 
   it("refuses to restore once the checked backup has been discarded", async () => {

@@ -7,16 +7,19 @@ import {
   BackupNeedsMigrationTool,
   BackupNotADatabase,
 } from "@/domain/errors";
-import type { CandidateSummary, DatabaseBackups } from "../ports";
+import type { CandidateSummary, DatabaseBackups, DistributionSessionRepository } from "../ports";
 
 export interface CheckBackupDeps {
   readonly backups: DatabaseBackups;
+  readonly sessions: DistributionSessionRepository;
 }
 
 export interface BackupCheck extends CandidateSummary {
   readonly migrationsApplied: number;
   /** Names exactly this candidate; `stageRestore` refuses any other. */
   readonly token: string;
+  /** A restore would be refused now (`RestoreDuringRunningSession`); checking is not. */
+  readonly sessionRunning: boolean;
 }
 
 /**
@@ -45,7 +48,8 @@ export async function checkBackup(
     if (token === null) {
       throw new BackupCandidateChanged();
     }
-    return { ...summary, migrationsApplied, token };
+    const sessionRunning = (await deps.sessions.findRunning()) !== null;
+    return { ...summary, migrationsApplied, token, sessionRunning };
   } catch (error: unknown) {
     await deps.backups.discardCandidate();
     throw error;

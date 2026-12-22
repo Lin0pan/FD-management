@@ -2,8 +2,8 @@
 
 /**
  * The Datensicherung section on the settings screen: when the last backup was taken, „Jetzt
- * sichern", and — set apart behind its fold — putting a backup back. No rules: what may be restored
- * is `stageRestore`'s.
+ * sichern", and — under a heading of its own — putting a backup back. No rules: what may be
+ * restored is `checkBackup`'s and `stageRestore`'s.
  */
 
 import { useRouter } from "next/navigation";
@@ -12,8 +12,13 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { de } from "@/i18n/de";
-import { initialRestoreActionState, type RestoreActionState } from "./backup-state";
-import { ControlSummary } from "../disclosure";
+import {
+  type CheckActionState,
+  type CheckedBackup,
+  initialCheckActionState,
+  type Refused,
+  type StageActionState,
+} from "./backup-state";
 import { Notice } from "../notice";
 
 /** The file name the route chose, read off its `Content-Disposition`. */
@@ -149,16 +154,110 @@ function AwaitRestart({
   );
 }
 
+/** Step 2 of a restore, for the backup step 1 checked: what it holds, and the one-way door. */
+function ConfirmRestore({
+  checked,
+  onCancelled,
+  onStaged,
+}: {
+  checked: CheckedBackup;
+  onCancelled: () => void;
+  onStaged: (staged: Extract<StageActionState, { status: "staged" }>) => void;
+}): React.ReactElement {
+  const words = de.settings.backup;
+  const [pending, setPending] = useState(false);
+  const [refused, setRefused] = useState<Refused | null>(null);
+
+  async function stage(): Promise<void> {
+    setPending(true);
+    setRefused(null);
+    try {
+      const response = await fetch("/einstellungen/datensicherung/einspielen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: checked.token }),
+      });
+      const state = (await response.json()) as StageActionState;
+      if (state.status === "staged") {
+        onStaged(state);
+        return;
+      }
+      setRefused(state);
+    } catch {
+      setRefused({ status: "error", message: words.errors.unknown, tier: "error" });
+    }
+    setPending(false);
+  }
+
+  async function cancel(): Promise<void> {
+    setPending(true);
+    // Whatever the answer, the screen goes back to step 1: an unknown token cannot be staged anyway.
+    await fetch("/einstellungen/datensicherung/abbrechen", { method: "POST" }).catch(() => null);
+    onCancelled();
+  }
+
+  return (
+    <div className="flex flex-col items-start gap-3">
+      <div role="status" data-testid="backup-check-summary" className="flex flex-col gap-1">
+        <p className="text-sm font-medium">{checked.summary}</p>
+        {checked.migrationsApplied > 0 ? (
+          <p className="text-sm">{words.migrationsApplied(checked.migrationsApplied)}</p>
+        ) : null}
+      </div>
+      {checked.sessionRunning ? (
+        <Notice
+          tone="refusal"
+          text={words.errors.sessionRunning}
+          testId="backup-restore-session-running"
+        />
+      ) : (
+        <Alert variant="destructive">
+          <AlertDescription data-testid="backup-restore-warning" className="max-w-prose">
+            {words.restoreWarning}
+          </AlertDescription>
+        </Alert>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <Button
+          type="button"
+          variant="destructive"
+          disabled={pending || checked.sessionRunning}
+          onClick={() => void stage()}
+          data-testid="backup-restore"
+        >
+          {pending ? words.staging : words.restoreConfirm(checked.takenOn)}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={pending}
+          onClick={() => void cancel()}
+          data-testid="backup-restore-cancel"
+        >
+          {words.cancel}
+        </Button>
+      </div>
+      {refused === null ? null : (
+        <Notice tone={refused.tier} text={refused.message} testId="backup-restore-error" />
+      )}
+    </div>
+  );
+}
+
 /**
- * The file goes to its own route as the raw body rather than through a server action, which would
- * need every action's body limit raised for it.
+ * „Sicherung einspielen" in two steps: „Prüfen" says what the file holds and writes nothing, and only
+ * the button that follows stages it. The file goes to its own route as the raw body rather than
+ * through a server action, which would need every action's body limit raised for it.
  */
 function RestoreBackup(): React.ReactElement {
   const words = de.settings.backup;
-  const [state, setState] = useState<RestoreActionState>(initialRestoreActionState);
+  const [state, setState] = useState<CheckActionState>(initialCheckActionState);
+  const [staged, setStaged] = useState<Extract<StageActionState, { status: "staged" }> | null>(
+    null,
+  );
   const [pending, setPending] = useState(false);
 
-  async function upload(form: HTMLFormElement): Promise<void> {
+  async function check(form: HTMLFormElement): Promise<void> {
     const file = new FormData(form).get("backup");
     setPending(true);
     try {
@@ -166,7 +265,7 @@ function RestoreBackup(): React.ReactElement {
         method: "POST",
         body: file instanceof File ? file : null,
       });
-      setState((await response.json()) as RestoreActionState);
+      setState((await response.json()) as CheckActionState);
     } catch {
       setState({ status: "error", message: words.errors.unknown, tier: "error" });
     } finally {
@@ -174,23 +273,25 @@ function RestoreBackup(): React.ReactElement {
     }
   }
 
-  if (state.status === "staged") {
-    return (
-      <div className="border-t pt-6">
-        <AwaitRestart restartingFrom={state.restartingFrom} supervised={state.supervised} />
-      </div>
+  let body: React.ReactElement;
+  if (staged !== null) {
+    body = <AwaitRestart restartingFrom={staged.restartingFrom} supervised={staged.supervised} />;
+  } else if (state.status === "checked") {
+    body = (
+      <ConfirmRestore
+        checked={state}
+        onCancelled={() => setState(initialCheckActionState)}
+        onStaged={setStaged}
+      />
     );
-  }
-
-  return (
-    <details className="group border-t pt-6">
-      <ControlSummary testId="backup-restore-open">{words.restore}</ControlSummary>
+  } else {
+    body = (
       <form
         onSubmit={(event) => {
           event.preventDefault();
-          void upload(event.currentTarget);
+          void check(event.currentTarget);
         }}
-        className="mt-3 flex flex-col items-start gap-3"
+        className="flex flex-col items-start gap-3"
       >
         <div className="flex flex-col gap-1">
           <label htmlFor="backup-file" className="text-sm font-medium">
@@ -206,19 +307,21 @@ function RestoreBackup(): React.ReactElement {
             className="text-sm"
           />
         </div>
-        <Alert variant="destructive">
-          <AlertDescription data-testid="backup-restore-warning" className="max-w-prose">
-            {words.restoreWarning}
-          </AlertDescription>
-        </Alert>
-        <Button type="submit" variant="destructive" disabled={pending} data-testid="backup-restore">
-          {pending ? words.restoring : words.restoreConfirm}
+        <Button type="submit" variant="outline" disabled={pending} data-testid="backup-check">
+          {pending ? words.checking : words.check}
         </Button>
         {state.status === "error" ? (
-          <Notice tone={state.tier ?? "error"} text={state.message} testId="backup-restore-error" />
+          <Notice tone={state.tier} text={state.message} testId="backup-check-error" />
         ) : null}
       </form>
-    </details>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3 border-t pt-6">
+      <h3 className="text-lg font-semibold">{words.restoreHeading}</h3>
+      {body}
+    </div>
   );
 }
 
