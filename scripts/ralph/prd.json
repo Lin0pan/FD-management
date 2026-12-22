@@ -37,7 +37,7 @@
         "Lint passes"
       ],
       "priority": 2,
-      "passes": false,
+      "passes": true,
       "notes": "Infrastructure + domain. The route handler stays thin: parse, call one use case, answer JSON. The panel's form posts to it via fetch from now on."
     },
     {

@@ -592,3 +592,39 @@ under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exp
   - `npm run format:check` already warns on two tasks/ PRDs on main (us-39, us-46) — not this
     batch's; don't mistake them for a regression.
 ---
+
+## 2026-12-22 - US-002
+- `prisma` moved to `dependencies`; `prismaCliMigration(projectRoot)` in `database-backups.ts`
+  spawns `process.execPath` on `prisma/build/index.js` (cwd = project root) and returns `null`
+  where the CLI does not resolve. The adapter's `migrate` option is `MigrateDatabase | null`;
+  `canMigrate()` reports it. `stageRestore` throws `BackupNeedsMigrationTool` (tier `error`) for a
+  BEHIND backup before migrating; the candidate is discarded by the existing catch.
+- Pruning: `SAFETY_COPIES_KEPT = 3` and `safetyCopiesToDelete(names, keep)` in
+  `src/domain/backup/backup.ts`; the adapter's `preserveCurrent` calls it after the VACUUM INTO
+  (port doc says so). Kept inside the adapter rather than as two more port methods.
+- Upload: `POST /einstellungen/datensicherung/pruefen` reads the raw body (the panel `fetch`es the
+  File itself, not multipart), counts bytes against 200 MB, answers `RestoreActionState` JSON. It
+  still checks AND stages — US-004 splits it into check + token. `restoreRefusal` moved from
+  `actions.ts` into the route. New de keys `errors.tooLarge`, `errors.needsMigrationTool`.
+  `next.config.ts` is empty again.
+- `.gitattributes`: `*.sql text eol=lf`.
+- Verified against `next start` on a scratch register (`DATABASE_URL=file:/tmp/...`): 5 MB
+  non-SQLite → notADatabase, empty → noFile, Content-Length 300 MB → tooLarge, a fresh backup →
+  staged and the unsupervised server exited. playwright-cli: the panel's form posts through the
+  route and shows the refusal.
+- Files: package.json, package-lock.json, .gitattributes, next.config.ts, src/domain/{errors.ts,
+  backup/backup.ts,+test}, src/application/{ports.ts,backup/stage-restore.ts,backup/backup.test.ts},
+  src/infrastructure/backup/database-backups{,.test}.ts, src/app/notice-tier.ts, src/i18n/de.ts,
+  src/app/einstellungen/{actions.ts,backup-panel.tsx,backup-state.ts,datensicherung/pruefen/route.ts}
+- **Learnings for future iterations:**
+  - In the server bundle `import.meta.url` names the chunk, so resolve node_modules from
+    `join(process.cwd(), "package.json")` with `createRequire`. Turbopack keeps that call at run
+    time (grep `.next/server/chunks` for `prisma/build/index.js` to confirm).
+  - A route handler has no body limit of its own in Next 16 (no middleware/proxy here); the 200 MB
+    cap is ours, counted while reading the stream.
+  - Driving a restore by hand: `export DATABASE_URL=file:/tmp/x/fd.db; npx prisma migrate deploy;
+    npx tsx prisma/seed.ts; npx next start -p 3456` — never against data/fd.db. A staged restore
+    makes plain `next start` exit (unsupervised), so restart it before the next check.
+  - `playwright-cli` prints a „skill does not match the tool version" banner on every call; it is
+    harmless noise.
+---
