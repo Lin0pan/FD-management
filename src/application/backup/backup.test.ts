@@ -29,6 +29,7 @@ import { checkBackup } from "./check-backup";
 import { createBackup } from "./create-backup";
 import { discardCheckedBackup } from "./discard-checked-backup";
 import { discardStagedRestore } from "./discard-staged-restore";
+import { readBackupReminder } from "./read-backup-reminder";
 import { readLastBackup } from "./read-last-backup";
 import { recordBackupReceived } from "./record-backup-received";
 import { readRestoreStatus } from "./read-restore-status";
@@ -180,6 +181,7 @@ class FakeProcess implements ProcessControl {
 /** Only whether a session runs matters here; every other read fails loudly. */
 class FakeSessions implements DistributionSessionRepository {
   running: DistributionSession | null = null;
+  ended: DistributionSession[] = [];
   findRunning(): Promise<DistributionSession | null> {
     return Promise.resolve(this.running);
   }
@@ -187,7 +189,7 @@ class FakeSessions implements DistributionSessionRepository {
     return Promise.reject(new Error("lastEnded has a suite of its own"));
   }
   listEnded(): Promise<ReadonlyArray<DistributionSession>> {
-    return Promise.reject(new Error("listEnded has a suite of its own"));
+    return Promise.resolve(this.ended);
   }
   findById(): Promise<DistributionSession | null> {
     return Promise.reject(new Error("findById has a suite of its own"));
@@ -293,6 +295,41 @@ describe("readLastBackup", () => {
     backups.last = NOW;
 
     expect(await readLastBackup(deps())).toBe(NOW);
+  });
+});
+
+describe("readBackupReminder", () => {
+  const endedAt = (iso: string): DistributionSession => ({
+    ...RUNNING,
+    endedAt: new Date(iso),
+  });
+
+  it("is due for ever when no backup was ever made", async () => {
+    expect(await readBackupReminder(deps())).toEqual({ kind: "NEVER" });
+  });
+
+  it("is due once a session has ended after the last backup", async () => {
+    backups.last = new Date("2026-10-25T09:00:00.000Z");
+    sessions.ended = [endedAt("2026-10-29T16:00:00.000Z"), endedAt("2026-10-22T16:00:00.000Z")];
+
+    expect(await readBackupReminder(deps())).toEqual({
+      kind: "DUE",
+      sessionsEnded: 1,
+      daysSince: 9,
+    });
+  });
+
+  it("is up to date when the backup was taken after the last session ended", async () => {
+    backups.last = NOW;
+    sessions.ended = [endedAt("2026-10-29T16:00:00.000Z")];
+
+    expect(await readBackupReminder(deps())).toEqual({ kind: "UP_TO_DATE" });
+  });
+
+  it("writes nothing", async () => {
+    await readBackupReminder(deps());
+
+    expect(audit.entries).toEqual([]);
   });
 });
 
