@@ -40,7 +40,6 @@ npm-debug.log*
 /data/*.db-wal
 /data/*.db-shm
 /data/*.db.restore-*
-/data/sicherheitskopien/
 
 # FD-Management: database backups (Sicherheitskopien) — copies of fd.db, so they may hold real customer data
 /data/sicherheitskopien/
