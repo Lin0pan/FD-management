@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { ProcessControl } from "@/application/ports";
 import { RESTART_EXIT_CODE } from "../../scripts/watchdog.mjs";
 
-/** Long enough for the server action's answer to be written to the browser. */
+/** Long enough for the route handler's answer to be written to the browser. */
 const GRACE_MS = 1500;
 
 const bootId = randomUUID();
