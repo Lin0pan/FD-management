@@ -97,7 +97,7 @@
         "Lint passes"
       ],
       "priority": 5,
-      "passes": false,
+      "passes": true,
       "notes": "The one-way-door sentence passes ui_styling_guide.md §8. The restore button needs the section's id stable for US-008's link (e.g. id=\"datensicherung\" on the section)."
     },
     {

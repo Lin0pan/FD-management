@@ -689,3 +689,37 @@ under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exp
     uncovered branch.
   - Chapter 05's use-case count grows by two more (checkBackup, discardCheckedBackup) for US-011.
 ---
+
+## 2026-12-22 - US-005
+- Two-step restore on screen. `pruefen/` now only checks and answers `CheckActionState`
+  (`checked` carries the token, the formatted summary line, `takenOn` for the button label,
+  `migrationsApplied`, `sessionRunning`). New routes `einspielen/` (JSON `{ token }` →
+  `stageRestore` → `StageActionState`) and `abbrechen/` (→ `discardCheckedBackup`, 204). The typed
+  refusal → German sentence mapping moved to `datensicherung/refusal.ts`, shared by both.
+- New `RestoreDuringRunningSession` (tier `refusal`); `stageRestore` asks `sessions.findRunning()`
+  first, before the token. `checkBackup` takes `sessions` too and reports `sessionRunning`, so the
+  screen disables the button and says so; checking stays allowed. `backupDeps` gained `sessions`.
+- Panel: the `<details>` fold is gone; an `<h3>` „Sicherung einspielen", file field and outline
+  „Prüfen"; after a check a `role="status"` summary, the migrations line, the one-way-door Alert (or
+  the running-session Notice instead), „Stand vom … einspielen" (destructive) and „Abbrechen"
+  (outline). The page's section has `id="datensicherung"`.
+- de: `restore`/`restoring`/old `restoreWarning`/`restoreConfirm` replaced by `restoreHeading`,
+  `check`, `checking`, `summary(…)`, `migrationsApplied(n)`, `restoreWarning`, `restoreConfirm(day)`,
+  `staging`, `cancel`, `errors.sessionRunning`.
+- playwright-cli on a scratch register under `next start`: before a check, a refused non-backup,
+  after a check, a step-2 refusal when a session started after the check, the disabled state after
+  re-checking during a session, and a real restore reaching the unchanged „von Hand neu starten".
+- Files: src/domain/errors.ts, src/app/notice-tier.ts, src/application/backup/{check-backup.ts,
+  stage-restore.ts,backup.test.ts}, src/i18n/de.ts, src/app/einstellungen/{backup-panel.tsx,
+  backup-state.ts,deps.ts,page.tsx,datensicherung/{refusal.ts,pruefen,einspielen,abbrechen}}
+- **Learnings for future iterations:**
+  - playwright-cli file upload: `click <file-button ref>` opens a File chooser modal, then
+    `upload <abs path>`; `upload` alone errors, and a `required` empty input silently blocks submit.
+  - Starting/ending a session on a scratch register by hand: a `*.tmp.ts` in the repo root (so
+    `@prisma/client` resolves) run with `DATABASE_URL=… npx tsx`; tsx compiles to CJS, so wrap in an
+    async IIFE rather than top-level await. Delete it before committing.
+  - The seed has no households, so a summary from a freshly seeded register reads „0 Haushalte".
+  - US-010's e2e can drive the panel via testids `backup-check`, `backup-check-summary`,
+    `backup-check-error`, `backup-restore`, `backup-restore-cancel`, `backup-restore-session-running`,
+    `backup-restore-error`, `backup-restarting`.
+---
