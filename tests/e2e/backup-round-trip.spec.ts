@@ -103,7 +103,11 @@ async function backUp(page: Page, testInfo: TestInfo): Promise<{ name: string; p
 async function check(page: Page, file: Parameters<Page["setInputFiles"]>[1]): Promise<void> {
   await openPanel(page);
   await hydrated(page.getByTestId("backup-check"));
+  await expect(page.getByTestId("backup-check")).toBeDisabled();
   await page.getByTestId("backup-restore-file").setInputFiles(file);
+  await expect(page.getByTestId("backup-choose-file")).toHaveText(
+    de.settings.backup.chooseOtherFile,
+  );
   await page.getByTestId("backup-check").click();
 }
 
@@ -193,6 +197,7 @@ test.describe("Datensicherung: sichern und einspielen", () => {
     await expect(page.getByTestId("backup-check-error")).toHaveText(
       de.settings.backup.errors.notADatabase,
     );
+    await expect(page.getByTestId("backup-file-name")).toHaveText("kundenliste.db");
     nothingWaits();
   });
 
