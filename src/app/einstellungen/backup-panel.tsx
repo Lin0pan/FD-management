@@ -7,7 +7,8 @@
  */
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { FolderOpen } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -310,6 +311,75 @@ function ConfirmRestore({
 }
 
 /**
+ * A button of our own in front of a hidden file input: the native one's button is unstyled by the
+ * base layer and worded by the browser, so it read as plain text, differently in each engine.
+ */
+function CheckForm({
+  pending,
+  error,
+  onCheck,
+}: {
+  pending: boolean;
+  error: Extract<CheckActionState, { status: "error" }> | null;
+  onCheck: (form: HTMLFormElement) => void;
+}): React.ReactElement {
+  const words = de.settings.backup;
+  const input = useRef<HTMLInputElement>(null);
+  const [fileName, setFileName] = useState<string | null>(null);
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        onCheck(event.currentTarget);
+      }}
+      className="flex flex-col items-start gap-3"
+    >
+      <input
+        ref={input}
+        name="backup"
+        type="file"
+        accept=".db"
+        hidden
+        onChange={(event) => setFileName(event.currentTarget.files?.[0]?.name ?? null)}
+        data-testid="backup-restore-file"
+      />
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => input.current?.click()}
+          aria-describedby={fileName === null ? undefined : "backup-file-name"}
+          data-testid="backup-choose-file"
+        >
+          <FolderOpen aria-hidden="true" data-icon="inline-start" />
+          {fileName === null ? words.chooseFile : words.chooseOtherFile}
+        </Button>
+        {fileName === null ? null : (
+          <span
+            id="backup-file-name"
+            data-testid="backup-file-name"
+            className="text-sm font-medium break-all"
+          >
+            {fileName}
+          </span>
+        )}
+      </div>
+      <Button
+        type="submit"
+        variant="outline"
+        disabled={pending || fileName === null}
+        data-testid="backup-check"
+      >
+        {pending ? words.checking : words.check}
+      </Button>
+      {error === null ? null : (
+        <Notice tone={error.tier} text={error.message} testId="backup-check-error" />
+      )}
+    </form>
+  );
+}
+
+/**
  * „Sicherung einspielen" in two steps: „Prüfen" says what the file holds and writes nothing, and only
  * the button that follows stages it. The file goes to its own route as the raw body rather than
  * through a server action, which would need every action's body limit raised for it.
@@ -372,34 +442,11 @@ function RestoreBackup({ waiting }: { waiting: WaitingRestore | null }): React.R
     );
   } else {
     body = (
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void check(event.currentTarget);
-        }}
-        className="flex flex-col items-start gap-3"
-      >
-        <div className="flex flex-col gap-1">
-          <label htmlFor="backup-file" className="text-sm font-medium">
-            {words.file}
-          </label>
-          <input
-            id="backup-file"
-            name="backup"
-            type="file"
-            accept=".db"
-            required
-            data-testid="backup-restore-file"
-            className="text-sm"
-          />
-        </div>
-        <Button type="submit" variant="outline" disabled={pending} data-testid="backup-check">
-          {pending ? words.checking : words.check}
-        </Button>
-        {state.status === "error" ? (
-          <Notice tone={state.tier} text={state.message} testId="backup-check-error" />
-        ) : null}
-      </form>
+      <CheckForm
+        pending={pending}
+        error={state.status === "error" ? state : null}
+        onCheck={(form) => void check(form)}
+      />
     );
   }
 

@@ -48,7 +48,8 @@ Derselbe Satz erscheint, wenn Sie eine Ausgabe beenden. Nach einer Sicherung ver
 **Eine Sicherung prüfen und einspielen.** Einspielen heißt: Der Stand der Sicherung ersetzt den
 jetzigen.
 
-1. Unter „Sicherung einspielen" die **Sicherungsdatei** auswählen und auf **„Prüfen"** klicken.
+1. Unter „Sicherung einspielen" auf **„Sicherungsdatei auswählen"** klicken, die Datei wählen und
+   auf **„Prüfen"** klicken.
    Die Software zeigt, was in der Datei steht, zum Beispiel „Stand vom 12.10.2026, 14:05 ·
    238 Haushalte · letzte Ausgabe am 10.10.2026". **Prüfen verändert nichts** — Sie können es
    jederzeit tun, um eine Sicherung zu kontrollieren.

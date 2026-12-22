@@ -82,7 +82,14 @@ const safetyCopies = (): string[] =>
 
 async function openPanel(page: Page): Promise<void> {
   // Without the `#datensicherung` the link uses: from that very URL, a `goto` to it only scrolls.
-  await page.goto("/einstellungen");
+  // A `goto` that aborts the `router.refresh()` after „Jetzt sichern" is interrupted by Next
+  // reloading this same URL — which lands where the `goto` was going, so it is waited out.
+  await page.goto("/einstellungen").catch(async (error: unknown) => {
+    if (!(error instanceof Error && error.message.includes("interrupted by another navigation"))) {
+      throw error;
+    }
+    await page.waitForLoadState();
+  });
   await hydrated(page.getByTestId("backup-create"));
 }
 
@@ -103,7 +110,11 @@ async function backUp(page: Page, testInfo: TestInfo): Promise<{ name: string; p
 async function check(page: Page, file: Parameters<Page["setInputFiles"]>[1]): Promise<void> {
   await openPanel(page);
   await hydrated(page.getByTestId("backup-check"));
+  await expect(page.getByTestId("backup-check")).toBeDisabled();
   await page.getByTestId("backup-restore-file").setInputFiles(file);
+  await expect(page.getByTestId("backup-choose-file")).toHaveText(
+    de.settings.backup.chooseOtherFile,
+  );
   await page.getByTestId("backup-check").click();
 }
 
@@ -193,6 +204,7 @@ test.describe("Datensicherung: sichern und einspielen", () => {
     await expect(page.getByTestId("backup-check-error")).toHaveText(
       de.settings.backup.errors.notADatabase,
     );
+    await expect(page.getByTestId("backup-file-name")).toHaveText("kundenliste.db");
     nothingWaits();
   });
 
