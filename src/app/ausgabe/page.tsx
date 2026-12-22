@@ -16,6 +16,7 @@
 
 import { CircleAlert, Search } from "lucide-react";
 import Link from "next/link";
+import { readBackupReminder } from "@/application/backup/read-backup-reminder";
 import { lookupCustomer, type CounterLookup } from "@/application/customers/lookup-customer";
 import {
   readDistributionSessionState,
@@ -30,6 +31,7 @@ import { readCertificateTypes } from "@/application/settings/read-certificate-ty
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import type { BackupReminder } from "@/domain/backup/reminder";
 import type { CertificateTypeList } from "@/domain/policy/certificateTypes";
 import type { Verdict } from "@/domain/distribution/counterVerdict";
 import { DomainError } from "@/domain/errors";
@@ -50,6 +52,8 @@ import { SessionHouseholds, SessionTally } from "./session-households";
 import { optionFor } from "./session-options";
 import { HANDOUT_RECORDED } from "./served-flag";
 import { ARCHIVED } from "../kunden/archived-flag";
+import { BackupReminderNotice } from "../backup-reminder";
+import { backupDeps } from "../einstellungen/deps";
 import { ActionButton, ServeFormProvider, StatusSlot, type ServeMode } from "./serve-form";
 import { Confirmation, Notice } from "../notice";
 import { NoticeBoard } from "../notice-board";
@@ -141,7 +145,13 @@ function SessionHeader({
  * from, and it is offered by the state's own answer rather than by this branch happening to be the
  * one where nothing runs.
  */
-function LastSessionCard({ ended }: { ended: EndedSession }): React.ReactElement {
+function LastSessionCard({
+  ended,
+  backupReminder,
+}: {
+  ended: EndedSession;
+  backupReminder: BackupReminder;
+}): React.ReactElement {
   const words = de.distribution.session.last;
   return (
     <Card data-testid="last-session">
@@ -180,6 +190,8 @@ function LastSessionCard({ ended }: { ended: EndedSession }): React.ReactElement
             )}
           </p>
         </div>
+        {/* Right after an ending a backup is due, unless one was made during it (US-48.8). */}
+        <BackupReminderNotice reminder={backupReminder} />
         {ended.canReopen ? <ReopenSessionControls sessionId={ended.session.id} /> : null}
       </CardContent>
     </Card>
@@ -374,6 +386,11 @@ export default async function DistributionPage({
   const session = await readDistributionSessionState(distributionDeps);
 
   let counterReads: CounterReads | null = null;
+  // Read only where it is shown: beside the afternoon that ended last.
+  const backupReminder =
+    session.running === null && session.lastEnded !== null
+      ? await readBackupReminder(backupDeps)
+      : null;
 
   if (session.running !== null) {
     try {
@@ -436,7 +453,9 @@ export default async function DistributionPage({
             <StartSessionForm
               proposed={session.proposedGroups === null ? null : optionFor(session.proposedGroups)}
             />
-            {session.lastEnded === null ? null : <LastSessionCard ended={session.lastEnded} />}
+            {session.lastEnded === null || backupReminder === null ? null : (
+              <LastSessionCard ended={session.lastEnded} backupReminder={backupReminder} />
+            )}
           </>
         ) : (
           <>

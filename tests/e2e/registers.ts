@@ -20,7 +20,10 @@ export type EngineName = "chromium" | "webkit";
 interface EngineDefinition {
   /** The Playwright device descriptor to spread into `use`. */
   readonly device: "Desktop Chrome" | "Desktop Safari";
-  /** The shared register's port; the isolated one takes the next number up. */
+  /**
+   * The shared register's port; the isolated one takes the next number up and the round trip's sits
+   * four above, clear of the other engine's two.
+   */
   readonly basePort: number;
   /** Appended to every scratch filename. Empty for Chromium, so its paths never moved. */
   readonly suffix: string;
@@ -71,16 +74,37 @@ export const SHARED: Register = register(0, "");
 export const ISOLATED: Register = register(1, "-isolated");
 
 /**
+ * The register a restore replaces (US-48.10). A directory of its own, because the safety copies
+ * land in a folder beside the register file, and beside the others that folder would be shared.
+ */
+const ROUND_TRIP_DIRECTORY = `data/e2e${ENGINES[ENGINE].suffix}-round-trip`;
+export const ROUND_TRIP: Register = {
+  port: ENGINES[ENGINE].basePort + 4,
+  database: `${ROUND_TRIP_DIRECTORY}/fd.db`,
+  now: `${ROUND_TRIP_DIRECTORY}/now.txt`,
+};
+
+/** The folder the round trip's restores keep their safety copies in. */
+export const ROUND_TRIP_SAFETY_COPIES = `${ROUND_TRIP_DIRECTORY}/sicherheitskopien`;
+
+/**
+ * The one spec that restores a backup, and so the one whose server stops on purpose: it runs
+ * against {@link ROUND_TRIP}, under the watchdog, and nothing else does.
+ */
+export const ROUND_TRIP_SPEC = "**/backup-round-trip.spec.ts";
+
+/**
  * The specs that own their register. Add one only when it must state something the *whole* register
  * decides — the quota, every slot being taken, how many afternoons have been held, which
- * afternoons the overview lists, that nothing is due, or that a campaign reminder is on — because
- * the isolated project costs a second Next server for the whole run.
+ * afternoons the overview lists, that nothing is due, that a campaign reminder is on, or that no
+ * backup was ever made — because the isolated project costs a second Next server for the whole run.
  *
  * The specs here **share** that register and each empties it in its own `beforeAll`, which is what
  * makes sharing safe and is required anyway: all of them are `mode: "serial"`, and a CI retry
  * replays the block against the register the previous attempt filled.
  */
 export const ISOLATED_SPECS = [
+  "**/backup-reminder.spec.ts",
   "**/campaign-reminder.spec.ts",
   "**/cards-to-print.spec.ts",
   "**/counter-fit.spec.ts",

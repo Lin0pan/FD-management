@@ -1,19 +1,19 @@
 # FD-Management — Betriebsanleitung
 
-**Testversion · Stand: 11. Oktober 2026**
+**Testversion · Stand: 22. Dezember 2026**
 
 Diese Software unterstützt die Kundenverwaltung und die Ausgabe des Delbrücker Füllhorns. Sie läuft
 auf **einem einzigen Rechner**, ohne Internet und ohne Anmeldung.
 
 > **Diese Version ist zum Ausprobieren gedacht, nicht für den Echtbetrieb.** Die Excel-Liste bleibt
-> bis auf Weiteres maßgeblich. Bitte legen Sie noch **keine echten Kundendaten** an — es gibt noch
-> keine automatische Sicherung, und die Daten dieser Testphase werden vor dem Echtstart gelöscht.
+> bis auf Weiteres maßgeblich. Bitte legen Sie noch **keine echten Kundendaten** an — die Daten
+> dieser Testphase werden vor dem Echtstart gelöscht.
 
 ## Starten und beenden
 
-1. Das Programm starten: _(Verknüpfung im Dock — vor der Übergabe einzurichten)_. Es öffnet sich
-   zuerst ein Fenster mit Textzeilen („Terminal“) — das gehört dazu und muss **offen bleiben**,
-   solange Sie arbeiten.
+1. Das Programm starten: _(Verknüpfung im Dock, die `npm start` ausführt — vor der Übergabe
+   einzurichten)_. Es öffnet sich zuerst ein Fenster mit Textzeilen („Terminal“) — das gehört dazu
+   und muss **offen bleiben**, solange Sie arbeiten.
 2. **Safari** öffnen und das Lesezeichen **FD-Management** anklicken (`http://localhost:3000`).
 3. Zum Beenden den Safari-Tab schließen und danach das Terminal-Fenster schließen.
 
@@ -26,30 +26,49 @@ Alle Kundendaten stehen in **einer einzigen Datei**: `data/fd.db` im Programmord
 das gesamte Register — Kunden, Karten, Ausgaben, Einstellungen. Sonst gibt es nichts: keine Kopie in
 der Cloud, keinen Server, keinen zweiten Speicherort.
 
-**Wenn diese Datei verloren geht, sind alle Daten verloren.** Deshalb der nächste Abschnitt.
+**Wenn diese Datei verloren geht, gilt nur noch, was in der letzten Sicherung steht** (siehe
+unten, „Datensicherung“).
 
-## Sicherung — die wichtigste Aufgabe
+## Datensicherung
 
-Eine Sicherung ist das **Kopieren eines Ordners**. Sie brauchen dafür keine EDV-Kenntnisse.
+Die Sicherung ist **die wichtigste Aufgabe** neben der Ausgabe. Sie finden sie ganz unten unter
+**Einstellungen → Datensicherung**.
 
-1. Das Programm **beenden** (siehe oben). Das ist wichtig: eine Kopie im laufenden Betrieb kann
-   unvollständig sein.
-2. Den kompletten Ordner `data` auf einen USB-Stick oder eine externe Festplatte kopieren.
-3. Den Ordner auf dem Stick mit dem heutigen Datum benennen, zum Beispiel `data-2026-08-08`.
+**Sichern.** Auf **„Jetzt sichern"** klicken. Die Software prüft die Sicherung, bevor sie sie
+herausgibt, und Safari lädt sie als Datei herunter, zum Beispiel
+`fd-backup_2026-12-22_14-05_v0.5.0.db`. Darüber steht danach „Letzte Sicherung: …". Normalerweise
+legt Safari die Datei in „Downloads" ab. Wenn Sie jedes Mal selbst wählen möchten, wohin sie kommt:
+in Safari **Einstellungen → Allgemein → Speicherort für Downloads → „Bei jedem Download fragen"**.
+Wo Sie die Sicherungen aufbewahren, entscheiden Sie.
 
-**Wann:** nach jeder Ausgabe, bei der Sie mit dem Programm gearbeitet haben.
-**Wohin:** auf einen Datenträger, der **nicht** im selben Raum liegt wie der Rechner.
-**Wer:** _(vor dem Echtstart festzulegen)_
+**Wann.** Die Startseite sagt es Ihnen: Über „Zu erledigen" steht zum Beispiel **„Letzte Sicherung
+vor 9 Tagen, seitdem 1 Ausgabe."** — oder „Noch keine Sicherung." — mit dem Link „Jetzt sichern".
+Derselbe Satz erscheint, wenn Sie eine Ausgabe beenden. Nach einer Sicherung verschwindet er.
 
-Bewahren Sie die letzten Sicherungen auf und überschreiben Sie nicht immer dieselbe — ein Fehler
-fällt manchmal erst Wochen später auf.
+**Eine Sicherung prüfen und einspielen.** Einspielen heißt: Der Stand der Sicherung ersetzt den
+jetzigen.
 
-## Wiederherstellen
+1. Unter „Sicherung einspielen" die **Sicherungsdatei** auswählen und auf **„Prüfen"** klicken.
+   Die Software zeigt, was in der Datei steht, zum Beispiel „Stand vom 12.10.2026, 14:05 ·
+   238 Haushalte · letzte Ausgabe am 10.10.2026". **Prüfen verändert nichts** — Sie können es
+   jederzeit tun, um eine Sicherung zu kontrollieren.
+2. Ist es die richtige, auf **„Stand vom … einspielen"** klicken. **Alles, was nach diesem Stand
+   eingegeben wurde, geht verloren.** Sonst „Abbrechen".
+3. Die Software startet **von selbst neu** und spielt die Sicherung ein. Das dauert einen Moment;
+   danach steht dort „Die Sicherung ist eingespielt." Der bisherige Stand wird vorher als
+   Sicherheitskopie aufgehoben.
 
-Ist der Rechner defekt oder die Datei beschädigt, wird die Sicherung zurückkopiert: den gesicherten
-Ordner `data` an die ursprüngliche Stelle im Programmordner kopieren und das Programm neu starten.
-Der Stand entspricht dann dem Tag der Sicherung. Bitte melden Sie sich in diesem Fall, bevor Sie es
-selbst versuchen.
+**Während einer laufenden Ausgabe** lässt sich keine Sicherung einspielen. Erst die Ausgabe beenden.
+Umgekehrt lässt sich keine Ausgabe beginnen, **solange eine Sicherung aufs Einspielen wartet** — der
+nächste Start würde sie sonst mit dem alten Stand ersetzen.
+
+**Wenn es nicht klappt.** Lehnt die Software eine Datei schon beim Prüfen ab, sagt sie warum, und es
+hat sich nichts verändert. Steht dort nach dem Neustart „Die Sicherung konnte beim Neustart nicht
+eingespielt werden. Es gilt weiter der bisherige Stand.", dann ist der alte Stand unverändert, aber
+die Sicherung wartet weiter und wird beim nächsten Start erneut versucht. Bitte machen Sie ein
+Bildschirmfoto mit dem genannten Grund und melden Sie sich; mit **„Wartende Sicherung verwerfen"**
+wird der Versuch aufgegeben, und Sie arbeiten mit dem alten Stand weiter. Startet die Software nicht
+von selbst neu, starten Sie sie bitte von Hand (siehe oben).
 
 ## Eier
 

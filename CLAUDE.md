@@ -228,12 +228,13 @@ settings screen reporting that nothing is configured.
 - ❌ Don't skip the audit entry on a state change (archive, block, number change, card reissue,
   policy edit, a change to the Nachweis-Arten, ending or reopening a distribution session, ticking a
   card off as printed or taking that back, switching a campaign reminder on, renaming it or
-  switching it off). With no login, the log is the only accountability the system has — and it
-  records _what, when and why_, never _who_. The _why_ is required where it is the record (archive,
-  block, a reopening) and optional where the changed fields already say it (a policy edit). There
-  are two deliberate gaps: starting a session writes nothing and a discarded one writes nothing
-  either (ADR-020), and ticking a household off a campaign reminder or taking the tick back writes
-  nothing (ADR-024).
+  switching it off, taking a backup, staging a restore, a restore swapped in, discarding a waiting
+  restore). With no login, the log is the only accountability the system has — and it records
+  _what, when and why_, never _who_. The _why_ is required where it is the record (archive, block,
+  a reopening) and optional where the changed fields already say it (a policy edit). There are
+  three deliberate gaps: starting a session writes nothing and a discarded one writes nothing
+  either (ADR-020), ticking a household off a campaign reminder or taking the tick back writes
+  nothing (ADR-024), and checking a backup or cancelling a check writes nothing (ADR-026).
 - ❌ Don't add a dependency to avoid ~50 lines of code, and don't reach for a heavier pattern
   (events, CQRS, aggregates) than the problem needs.
 - ❌ Don't bump the Next.js major casually — it is pinned on purpose.

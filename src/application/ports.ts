@@ -6,6 +6,7 @@
  * adapters, the tests supply fakes. Type-only, so the file carries no untested runtime code.
  */
 
+import type { MigrationRecord, RestoreFailureCode } from "@/domain/backup/backup";
 import type { CampaignReminderName } from "@/domain/campaign/campaignReminder";
 import type { IssuedCard, NewCard } from "@/domain/card/card";
 import type { ValidUntilRange } from "@/domain/customer/certificate";
@@ -590,4 +591,109 @@ export interface AuditEntry {
 /** The append-only audit log. Entries are never amended or removed. */
 export interface AuditLog {
   append(entry: AuditEntry): Promise<void>;
+}
+
+/** What a file offered for a restore turned out to hold, read before anything is replaced. */
+export interface BackupInspection {
+  /** SQLite's `integrity_check` passed and every migration in the file finished. */
+  readonly intact: boolean;
+  /** The file's applied migrations; empty when it has no `_prisma_migrations` table. */
+  readonly migrations: ReadonlyArray<MigrationRecord>;
+}
+
+/** A backup just taken: the file, and what the check a restore would make found in it. */
+export interface BackupSnapshot {
+  readonly content: Uint8Array;
+  /** As {@link DatabaseBackups.inspectCandidate} reads a candidate; `null` if it is not SQLite. */
+  readonly inspection: BackupInspection | null;
+}
+
+/** What a checked candidate holds, read off the file after it was brought up to this version. */
+export interface CandidateSummary {
+  /** Its newest `backup.created` entry; `null` for a file taken before backups carried one. */
+  readonly takenAt: Date | null;
+  /** Households on the register in the file, i.e. not archived. */
+  readonly households: number;
+  /** When the session that ended last in the file started — the day it was held; `null` if none. */
+  readonly lastSessionStartedAt: Date | null;
+}
+
+/** A start-up swap that failed, as recorded beside the register until it is retried or discarded. */
+export interface RestoreFailure {
+  readonly code: RestoreFailureCode;
+  readonly at: Date;
+}
+
+/**
+ * The register as a file: copied out for a backup, and a backup put back in its place.
+ *
+ * A restore is never swapped in while the software runs. It is **staged** beside the register and
+ * swapped in at the next start, before anything has opened the database; until `stageCandidate`, the
+ * register is untouched whatever fails. There is one candidate at a time — one workstation, one
+ * restore.
+ */
+export interface DatabaseBackups {
+  /**
+   * A consistent copy of the live register, WAL included, as one self-contained file — with `entry`
+   * appended to the copy's own audit log before it is inspected and read out, so a register restored
+   * from it knows when it was taken. The live register is not written.
+   */
+  snapshot(entry: AuditEntry): Promise<BackupSnapshot>;
+  /** When the last backup was taken, read off the audit log; `null` if none ever was. */
+  lastCreatedAt(): Promise<Date | null>;
+  /** The migrations this software ships, which a restored register must end up on. */
+  softwareMigrations(): Promise<ReadonlyArray<MigrationRecord>>;
+  /** Write the offered file aside as the candidate, replacing any earlier one. */
+  receiveCandidate(content: Uint8Array): Promise<void>;
+  /** `null` when the candidate is not an SQLite file at all. */
+  inspectCandidate(): Promise<BackupInspection | null>;
+  /** Read once the candidate is on this version, since it is read with this version's client. */
+  summariseCandidate(): Promise<CandidateSummary>;
+  /**
+   * A digest of the candidate's bytes as they stand, `null` when there is none — what lets a
+   * restore name the very file that was checked.
+   */
+  candidateToken(): Promise<string | null>;
+  /** Whether {@link migrateCandidate} can run at all on this installation. */
+  canMigrate(): Promise<boolean>;
+  /**
+   * Apply this software's pending migrations to the candidate.
+   *
+   * @throws {BackupMigrationFailed} if any of them fails.
+   */
+  migrateCandidate(): Promise<void>;
+  discardCandidate(): Promise<void>;
+  /** Make the candidate the restore the next start swaps in. */
+  stageCandidate(): Promise<void>;
+  hasStagedRestore(): Promise<boolean>;
+  /** Delete the staged restore, so the next start swaps nothing in. */
+  discardStaged(): Promise<void>;
+  /**
+   * Note beside the register why the swap failed, replacing any earlier note. A file rather than an
+   * audit entry: the register the entry would go into is the one that could not be replaced.
+   */
+  recordRestoreFailure(failure: RestoreFailure): Promise<void>;
+  /** The note {@link recordRestoreFailure} left; `null` if there is none. */
+  restoreFailure(): Promise<RestoreFailure | null>;
+  clearRestoreFailure(): Promise<void>;
+  /**
+   * Copy the register about to be replaced into the safety-copy folder under this name, then delete
+   * all but the newest `SAFETY_COPIES_KEPT` copies there (`safetyCopiesToDelete`).
+   */
+  preserveCurrent(fileName: string): Promise<void>;
+  /** Replace the register with the staged restore. Called only before the database is opened. */
+  swapInStaged(): Promise<void>;
+}
+
+/** The running server process. A staged restore takes effect only once it has restarted. */
+export interface ProcessControl {
+  /** Changes with every start, so a browser can tell that a restart has happened. */
+  readonly bootId: string;
+  /** Whether a watchdog (`scripts/start.mjs`) starts the process again once it exits. */
+  readonly supervised: boolean;
+  /**
+   * Exit shortly — late enough for the answer that says so to reach the browser — asking the
+   * watchdog for a restart. Without one, the process simply stops.
+   */
+  restartSoon(): void;
 }

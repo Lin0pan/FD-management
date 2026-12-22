@@ -1,6 +1,6 @@
 # 7. Deployment view
 
-_Last reviewed: 2026-09-20_
+_Last reviewed: 2026-12-22_
 
 There is one production node and it is a laptop. That is the design, not a stage on the way to
 something else — see [ADR-002](adr/002-store-the-register-in-a-single-sqlite-file.md) and
@@ -20,42 +20,60 @@ flowchart TB
     subgraph node["DF's machine — the only production node"]
         direction TB
         browser["Browser<br/><i>bookmark to localhost:3000</i>"]
-        subgraph proc["Node 26 process — npm start"]
+        watchdog["Watchdog — npm start<br/><i>scripts/start.mjs</i>"]
+        subgraph proc["Node 26 process — next start"]
             next["Next.js server<br/>src/app + src/application + src/domain"]
-            adapters["src/infrastructure<br/>Prisma client, system clock"]
+            adapters["src/infrastructure<br/>Prisma client, system clock, backups"]
         end
         file[("data/fd.db<br/><i>SQLite, WAL</i>")]
+        beside[("data/fd.db.restore-*<br/>data/sicherheitskopien/")]
         env[".env<br/><i>DATABASE_URL</i>"]
 
+        watchdog -- "spawns; again on exit 75" --> proc
         browser -- HTTP --> next
         next --> adapters
         adapters -- "file I/O" --> file
+        adapters -- "file I/O" --> beside
         env -.-> adapters
     end
 
-    backup[["Backup copy<br/><i>destination and schedule undecided</i>"]]
-    file -. "cp + WAL checkpoint" .-> backup
+    backup[["Backup file<br/><i>fd-backup_….db, wherever DF keep it</i>"]]
+    browser -- "download / upload" --> backup
 ```
 
 **No listener beyond localhost. No inbound port. No scheduled process. No outbound request.** The
 application makes no network call at runtime — the font is self-hosted so that a day without internet
 is an ordinary day.
 
+**`npm start` runs two processes.** `scripts/start.mjs` is a watchdog: it spawns `next start` with
+`process.execPath` and starts it again at once when it exits with code `75`, which is how a staged
+restore takes effect without anyone at the terminal. A crash is restarted after a pause, three
+crashes within a minute end it for good, and a clean exit or a stop signal ends both. The rules are
+`scripts/watchdog.mjs`'s, unit-tested; the exit code has its one source there
+([ADR-026](adr/026-back-up-by-download-and-restore-by-a-checked-swap-at-the-next-start.md)).
+
 | Building block                                                   | Node                    | Notes                                                      |
 | ---------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------- |
 | `src/app`, `src/application`, `src/domain`, `src/infrastructure` | The single Node process | One deployable; there is nothing to distribute             |
 | `data/fd.db`                                                     | The same machine's disk | The entire state of the system, and the entire backup unit |
+| `scripts/start.mjs`, `scripts/watchdog.mjs`                      | The same machine        | The watchdog `npm start` runs around `next start`          |
+| `data/fd.db.restore-candidate`                                   | The same machine's disk | A checked upload, waiting for „einspielen" or „Abbrechen"  |
+| `data/fd.db.restore-staged`                                      | The same machine's disk | The restore the next start swaps in                        |
+| `data/fd.db.restore-failed`                                      | The same machine's disk | Why the last swap failed — a reason code and the instant   |
+| `data/sicherheitskopien/`                                        | The same machine's disk | The registers a restore replaced; the newest three kept    |
 
 ## Environments
 
-| Environment                      | Browser  | How it starts                                     | Database                                                                   | Clock                                         |
-| -------------------------------- | -------- | ------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
-| **DF's machine** (production)    | Safari   | `npm run build && npm start`                      | `data/fd.db`, persistent                                                   | The wall clock                                |
-| **Local development**            | Either   | `npm run dev`                                     | `data/fd.db`, reset with `npm run db:reset`, seeded with `npm run db:demo` | The wall clock                                |
-| **CI — e2e, shared, Chromium**   | Chromium | Playwright starts a built server on **port 3000** | `data/e2e.db`, deleted and re-migrated per run                             | Pinned via `data/e2e-now.txt`                 |
-| **CI — e2e, isolated, Chromium** | Chromium | A second built server on **port 3001**            | `data/e2e-isolated.db`, empty                                              | Pinned via `data/e2e-isolated-now.txt`        |
-| **CI — e2e, shared, WebKit**     | WebKit   | A built server on **port 3002**                   | `data/e2e-webkit.db`, deleted and re-migrated per run                      | Pinned via `data/e2e-webkit-now.txt`          |
-| **CI — e2e, isolated, WebKit**   | WebKit   | A built server on **port 3003**                   | `data/e2e-webkit-isolated.db`, empty                                       | Pinned via `data/e2e-webkit-isolated-now.txt` |
+| Environment                        | Browser  | How it starts                                     | Database                                                                   | Clock                                         |
+| ---------------------------------- | -------- | ------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
+| **DF's machine** (production)      | Safari   | `npm run build && npm start` (the watchdog)       | `data/fd.db`, persistent                                                   | The wall clock                                |
+| **Local development**              | Either   | `npm run dev`                                     | `data/fd.db`, reset with `npm run db:reset`, seeded with `npm run db:demo` | The wall clock                                |
+| **CI — e2e, shared, Chromium**     | Chromium | Playwright starts a built server on **port 3000** | `data/e2e.db`, deleted and re-migrated per run                             | Pinned via `data/e2e-now.txt`                 |
+| **CI — e2e, isolated, Chromium**   | Chromium | A second built server on **port 3001**            | `data/e2e-isolated.db`, empty                                              | Pinned via `data/e2e-isolated-now.txt`        |
+| **CI — e2e, shared, WebKit**       | WebKit   | A built server on **port 3002**                   | `data/e2e-webkit.db`, deleted and re-migrated per run                      | Pinned via `data/e2e-webkit-now.txt`          |
+| **CI — e2e, isolated, WebKit**     | WebKit   | A built server on **port 3003**                   | `data/e2e-webkit-isolated.db`, empty                                       | Pinned via `data/e2e-webkit-isolated-now.txt` |
+| **CI — e2e, round trip, Chromium** | Chromium | `node scripts/start.mjs` on **port 3004**         | `data/e2e-round-trip/fd.db`, the folder deleted per run                    | The wall clock                                |
+| **CI — e2e, round trip, WebKit**   | WebKit   | `node scripts/start.mjs` on **port 3006**         | `data/e2e-webkit-round-trip/fd.db`, the folder deleted per run             | The wall clock                                |
 
 The isolated server exists for the specs that state something the **whole register** decides. The
 first of those is the **quota**: it may not fall below the active customer count, so on a shared
@@ -68,8 +86,17 @@ could only be asserted there as a delta. The third is **which afternoons `/ausga
 (US-37), for the same reason one level up: the overview is that list, and in the shared register it
 could only ever be asserted as a delta. The fourth is **that Start and Übersichten count the same**
 (US-38): „nothing due" makes the „Zu erledigen" block absent, and a stale card from any other spec
-would put it back. Five specs share it for those reasons — `no-shows`, `number-group`, `overviews`,
-`session-detail` and `waiting-list` — each emptying it in its own `beforeAll` before it starts.
+would put it back. Later specs joined for the same kind of reason — that a campaign reminder is on,
+or that **no backup was ever made** (US-48.8), which any other spec taking a backup would undo. Nine
+specs share it, listed in `ISOLATED_SPECS` in `tests/e2e/registers.ts` — the list a reader should
+trust over any count here — each emptying it in its own `beforeAll` before it starts.
+
+The round-trip server exists for the one spec that **restores a backup** (`backup-round-trip`,
+US-48.10). A restore stops the server on purpose, so it runs under the watchdog — the same
+`scripts/start.mjs` DF's `npm start` runs — and is the only e2e server that does: the other two stay
+on plain `next start`, where a crash fails a spec instead of being restarted into a flaky one. Its
+register is a folder of its own because the safety copies land in `sicherheitskopien/` beside the
+register file.
 
 The engine is chosen **per invocation**, not per Playwright project: `npm run test:e2e` drives
 Chromium and `npm run test:e2e:webkit` drives WebKit, each over registers of its own, so neither can
@@ -96,19 +123,16 @@ service to authenticate to.
 
 ## Operations
 
-| Task                     | Command / procedure                             | Notes                                                                                                                                                                                                                                                                    |
-| ------------------------ | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Install or update        | `npm run setup`                                 | Dependencies, `.env`, client, migrations and seed in the one order that works — `prisma generate` must follow `.env` or the client cannot resolve `DATABASE_URL`. Idempotent, and never overwrites an existing `.env` or seeds over existing settings                    |
-| Start                    | `npm run build && npm start`                    | Bookmarked at `http://localhost:3000`                                                                                                                                                                                                                                    |
-| Apply migrations         | `npx prisma migrate deploy`                     | Run after every update; `npm run setup` already includes it                                                                                                                                                                                                              |
-| Seed policy values       | `npm run db:seed`                               | Idempotent; writes no audit entry. Provisional: quota 240, €2.00 and €1.00 per head, a €5.00 cap — the seeded quota is **not** DF's real one (see below). **Real:** the egg rule, 3 → 6, 5 → 12, 8 → 18, which DF confirmed. All of them are changed on `/einstellungen` |
-| Reset the local database | `npm run db:reset`                              | Deletes `data/fd.db`, re-applies migrations, re-seeds. **Required after any migration-history rewrite** — the first symptom of skipping it is the settings screen reporting nothing is configured                                                                        |
-| Demo data                | `npm run db:demo`                               | 20 synthetic households written _through the real use cases_ with a wound clock, so the result is a database the application could have produced                                                                                                                         |
-| **Backup**               | Copy `data/fd.db` after a SQLite WAL checkpoint | The single most important operational task                                                                                                                                                                                                                               |
-
-> **TODO:** No backup schedule, destination or restore drill exists yet — who runs it, where the copy
-> goes, and how often. This is the whole disaster-recovery story and is tracked as the top risk in
-> [chapter 11](11-risks-and-technical-debt.md).
+| Task                     | Command / procedure                                                      | Notes                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install or update        | `npm run setup`                                                          | Dependencies, `.env`, client, migrations and seed in the one order that works — `prisma generate` must follow `.env` or the client cannot resolve `DATABASE_URL`. Idempotent, and never overwrites an existing `.env` or seeds over existing settings                                                   |
+| Start                    | `npm run build && npm start`                                             | Bookmarked at `http://localhost:3000`. Runs under the watchdog, which a restore needs; plain `next start` stops after staging one, and the screen asks for a start by hand                                                                                                                              |
+| Apply migrations         | `npx prisma migrate deploy`                                              | Run after every update; `npm run setup` already includes it                                                                                                                                                                                                                                             |
+| Seed policy values       | `npm run db:seed`                                                        | Idempotent; writes no audit entry. Provisional: quota 240, €2.00 and €1.00 per head, a €5.00 cap — the seeded quota is **not** DF's real one (see below). **Real:** the egg rule, 3 → 6, 5 → 12, 8 → 18, which DF confirmed. All of them are changed on `/einstellungen`                                |
+| Reset the local database | `npm run db:reset`                                                       | Deletes `data/fd.db`, re-applies migrations, re-seeds. **Required after any migration-history rewrite** — the first symptom of skipping it is the settings screen reporting nothing is configured                                                                                                       |
+| Demo data                | `npm run db:demo`                                                        | 20 synthetic households written _through the real use cases_ with a wound clock, so the result is a database the application could have produced                                                                                                                                                        |
+| **Backup**               | Einstellungen → Datensicherung → „Jetzt sichern"                         | By hand, by DF; the Start screen says when one is due. A `VACUUM INTO` copy, checked before it is handed out, downloaded as `fd-backup_<YYYY-MM-DD>_<HH-MM>_v<version>.db`. Where it is kept is DF's choice ([ADR-026](adr/026-back-up-by-download-and-restore-by-a-checked-swap-at-the-next-start.md)) |
+| **Restore**              | Einstellungen → Datensicherung → „Prüfen", then „Stand vom … einspielen" | Refused while a session runs. The software restarts and swaps the file in; the register it replaces goes to `data/sicherheitskopien/`. A failed swap is shown there with its reason, and the waiting file can be discarded. On a new machine: `npm run setup`, then restore the backup from the screen  |
 
 > **TODO:** DF's real customer quota. The seed's 240 is a placeholder and DF serves roughly 250
 > households, so it is wrong in the direction that matters — `updateSettings` refuses a quota below

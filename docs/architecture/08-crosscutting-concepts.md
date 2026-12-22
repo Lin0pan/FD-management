@@ -311,7 +311,8 @@ tell its volunteers apart — [ADR-006](adr/006-record-what-when-and-why-in-the-
   policy edit, a change to the list of Nachweis-Arten, **ending and reopening a distribution
   session**, ticking a card off as printed and taking that back
   ([ADR-022](adr/022-record-when-a-card-was-printed-on-the-card-row.md)), switching a campaign
-  reminder on, renaming it and switching it off. Skipping one is a defect, not an omission.
+  reminder on, renaming it and switching it off; taking a backup, staging a restore, a restore
+  swapped in and discarding a waiting one. Skipping one is a defect, not an omission.
 - **A session is written to the log only when it ends**, in one entry carrying both instants, the
   groups it served and whether it was free. Starting writes nothing, because an entry at the start would show a session that
   began and never ended; a session discarded while empty writes nothing either, so DF get no
@@ -322,6 +323,15 @@ tell its volunteers apart — [ADR-006](adr/006-record-what-when-and-why-in-the-
   accountable for, and some 240 entries a campaign would bury the ones that matter; switching off
   names the number of ticks it deleted instead
   ([ADR-024](adr/024-do-not-audit-the-individual-campaign-reminder-tick.md)).
+- **A backup's entries land in more than one register.** `backup.created` is written into the
+  backup file itself before it leaves, so a restored register knows when it was taken, and into the
+  live register only once the browser has the whole file. `backup.restored` goes into the register
+  that was swapped in, the only one still in force; `backup.restoreStaged` stays behind in the one
+  it replaced, and survives in its safety copy. A swap that failed is noted in a file beside the
+  register instead (`fd.db.restore-failed`), since the register an entry would go into is the one
+  that could not be replaced. **Checking a backup and cancelling a check write nothing** — the third
+  deliberate gap: neither changes the register
+  ([ADR-026](adr/026-back-up-by-download-and-restore-by-a-checked-swap-at-the-next-start.md)).
 - The _why_ is **mandatory** where the judgement is the record (block, archive) and optional where
   the changed fields already say it (a settings edit).
 - `changedFields` is a comma-joined string because SQLite has no array type; it is only read back for

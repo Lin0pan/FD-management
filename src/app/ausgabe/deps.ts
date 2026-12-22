@@ -5,11 +5,13 @@ import type {
   CertificateTypeRepository,
   Clock,
   CustomerRepository,
+  DatabaseBackups,
   DistributionRecordRepository,
   DistributionSessionRepository,
   ReminderLogRepository,
   SettingsRepository,
 } from "@/application/ports";
+import { databaseBackupsFor } from "@/infrastructure/backup/composition";
 import { systemClock } from "@/infrastructure/clock";
 import { PrismaAuditLog } from "@/infrastructure/prisma/audit-log";
 import { PrismaCampaignReminderRepository } from "@/infrastructure/prisma/campaign-reminder-repository";
@@ -56,7 +58,8 @@ export const distributionDeps: {
  * Composition root for the counter's server actions — the write path, kept apart from the page's
  * read deps above. This is the only object in the distribution screen that carries the audit log
  * and the writable stores: the distribution records (serve, correct), the reminder trail, the
- * certificate history (US-06.4) and the campaign reminder's ticks (US-40).
+ * certificate history (US-06.4), the campaign reminder's ticks (US-40) and the backups, asked
+ * whether a restore waits to replace the register (US-48.5).
  */
 export const counterActionDeps: {
   readonly customers: CustomerRepository;
@@ -67,6 +70,7 @@ export const counterActionDeps: {
   readonly certificates: CertificateRepository;
   readonly campaignReminders: CampaignReminderRepository;
   readonly audit: AuditLog;
+  readonly backups: DatabaseBackups;
   readonly clock: Clock;
 } = {
   customers: new PrismaCustomerRepository(prisma),
@@ -77,5 +81,6 @@ export const counterActionDeps: {
   certificates: new PrismaCertificateRepository(prisma),
   campaignReminders: new PrismaCampaignReminderRepository(prisma),
   audit: new PrismaAuditLog(prisma),
+  backups: databaseBackupsFor(prisma),
   clock: systemClock,
 };

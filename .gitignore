@@ -39,6 +39,7 @@ npm-debug.log*
 /data/*.db-journal
 /data/*.db-wal
 /data/*.db-shm
+/data/*.db.restore-*
 
 # FD-Management: database backups (Sicherheitskopien) — copies of fd.db, so they may hold real customer data
 /data/sicherheitskopien/
@@ -62,3 +63,7 @@ npm-debug.log*
 .claude/settings.local.json
 .claude/**/*.local.json
 .claude/local-rules/*
+
+# FD-Management: the e2e round trip's register, its staged restores and its safety copies — one
+# folder per engine (tests/e2e/registers.ts, ROUND_TRIP).
+/data/e2e*-round-trip/

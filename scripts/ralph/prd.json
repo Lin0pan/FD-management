@@ -17,7 +17,7 @@
         "Lint passes"
       ],
       "priority": 1,
-      "passes": false,
+      "passes": true,
       "notes": "The prototype is commit f635558 (2026-10-29). Read its commit message and src/application/backup/*, src/infrastructure/backup/*, src/instrumentation.ts, scripts/start.mjs before changing anything; later stories build on its names (DatabaseBackups, FileDatabaseBackups, audit keys backup.*)."
     },
     {
@@ -37,7 +37,7 @@
         "Lint passes"
       ],
       "priority": 2,
-      "passes": false,
+      "passes": true,
       "notes": "Infrastructure + domain. The route handler stays thin: parse, call one use case, answer JSON. The panel's form posts to it via fetch from now on."
     },
     {
@@ -55,7 +55,7 @@
         "Lint passes"
       ],
       "priority": 3,
-      "passes": false,
+      "passes": true,
       "notes": "createBackup splits into two use cases (make the file; record it received). Reuse the candidate inspection code for the snapshot check rather than duplicating it."
     },
     {
@@ -75,7 +75,7 @@
         "Lint passes"
       ],
       "priority": 4,
-      "passes": false,
+      "passes": true,
       "notes": "Application + infrastructure. The screen keeps working on the old flow until US-005; adapt the route/action minimally so it compiles (check then stage in one go is fine as a stopgap)."
     },
     {
@@ -97,7 +97,7 @@
         "Lint passes"
       ],
       "priority": 5,
-      "passes": false,
+      "passes": true,
       "notes": "The one-way-door sentence passes ui_styling_guide.md §8. The restore button needs the section's id stable for US-008's link (e.g. id=\"datensicherung\" on the section)."
     },
     {
@@ -119,7 +119,7 @@
         "Lint passes"
       ],
       "priority": 6,
-      "passes": false,
+      "passes": true,
       "notes": "Move the try/catch logic from src/instrumentation.ts into the use case, so instrumentation stays a thin call."
     },
     {
@@ -136,7 +136,7 @@
         "Lint passes"
       ],
       "priority": 7,
-      "passes": false,
+      "passes": true,
       "notes": "Domain + application only; the screens arrive in US-008. If a port method is added, every hand-written fake and the Prisma adapter get it, with a thin integration test."
     },
     {
@@ -157,7 +157,7 @@
         "Lint passes"
       ],
       "priority": 8,
-      "passes": false,
+      "passes": true,
       "notes": ""
     },
     {
@@ -173,7 +173,7 @@
         "Lint passes"
       ],
       "priority": 9,
-      "passes": false,
+      "passes": true,
       "notes": ""
     },
     {
@@ -192,7 +192,7 @@
         "Lint passes"
       ],
       "priority": 10,
-      "passes": false,
+      "passes": true,
       "notes": "playwright.config.ts keeps next start for the shared servers so a crash fails a spec; only the round-trip server runs under the watchdog. Mind the fake-clock file each register uses."
     },
     {
@@ -210,7 +210,7 @@
         "Lint passes"
       ],
       "priority": 11,
-      "passes": false,
+      "passes": true,
       "notes": "Docs only. The restore-drill date is DF's developer's to fill in, never the batch's."
     }
   ]

@@ -30,8 +30,8 @@ indirection: a new field is touched in four places even when it is a plain strin
 people ([constraints](02-architecture-constraints.md), [goal 3](01-introduction-and-goals.md#quality-goals)).
 Physical control of the machine is a form of access control DF already has and understands.
 
-**Consequence.** Backup is a file copy and restore is a copy back — operations a non-technical person
-can perform. Nothing to patch, nothing exposed. Against that: an unlocked machine is an open
+**Consequence.** Backup is one file downloaded and restore is that file uploaded again — operations a
+non-technical person can perform from the screen ([ADR-026](adr/026-back-up-by-download-and-restore-by-a-checked-swap-at-the-next-start.md)). Nothing to patch, nothing exposed. Against that: an unlocked machine is an open
 register, the system cannot say who did anything, and multi-machine use would require revisiting
 both decisions.
 
@@ -131,11 +131,9 @@ serially (`workers: 1`) because a flaky gate is worth less than a slow one.
 - **How the existing Excel register gets in.** Import script or re-key by hand — undecided, and it
   must be answered before go-live. It is also the trigger for
   [ADR-009](adr/009-regenerate-migration-history-until-fd-holds-real-data.md)'s reversal.
-- **Who copies `data/fd.db`, where to, and how often.** The backup is the whole disaster-recovery
-  story and no schedule exists.
 - **When the pinned Next.js major stops being tenable**, and what the upgrade costs then.
 
-All three are tracked in [chapter 11](11-risks-and-technical-debt.md).
+Both are tracked in [chapter 11](11-risks-and-technical-debt.md).
 
 ---
 

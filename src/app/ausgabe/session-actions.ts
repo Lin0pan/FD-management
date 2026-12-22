@@ -21,6 +21,7 @@ import {
   MissingAuditReason,
   MissingRequiredField,
   NoDistributionSessionRunning,
+  SessionWhileRestoreWaits,
 } from "@/domain/errors";
 import { de } from "@/i18n/de";
 import { tierOf } from "../notice-tier";
@@ -73,17 +74,21 @@ export async function startSessionAction(
       free: free.data,
     });
   } catch (error: unknown) {
-    return {
-      status: "error",
-      message:
-        error instanceof DistributionSessionAlreadyRunning
-          ? de.distribution.session.start.errors.alreadyRunning
-          : de.distribution.session.start.errors.unknown,
-      tier: tierOf(error),
-    };
+    return { status: "error", message: startMessage(error), tier: tierOf(error) };
   }
   revalidatePath("/ausgabe");
   return { status: "idle" };
+}
+
+/** Why the afternoon could not be started: one runs already, or a restore would replace it. */
+function startMessage(error: unknown): string {
+  if (error instanceof DistributionSessionAlreadyRunning) {
+    return de.distribution.session.start.errors.alreadyRunning;
+  }
+  if (error instanceof SessionWhileRestoreWaits) {
+    return de.distribution.session.start.errors.restoreWaiting;
+  }
+  return de.distribution.session.start.errors.unknown;
 }
 
 /**
@@ -163,13 +168,16 @@ export async function reopenSessionAction(
   return { status: "idle" };
 }
 
-/** Why the afternoon could not be opened again: no reason was given, or it is not the last one. */
+/** Why the afternoon could not be opened again: no reason, not the last one, or a restore waits. */
 function reopenMessage(error: unknown): string {
   if (error instanceof MissingAuditReason) {
     return de.distribution.session.reopen.errors.missingReason;
   }
   if (error instanceof DistributionSessionNotReopenable) {
     return de.distribution.session.reopen.errors.notReopenable;
+  }
+  if (error instanceof SessionWhileRestoreWaits) {
+    return de.distribution.session.reopen.errors.restoreWaiting;
   }
   return de.distribution.session.reopen.errors.unknown;
 }

@@ -575,3 +575,318 @@ batch: new state is audit entries or files beside the register (`data/*.db.resto
 the shared e2e servers run plain `next start` on purpose, only the round-trip server of US-010 runs
 under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exploring with
 `playwright-cli` — use a scratch register.
+
+## 2026-12-22 - US-001
+- Merged origin/feat/datensicherung-prototype with --no-ff (merge commit 3c213a4). It merged
+  cleanly and every gate was green without a code change: typecheck, lint (0 errors), unit suite
+  1631 tests at 100% on domain/application, build, e2e Chromium 307 passed and WebKit 307 passed
+  (1 skipped is settings.spec.ts's pre-existing `test.skip`).
+- Only fix: `.gitignore` held `/data/sicherheitskopien/` twice (the prototype's line and #171's
+  commented one); kept #171's.
+- Files changed: .gitignore (plus everything the merge brought in)
+- **Learnings for future iterations:**
+  - US-43..47 did not touch the ports, fakes or de.ts sections the prototype uses, so no wide break
+    appeared; the backup code is under src/{domain,application,infrastructure}/backup/,
+    src/app/einstellungen/{backup-panel.tsx,backup-state.ts,datensicherung/}, src/instrumentation.ts,
+    src/infrastructure/process-control.ts and scripts/start.mjs.
+  - `npm run format:check` already warns on two tasks/ PRDs on main (us-39, us-46) — not this
+    batch's; don't mistake them for a regression.
+---
+
+## 2026-12-22 - US-002
+- `prisma` moved to `dependencies`; `prismaCliMigration(projectRoot)` in `database-backups.ts`
+  spawns `process.execPath` on `prisma/build/index.js` (cwd = project root) and returns `null`
+  where the CLI does not resolve. The adapter's `migrate` option is `MigrateDatabase | null`;
+  `canMigrate()` reports it. `stageRestore` throws `BackupNeedsMigrationTool` (tier `error`) for a
+  BEHIND backup before migrating; the candidate is discarded by the existing catch.
+- Pruning: `SAFETY_COPIES_KEPT = 3` and `safetyCopiesToDelete(names, keep)` in
+  `src/domain/backup/backup.ts`; the adapter's `preserveCurrent` calls it after the VACUUM INTO
+  (port doc says so). Kept inside the adapter rather than as two more port methods.
+- Upload: `POST /einstellungen/datensicherung/pruefen` reads the raw body (the panel `fetch`es the
+  File itself, not multipart), counts bytes against 200 MB, answers `RestoreActionState` JSON. It
+  still checks AND stages — US-004 splits it into check + token. `restoreRefusal` moved from
+  `actions.ts` into the route. New de keys `errors.tooLarge`, `errors.needsMigrationTool`.
+  `next.config.ts` is empty again.
+- `.gitattributes`: `*.sql text eol=lf`.
+- Verified against `next start` on a scratch register (`DATABASE_URL=file:/tmp/...`): 5 MB
+  non-SQLite → notADatabase, empty → noFile, Content-Length 300 MB → tooLarge, a fresh backup →
+  staged and the unsupervised server exited. playwright-cli: the panel's form posts through the
+  route and shows the refusal.
+- Files: package.json, package-lock.json, .gitattributes, next.config.ts, src/domain/{errors.ts,
+  backup/backup.ts,+test}, src/application/{ports.ts,backup/stage-restore.ts,backup/backup.test.ts},
+  src/infrastructure/backup/database-backups{,.test}.ts, src/app/notice-tier.ts, src/i18n/de.ts,
+  src/app/einstellungen/{actions.ts,backup-panel.tsx,backup-state.ts,datensicherung/pruefen/route.ts}
+- **Learnings for future iterations:**
+  - In the server bundle `import.meta.url` names the chunk, so resolve node_modules from
+    `join(process.cwd(), "package.json")` with `createRequire`. Turbopack keeps that call at run
+    time (grep `.next/server/chunks` for `prisma/build/index.js` to confirm).
+  - A route handler has no body limit of its own in Next 16 (no middleware/proxy here); the 200 MB
+    cap is ours, counted while reading the stream.
+  - Driving a restore by hand: `export DATABASE_URL=file:/tmp/x/fd.db; npx prisma migrate deploy;
+    npx tsx prisma/seed.ts; npx next start -p 3456` — never against data/fd.db. A staged restore
+    makes plain `next start` exit (unsupervised), so restart it before the next check.
+  - `playwright-cli` prints a „skill does not match the tool version" banner on every call; it is
+    harmless noise.
+---
+
+## 2026-12-22 - US-003
+- `DatabaseBackups.snapshot(entry)` now returns `BackupSnapshot { content, inspection }`: the adapter
+  VACUUMs INTO a temp file, appends `entry` to the copy's own audit log (via `PrismaAuditLog` on a
+  client for that file), then inspects it with `inspectDatabaseFile` — the candidate inspection
+  lifted to a module function, so both share one check. `createBackup` builds the entry, throws
+  `BackupVerificationFailed` (tier `error`) unless the inspection is intact and CURRENT, and writes
+  nothing to the live log any more.
+- New use case `recordBackupReceived(deps, fileName)` and route
+  `POST /einstellungen/datensicherung/erhalten` (JSON `{ fileName }`, Zod-refined with the new
+  domain `isBackupFileName`; 400 otherwise, 204 on success). The panel posts it after `blob()`
+  resolves and before clicking the download link, so a register that cannot record it hands no
+  file out.
+- Verified on scratch registers under `next start`: download alone leaves „Noch keine Sicherung",
+  the receipt sets it, the file holds exactly one `backup.created`; restoring that file into a fresh
+  register shows the backup's date after the restart. playwright-cli: the button downloads and the
+  date refreshes with no error.
+- Files: src/domain/{errors.ts,backup/backup.ts,+test}, src/app/notice-tier.ts,
+  src/application/{ports.ts,backup/create-backup.ts,backup/record-backup-received.ts,
+  backup/backup.test.ts}, src/infrastructure/backup/database-backups{,.test}.ts,
+  src/app/einstellungen/{backup-panel.tsx,datensicherung/route.ts,datensicherung/erhalten/route.ts}
+- **Learnings for future iterations:**
+  - Chapter 05's „57 use cases" / „fourteen routes" do not count the prototype's backup use cases
+    or its four datensicherung routes yet — US-011 must recount from scratch (now: createBackup,
+    recordBackupReceived, readLastBackup, stageRestore, applyStagedRestore, readRestoreStatus).
+  - The 3 lint warnings (`_a`/`_b` unused) exist on HEAD; `npm run lint` exits 0.
+  - `git stash` keeps untracked files in place, so a „does HEAD have this warning too" check with
+    new files in the tree still compiles them — fine for lint, misleading for typecheck.
+---
+
+## 2026-12-22 - US-004
+- `checkBackup(deps, content)` (new) receives the candidate, runs the prototype's checks and the
+  migration on the candidate, then reads `summariseCandidate()` and `candidateToken()`; any refusal
+  discards the candidate. Returns `{ takenAt, households, lastSessionStartedAt, migrationsApplied,
+  token }`. Writes no audit entry, touches neither the register nor a staged restore.
+- Token = SHA-256 of the candidate file **as it stands after the check** (migrated), not of the
+  uploaded bytes: it then names exactly what would be staged, and the port needs no stored state.
+  Reading the summary opens the file, so the token is taken last; an integration test proves the
+  read leaves the bytes unchanged.
+- `stageRestore(deps, token)` re-hashes and throws new `BackupCandidateChanged` (tier `error`) when
+  none waits or it differs; no re-check. Audit `why` is now `token=<sha>` (no `migrationsApplied`
+  any more — `StagedRestore` lost that field). `discardCheckedBackup(deps)` = „Abbrechen", no audit.
+- Port: `CandidateSummary`, `summariseCandidate()`, `candidateToken()`. Adapter summary reads the
+  newest backup.created, `customer.count` not ARCHIVED, and the last ended non-discarded session's
+  `startedAt` (ordered as `lastEnded` orders) through a Prisma client on the candidate.
+- Route `pruefen` is a stopgap: checkBackup then stageRestore(token) in one request; new de key
+  `errors.candidateChanged`. Smoke-tested on a scratch register under `next start`: a non-backup is
+  refused and leaves no candidate; a real backup is staged and the server stops.
+- Files: src/domain/errors.ts, src/app/notice-tier.ts, src/application/ports.ts,
+  src/application/backup/{check-backup.ts,discard-checked-backup.ts,stage-restore.ts,backup.test.ts},
+  src/infrastructure/backup/database-backups{,.test}.ts, src/i18n/de.ts,
+  src/app/einstellungen/datensicherung/pruefen/route.ts
+- **Learnings for future iterations:**
+  - US-005 needs two routes/actions where `pruefen` has one: check (upload → `BackupCheck` JSON) and
+    stage (token → restart), plus a discard. `lastSessionStartedAt` is an instant — format the day
+    with `germanDateTime`'s Berlin reading, not `germanDate` (UTC), per the patterns above.
+  - A „cannot happen" null in a use case (the token right after receiving) is usually a race worth
+    naming: here another tab's „Abbrechen" mid-check, tested with a fake flag rather than left as an
+    uncovered branch.
+  - Chapter 05's use-case count grows by two more (checkBackup, discardCheckedBackup) for US-011.
+---
+
+## 2026-12-22 - US-005
+- Two-step restore on screen. `pruefen/` now only checks and answers `CheckActionState`
+  (`checked` carries the token, the formatted summary line, `takenOn` for the button label,
+  `migrationsApplied`, `sessionRunning`). New routes `einspielen/` (JSON `{ token }` →
+  `stageRestore` → `StageActionState`) and `abbrechen/` (→ `discardCheckedBackup`, 204). The typed
+  refusal → German sentence mapping moved to `datensicherung/refusal.ts`, shared by both.
+- New `RestoreDuringRunningSession` (tier `refusal`); `stageRestore` asks `sessions.findRunning()`
+  first, before the token. `checkBackup` takes `sessions` too and reports `sessionRunning`, so the
+  screen disables the button and says so; checking stays allowed. `backupDeps` gained `sessions`.
+- Panel: the `<details>` fold is gone; an `<h3>` „Sicherung einspielen", file field and outline
+  „Prüfen"; after a check a `role="status"` summary, the migrations line, the one-way-door Alert (or
+  the running-session Notice instead), „Stand vom … einspielen" (destructive) and „Abbrechen"
+  (outline). The page's section has `id="datensicherung"`.
+- de: `restore`/`restoring`/old `restoreWarning`/`restoreConfirm` replaced by `restoreHeading`,
+  `check`, `checking`, `summary(…)`, `migrationsApplied(n)`, `restoreWarning`, `restoreConfirm(day)`,
+  `staging`, `cancel`, `errors.sessionRunning`.
+- playwright-cli on a scratch register under `next start`: before a check, a refused non-backup,
+  after a check, a step-2 refusal when a session started after the check, the disabled state after
+  re-checking during a session, and a real restore reaching the unchanged „von Hand neu starten".
+- Files: src/domain/errors.ts, src/app/notice-tier.ts, src/application/backup/{check-backup.ts,
+  stage-restore.ts,backup.test.ts}, src/i18n/de.ts, src/app/einstellungen/{backup-panel.tsx,
+  backup-state.ts,deps.ts,page.tsx,datensicherung/{refusal.ts,pruefen,einspielen,abbrechen}}
+- **Learnings for future iterations:**
+  - playwright-cli file upload: `click <file-button ref>` opens a File chooser modal, then
+    `upload <abs path>`; `upload` alone errors, and a `required` empty input silently blocks submit.
+  - Starting/ending a session on a scratch register by hand: a `*.tmp.ts` in the repo root (so
+    `@prisma/client` resolves) run with `DATABASE_URL=… npx tsx`; tsx compiles to CJS, so wrap in an
+    async IIFE rather than top-level await. Delete it before committing.
+  - The seed has no households, so a summary from a freshly seeded register reads „0 Haushalte".
+  - US-010's e2e can drive the panel via testids `backup-check`, `backup-check-summary`,
+    `backup-check-error`, `backup-restore`, `backup-restore-cancel`, `backup-restore-session-running`,
+    `backup-restore-error`, `backup-restarting`.
+---
+
+## 2026-12-22 - US-006
+- `applyStagedRestore` owns the try/catch now and returns `StagedRestoreOutcome | null`:
+  `{ status: "restored", safetyCopy, unrecorded }` (the audit append's error, or null — the restore
+  stands) or `{ status: "failed", code, cause }`. The code is the step that failed: UNKNOWN until
+  the safety copy (clearing the previous note comes first), SAFETY_COPY_FAILED, SWAP_FAILED.
+  `instrumentation.ts` only logs the outcome; its own catch is for a note that cannot be written.
+- Codes: `RESTORE_FAILURE_CODES` / `RestoreFailureCode` in `src/domain/backup/backup.ts`. Port:
+  `RestoreFailure`, `discardStaged`, `recordRestoreFailure`, `restoreFailure`,
+  `clearRestoreFailure`. Adapter note `fd.db.restore-failed` = JSON `{ code, at }`, Zod-parsed; an
+  unreadable note reads as UNKNOWN at the file's mtime. Covered by `/data/*.db.restore-*`.
+- `readRestoreStatus` gains `failure`, reported only while something is staged (a stray note is
+  ignored). New `discardStagedRestore` (route `datensicherung/verwerfen/`, 204) writes
+  `backup.restoreDiscarded` with `why` `failure=<CODE>` or `""`, and nothing when no restore waited.
+- Panel: page passes `waiting: { failure } | null`; `WaitingRestoreNotice` puts the reason and the
+  discard button inside the `Notice` (children). After a restart, AwaitRestart reports `onSettled`
+  and the refreshed `waiting` takes over, so a failure shows with its reason and button.
+  Testids: `backup-restore-failed`, `backup-restore-waiting`, `backup-discard-waiting`,
+  `backup-discard-error`.
+- Verified on a scratch register under `next start`: recorded failure, waiting restore, discard
+  (file gone, audit entry), a real failing start (a FILE named `sicherheitskopien` → SAFETY_COPY_FAILED
+  with the cause in the log), then the retry swapping in and clearing the note.
+- Files: src/domain/backup/backup.ts, src/application/{ports.ts,backup/{apply-staged-restore.ts,
+  read-restore-status.ts,discard-staged-restore.ts,backup.test.ts}},
+  src/infrastructure/backup/database-backups{,.test}.ts, src/instrumentation.ts, src/i18n/de.ts,
+  src/app/einstellungen/{backup-panel.tsx,backup-state.ts,page.tsx,datensicherung/verwerfen/route.ts}
+- **Learnings for future iterations:**
+  - To see a start-up state on screen, start the server FIRST and write the staged file / note
+    afterwards — `next start` runs the swap in `instrumentation.ts` before it answers.
+  - Forcing a real SAFETY_COPY_FAILED: `touch <dir>/sicherheitskopien` (mkdir then hits EEXIST).
+  - US-011: audit keys now also include `backup.restoreDiscarded`; use-case count +1
+    (discardStagedRestore); the datensicherung routes are now seven (root, erhalten, pruefen,
+    einspielen, abbrechen, status, verwerfen).
+  - `campaign-reminder.spec.ts:254` flaked once on WebKit in a full run; it passed alone and in the
+    re-run.
+---
+
+## 2026-12-22 - US-007
+- `backupReminder(lastBackupAt, sessions, now)` in new `src/domain/backup/reminder.ts` returns
+  `{ kind: "NEVER" } | { kind: "DUE", sessionsEnded, daysSince } | { kind: "UP_TO_DATE" }`. It takes
+  the sessions (`{ endedAt }`) rather than a count, so the "ended strictly after the backup" rule and
+  "a running one does not count" live in the domain and are tested there. Days are Berlin calendar
+  days via `berlinDayKey` (attendance.ts; its doc comment now names this reader too).
+- `readBackupReminder(deps: { backups, sessions, clock })` reads `lastCreatedAt()` and
+  `listEnded()` — no port change: `listEnded` already excludes discarded and reopened-not-ended
+  sessions. `backupDeps` in `src/app/einstellungen/deps.ts` already carries all three; the start
+  page and /ausgabe compositions need checking in US-008.
+- Boundary tests: same instant, 23:59→00:01 Berlin, a UTC/Berlin day split, 29 February, DST.
+- Files: src/domain/backup/reminder{,.test}.ts, src/domain/distribution/attendance.ts,
+  src/application/backup/{read-backup-reminder.ts,backup.test.ts}, scripts/ralph/prd.json
+- **Learnings for future iterations:**
+  - US-008: `de.ts` builds the sentence off `DUE.daysSince` (0 → „heute") and `sessionsEnded`.
+  - US-011: use-case count +1 (readBackupReminder).
+---
+
+## 2026-12-22 - US-008
+- `BackupReminderNotice` (`src/app/backup-reminder.tsx`, server component) renders NEVER/DUE as an
+  amber `Alert` (`REFUSAL_ACCENT`, `role="status"`, no glyph) with a „Jetzt sichern" button-link to
+  `/einstellungen#datensicherung`; UP_TO_DATE renders nothing. Sentence from one helper,
+  `de.settings.backup.reminder(reminder)` („heute" / „vor 1 Tag" / „vor N Tagen", „1 Ausgabe" /
+  „N Ausgaben").
+- `/`: read with `readBackupReminder(backupDeps)` in the page's `Promise.all`, rendered after the
+  running-session panel and above „Zu erledigen". `/ausgabe`: read only between afternoons when a
+  last session exists, rendered inside `LastSessionCard` above „Ausgabe wieder öffnen".
+- e2e `backup-reminder.spec.ts` on the ISOLATED register (real clock; `beforeAll` deletes the
+  `backup.created` audit rows): NEVER on / → link → back up → gone → start (still gone) → end →
+  sentence on the last-session card and on /. `distribution.spec.ts`'s „no Alert visible" check now
+  excludes `[data-testid="backup-reminder"]`.
+- Styling guide: §5 accent table and §12 „Where deliberately no icon" name the reminder.
+- playwright-cli on a scratch register under `next start`: NEVER, UP_TO_DATE after a backup, DUE
+  „heute" on the ending card, DUE „vor 9 Tagen" at 390px with `FD_FIXED_NOW_FILE` pinned.
+- Files: src/app/{backup-reminder.tsx,page.tsx,accents.ts,ausgabe/page.tsx}, src/i18n/de.ts,
+  tests/e2e/{backup-reminder.spec.ts,registers.ts,distribution.spec.ts},
+  docs/guideline/ui_styling_guide.md
+- **Learnings for future iterations:**
+  - `AlertDescription` underlines every `<a>` inside it (`[&_a]:underline`), so a button-link
+    belongs beside the description inside the `Alert`, not inside it.
+  - Any new `Alert` on /ausgabe between afternoons breaks `distribution.spec.ts`'s
+    `[data-slot="alert"]:visible` count of zero; exclude it by testid there.
+  - Playwright `beforeAll` / `afterAll` must destructure their fixtures (`async ({ browser, baseURL })`);
+    `async (fixtures)` fails at collection with „First argument must use the object destructuring
+    pattern".
+  - `playwright-cli` has to run from the repo root (it reads `.claude/skills`); from `/tmp` the
+    daemon dies at `open`.
+  - US-010: the reminder now shows on / and /ausgabe in every register with no backup, so a spec
+    asserting „nothing else on the screen" may need the same exclusion.
+---
+
+## 2026-12-22 - US-009
+- The watchdog's decision is now `afterExit({ code, signal, stopping, now, crashes })` in
+  `scripts/watchdog.mjs`, returning `stop` / `restart` (with `delayMs` and the crashes to remember) /
+  `giveUp`. `scripts/start.mjs` only spawns, logs and acts on the step.
+- `RESTART_EXIT_CODE` has one source: `src/infrastructure/process-control.ts` imports it from
+  `../../scripts/watchdog.mjs` (allowJs infers the type; `next build` bundles it fine).
+- Tests in `scripts/watchdog.test.ts`; `vitest.config.ts` `include` gained `scripts/**/*.test.ts`,
+  outside the coverage gate.
+- Files: scripts/watchdog.mjs, scripts/watchdog.test.ts, scripts/start.mjs,
+  src/infrastructure/process-control.ts, vitest.config.ts
+- **Learnings for future iterations:**
+  - A `.mjs` with JSDoc typedefs can be imported from TS here without a `.d.mts` — `tsconfig` has
+    `allowJs`, so the JSDoc types are what `tsc` sees.
+  - `npm run lint` shows 3 warnings in `local_only/us42/many-archived.ts`; they predate this batch.
+---
+
+## 2026-12-22 - US-010
+- Integration tests in new `src/infrastructure/backup/backup-with-data.test.ts`: five snapshots
+  taken while a second client writes pairs in transactions all hold equal halves; an older backup
+  with two households and two hand-outs, checked through the real `checkBackup` against a COPY of
+  `prisma/` with one extra nullable-column migration, reports `migrationsApplied: 1` and keeps every
+  row (the new column is there); a copy whose extra migration is broken SQL throws
+  `BackupMigrationFailed`, the live register's SHA-256 is unchanged and no candidate is left.
+- e2e `tests/e2e/backup-round-trip.spec.ts` on a third server: `ROUND_TRIP` in `registers.ts`
+  (ports 3004 Chromium / 3006 WebKit, register `data/e2e[-webkit]-round-trip/fd.db`, safety copies in
+  that folder), project `<engine>-round-trip`, `roundTripServer` in `playwright.config.ts` deletes
+  the folder and runs `node scripts/start.mjs --port …`. Shared project ignores `ROUND_TRIP_SPEC`.
+  Four tests: non-backup refused, „Abbrechen" leaves register + files alone, step-2 refusal once a
+  session started in a second tab (then the disabled state on a re-check), and the round trip.
+- Chapter 07's environment table gained the two round-trip rows and a paragraph; `.gitignore`
+  ignores `/data/e2e*-round-trip/`.
+- Gates: typecheck, lint, 1706 unit tests at 100%, build, e2e Chromium 314 passed, WebKit 314
+  passed (1 skipped each, the pre-existing settings skip).
+- Files: src/infrastructure/backup/backup-with-data.test.ts, tests/e2e/{backup-round-trip.spec.ts,
+  registers.ts}, playwright.config.ts, .gitignore, docs/architecture/07-deployment-view.md
+- **Learnings for future iterations:**
+  - A "newer software" for a migration test is a temp project root holding a copy of `prisma/`
+    plus a `node_modules` SYMLINK to the repo's: `prismaCliMigration(root)` then resolves the real
+    CLI and runs `migrate deploy` with cwd = that root, i.e. the production code path, no fake.
+  - A spec reading the register across a restore must open a fresh `PrismaClient` per read — the
+    swap renames another file over the register and a held client keeps the old inode.
+  - `page.goto("/einstellungen#datensicherung")` from that same URL only scrolls; the page (and
+    any client state like a checked backup) survives. Goto the URL without the hash to reload.
+  - A household seeded without a certificate and a card crashes `/ausgabe`
+    (`InvalidCustomerRecord: certificate`) — seed the full shape `block.spec.ts` uses.
+  - A step-2 refusal (session running) keeps the checked candidate on disk so it can be restored
+    after the afternoon; only „Abbrechen" removes it. Assert "nothing staged", not "nothing waits".
+  - US-011: chapter 07 says „Five specs share it" for the isolated register, but `ISOLATED_SPECS`
+    lists nine — pre-existing drift, left for the documentation story.
+---
+
+## 2026-12-22 - US-011
+- ADR-026 „Back up by download and restore by a checked swap at the next start" (Accepted, chapter 9
+  row and count „twenty-six"). Alternatives and consequences as the PRD's decisions 1–16 state them;
+  nothing argued beyond what the PRD records.
+- arc42: ch 03 (backup file as a context partner, diagram), ch 04 (consequence, open question
+  removed), ch 05 (recounted: 30 domain modules in six families, 72 use cases, fifteen ports, 18
+  infrastructure modules, fourteen screens + seven route handlers, `src/instrumentation.ts` as a
+  seventh infrastructure importer outside `src/app/`), ch 07 (watchdog paragraph, diagram, files
+  beside the register, backup/restore operations rows, old backup TODO gone, „Five specs" → nine
+  via `ISOLATED_SPECS`), ch 08 (audit: four entries, which register each lands in, third gap),
+  ch 10 Q6 (partial, what proves it), ch 11 (risk #1 rewritten, „Restore-Übung auf der
+  Test-Installation" row + `> **TODO:**` for its date under the table). Story range US-40 → US-48
+  in ch 01 and the README.
+- Root CLAUDE.md audit bullet; handout „Datensicherung" replaces „Sicherung" and „Wiederherstellen"
+  (which advised USB stick / another room — removed per AC); start step names `npm start` inside
+  the italic placeholder. `src/instrumentation.ts` cited `local_only/datensicherung` (not checked
+  in) → ADR-026.
+- Gates: lint (3 old warnings), typecheck, 1706 tests at 100%, build, arc42 check (2 TODOs: the
+  quota, the restore drill). e2e not re-run: docs and one comment only.
+- **Learnings for future iterations:**
+  - `arc42.py new-adr` stamps a wrong **Date** (2026-08-07 here) into the file while the index row
+    gets today's — fix the file's date by hand.
+  - `npm run format:check` warns on `tasks/prd-us-39…` and `prd-us-46…` on HEAD; lint-staged only
+    formats staged files, so it does not block a commit. Not this batch's.
+  - A `> **TODO:**` cannot live inside a table cell; put it directly under the table and name the row.
+  - The handout's „no npm scripts" rule and an AC asking it to name `npm start` meet in the italic
+    setup placeholder — the one place addressed to whoever installs it, not to DF.
+---

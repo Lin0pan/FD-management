@@ -9,11 +9,12 @@
 
 import type { Group } from "@/domain/customer/group";
 import { createSessionGroups, type DistributionSession } from "@/domain/distribution/session";
-import { DistributionSessionAlreadyRunning } from "@/domain/errors";
-import type { Clock, DistributionSessionRepository } from "../ports";
+import { DistributionSessionAlreadyRunning, SessionWhileRestoreWaits } from "@/domain/errors";
+import type { Clock, DatabaseBackups, DistributionSessionRepository } from "../ports";
 
 export interface StartDistributionSessionDeps {
   readonly sessions: DistributionSessionRepository;
+  readonly backups: Pick<DatabaseBackups, "hasStagedRestore">;
   readonly clock: Clock;
 }
 
@@ -31,6 +32,8 @@ export interface StartDistributionSessionInput {
  * Start a session and hand it back as stored.
  *
  * @throws {DistributionSessionAlreadyRunning} if another session was already running.
+ * @throws {SessionWhileRestoreWaits} if a restore waits for the next start, which would take the
+ *   afternoon with it.
  * @throws {MissingRequiredField} naming `groups` if no group was chosen.
  */
 export async function startDistributionSession(
@@ -42,6 +45,9 @@ export async function startDistributionSession(
   const running = await deps.sessions.findRunning();
   if (running !== null) {
     throw new DistributionSessionAlreadyRunning(running.id);
+  }
+  if (await deps.backups.hasStagedRestore()) {
+    throw new SessionWhileRestoreWaits();
   }
 
   // The store is asked anyway and is the final authority, exactly as it is for a customer number:

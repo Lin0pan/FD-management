@@ -50,7 +50,8 @@ export const CONFIRMATION_ACCENT = "border-green-500 bg-green-100 text-green-900
  *
  * The second thing amber says here, and it does not collide with the first: a lapsed certificate is
  * **standing state** on a row, a refusal is an **answer to a button** that the next render clears.
- * Worn through `Notice`'s `refusal` tone; nothing hand-tints it.
+ * Worn through `Notice`'s `refusal` tone. The one other wearer is `backup-reminder.tsx`, standing
+ * state like the certificate, which leaves out the tone's „refused" glyph (US-48.8).
  */
 export const REFUSAL_ACCENT = "border-amber-500 bg-amber-100 text-amber-900";
 

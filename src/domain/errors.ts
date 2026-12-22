@@ -60,7 +60,17 @@ export type DomainErrorCode =
   | "DuplicateCertificateType"
   | "CampaignReminderNameTooLong"
   | "CampaignReminderAlreadyActive"
-  | "CampaignReminderNotActive";
+  | "CampaignReminderNotActive"
+  | "BackupNotADatabase"
+  | "BackupDamaged"
+  | "BackupFromNewerVersion"
+  | "BackupIncompatible"
+  | "BackupMigrationFailed"
+  | "BackupNeedsMigrationTool"
+  | "BackupVerificationFailed"
+  | "BackupCandidateChanged"
+  | "RestoreDuringRunningSession"
+  | "SessionWhileRestoreWaits";
 
 /** Base class of every domain error. `code` lets callers switch over the closed set above. */
 export abstract class DomainError extends Error {
@@ -901,5 +911,110 @@ export class CampaignReminderNotActive extends DomainError {
   constructor(reminderId: number) {
     super(`Campaign reminder ${reminderId} is not the one switched on`);
     this.reminderId = reminderId;
+  }
+}
+
+/** The file offered for a restore is not a database this software wrote — or not SQLite at all. */
+export class BackupNotADatabase extends DomainError {
+  readonly code = "BackupNotADatabase";
+
+  constructor() {
+    super("The file is not a backup of this software's database");
+  }
+}
+
+/** The backup fails SQLite's integrity check, or a migration in it never finished. */
+export class BackupDamaged extends DomainError {
+  readonly code = "BackupDamaged";
+
+  constructor() {
+    super("The backup is damaged");
+  }
+}
+
+/** The backup carries migrations this software does not know: it was taken by a newer version. */
+export class BackupFromNewerVersion extends DomainError {
+  readonly code = "BackupFromNewerVersion";
+
+  constructor() {
+    super("The backup was taken by a newer version of the software");
+  }
+}
+
+/** The backup's migration history parted from this software's, so no migration can bring it up. */
+export class BackupIncompatible extends DomainError {
+  readonly code = "BackupIncompatible";
+
+  constructor() {
+    super("The backup's migration history does not match this software's");
+  }
+}
+
+/** Bringing an older backup up to this version's schema failed; the register is untouched. */
+export class BackupMigrationFailed extends DomainError {
+  readonly code = "BackupMigrationFailed";
+
+  constructor() {
+    super("Migrating the backup to this version failed");
+  }
+}
+
+/**
+ * An older backup would need migrating, and this installation has no migration tool to do it with
+ * (the `prisma` CLI did not resolve). Refused before anything is staged.
+ */
+export class BackupNeedsMigrationTool extends DomainError {
+  readonly code = "BackupNeedsMigrationTool";
+
+  constructor() {
+    super("The backup needs migrating, and this installation cannot migrate");
+  }
+}
+
+/**
+ * A backup just taken failed the check a restore would put it through, so it is not handed out: a
+ * file that could not be restored is worse than none, because it looks like one.
+ */
+export class BackupVerificationFailed extends DomainError {
+  readonly code = "BackupVerificationFailed";
+
+  constructor() {
+    super("The backup just taken failed its own check");
+  }
+}
+
+/**
+ * The restore asked for is not the backup that was checked: it was discarded, or another file was
+ * checked since (a second tab). Nothing is staged — the check has to be made again.
+ */
+export class BackupCandidateChanged extends DomainError {
+  readonly code = "BackupCandidateChanged";
+
+  constructor() {
+    super("The backup offered for the restore is not the one that was checked");
+  }
+}
+
+/**
+ * A restore was asked for while a distribution session runs. Everything entered at the counter since
+ * the backup would be lost mid-afternoon, so it waits until the session is ended (US-48.5).
+ */
+export class RestoreDuringRunningSession extends DomainError {
+  readonly code = "RestoreDuringRunningSession";
+
+  constructor() {
+    super("A backup cannot be restored while a distribution session is running");
+  }
+}
+
+/**
+ * A session was started or reopened while a restore waits for the next start. That start replaces
+ * the register, so the afternoon would be lost with it (US-48.5, ADR-026).
+ */
+export class SessionWhileRestoreWaits extends DomainError {
+  readonly code = "SessionWhileRestoreWaits";
+
+  constructor() {
+    super("A distribution session cannot be run while a restore waits for the next start");
   }
 }

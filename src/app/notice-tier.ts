@@ -50,6 +50,8 @@ const TIERS: Record<DomainErrorCode, NoticeTier> = {
   QuotaBelowActiveCustomers: "refusal",
   WrongGroupForWeek: "refusal",
   OverpaymentNotConfirmed: "refusal",
+  RestoreDuringRunningSession: "refusal",
+  SessionWhileRestoreWaits: "refusal",
 
   // The input needs fixing, and the form is right there.
   MissingAuditReason: "refusal",
@@ -69,8 +71,16 @@ const TIERS: Record<DomainErrorCode, NoticeTier> = {
   CertificateTypeTooLong: "refusal",
   DuplicateCertificateType: "refusal",
   CampaignReminderNameTooLong: "refusal",
+  BackupNotADatabase: "refusal",
+  BackupDamaged: "refusal",
+  BackupFromNewerVersion: "refusal",
+  BackupIncompatible: "refusal",
 
   // Something is wrong, and typing again will not fix it.
+  BackupMigrationFailed: "error",
+  BackupNeedsMigrationTool: "error",
+  BackupVerificationFailed: "error",
+  BackupCandidateChanged: "error",
   CustomerNotFound: "error",
   WaitingListEntryNotFound: "error",
   DistributionRecordNotFound: "error",

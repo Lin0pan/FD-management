@@ -7,6 +7,8 @@
  * screen makes for itself — which is what puts one glyph in front of every balance at once.
  */
 
+import type { RestoreFailureCode } from "@/domain/backup/backup";
+import type { BackupReminder } from "@/domain/backup/reminder";
 import { balanceKind, type BalanceKind, type PaymentStanding } from "@/domain/distribution/balance";
 import { formatEuros } from "@/domain/money";
 
@@ -130,6 +132,11 @@ function householdCount(count: number): string {
 function servedAndTook(households: number, totalPaidCents: number): string {
   return `${householdCount(households)} versorgt, ${formatEuros(totalPaidCents)} eingenommen`;
 }
+
+/** Starting or reopening an afternoon the next start would replace along with the register (US-48.5). */
+const sessionWhileRestoreWaits =
+  "Eine Sicherung wartet darauf, eingespielt zu werden. Bitte erst die Software neu starten oder " +
+  "die wartende Sicherung unter Einstellungen verwerfen.";
 
 /**
  * The one sentence an afternoon is summed up in — on ending, as „Letzte Ausgabe“ and on its detail —
@@ -1214,6 +1221,7 @@ export const de = {
         errors: {
           alreadyRunning: "Es läuft bereits eine Ausgabe. Bitte die Seite neu laden.",
           noGroup: "Bitte eine Gruppe auswählen.",
+          restoreWaiting: sessionWhileRestoreWaits,
           unknown: "Die Ausgabe konnte nicht gestartet werden.",
         },
       },
@@ -1278,6 +1286,7 @@ export const de = {
         errors: {
           missingReason: "Bitte einen Grund angeben.",
           notReopenable: "Diese Ausgabe lässt sich nicht mehr öffnen. Bitte die Seite neu laden.",
+          restoreWaiting: sessionWhileRestoreWaits,
           unknown: "Die Ausgabe konnte nicht geöffnet werden.",
         },
       },
@@ -1728,6 +1737,103 @@ export const de = {
         alreadyActive: "Es gibt bereits eine Erinnerung. Bitte die Seite neu laden.",
         notActive: "Diese Erinnerung gibt es nicht mehr. Bitte die Seite neu laden.",
         unknown: "Die Erinnerung konnte nicht geändert werden.",
+      },
+    },
+    backup: {
+      heading: "Datensicherung",
+      lastBackup: (at: string): string => `Letzte Sicherung: ${at}`,
+      noBackupYet: "Noch keine Sicherung",
+      create: "Jetzt sichern",
+      creating: "Wird gesichert …",
+      createFailed: "Die Sicherung konnte nicht erstellt werden.",
+      /**
+       * The start page and the ended afternoon on /ausgabe both say this, off one helper so the two
+       * cannot drift (US-48.8). `UP_TO_DATE` is never shown, so it has no sentence.
+       */
+      reminder: (reminder: Exclude<BackupReminder, { kind: "UP_TO_DATE" }>): string => {
+        if (reminder.kind === "NEVER") {
+          return "Noch keine Sicherung.";
+        }
+        const { daysSince, sessionsEnded } = reminder;
+        const when =
+          daysSince === 0 ? "heute" : daysSince === 1 ? "vor 1 Tag" : `vor ${daysSince} Tagen`;
+        const sessions = sessionsEnded === 1 ? "1 Ausgabe" : `${sessionsEnded} Ausgaben`;
+        return `Letzte Sicherung ${when}, seitdem ${sessions}.`;
+      },
+      restoreHeading: "Sicherung einspielen",
+      file: "Sicherungsdatei",
+      check: "Prüfen",
+      checking: "Wird geprüft …",
+      /** What a checked backup holds: „Stand vom 12.10.2026, 14:05 · 238 Haushalte · letzte Ausgabe am 10.10.2026". */
+      summary: (takenAt: string | null, households: number, lastSession: string | null): string =>
+        [
+          takenAt === null ? "Datum unbekannt" : `Stand vom ${takenAt}`,
+          households === 1 ? "1 Haushalt" : `${households} Haushalte`,
+          lastSession === null ? "noch keine Ausgabe" : `letzte Ausgabe am ${lastSession}`,
+        ].join(" · "),
+      /** An older backup was brought up to this version on the way in. */
+      migrationsApplied: (count: number): string =>
+        count === 1
+          ? "1 Änderung an der Datenbank wird nachgezogen."
+          : `${count} Änderungen an der Datenbank werden nachgezogen.`,
+      /** The one-way door (`ui_styling_guide.md` §8). */
+      restoreWarning: "Alles, was danach eingegeben wurde, geht verloren.",
+      /** The date in the label, so the button says which state it brings back. */
+      restoreConfirm: (takenOn: string | null): string =>
+        takenOn === null ? "Diese Sicherung einspielen" : `Stand vom ${takenOn} einspielen`,
+      staging: "Wird eingespielt …",
+      cancel: "Abbrechen",
+      /** While the page waits for the restarted server; nothing on it works until then. */
+      restarting: "Die Sicherung ist geprüft. Die Software startet neu und spielt sie ein …",
+      /** Without the watchdog (`npm run dev`) nothing starts the server again. */
+      restartByHand:
+        "Die Sicherung ist geprüft und wird beim nächsten Start eingespielt. Die Software ist " +
+        "beendet. Bitte von Hand neu starten.",
+      /** The watchdog should have been back long before this. */
+      restartOverdue:
+        "Die Software ist noch nicht wieder erreichbar. Falls sie nicht von selbst startet, bitte " +
+        "von Hand neu starten.",
+      restored: "Die Sicherung ist eingespielt.",
+      /** The start-up swap failed: the old register is still in use and the backup still waits. */
+      restoreFailed:
+        "Die Sicherung konnte beim Neustart nicht eingespielt werden. Es gilt weiter der bisherige " +
+        "Stand.",
+      /** The step the swap failed in, as `fd.db.restore-failed` records it. */
+      restoreFailureReason: {
+        SAFETY_COPY_FAILED:
+          "Grund: Vom bisherigen Stand konnte keine Sicherheitskopie angelegt werden, zum Beispiel " +
+          "weil der Speicher voll ist.",
+        SWAP_FAILED:
+          "Grund: Die Sicherung konnte nicht an die Stelle des bisherigen Stands treten.",
+        UNKNOWN: "Grund: unbekannt. Näheres steht im Protokoll der Software.",
+      } satisfies Record<RestoreFailureCode, string>,
+      /** Staged, not swapped in, and nothing has failed — e.g. the software was stopped by hand. */
+      restoreWaiting:
+        "Eine geprüfte Sicherung wartet darauf, beim nächsten Start eingespielt zu werden.",
+      discardWaiting: "Wartende Sicherung verwerfen",
+      discardingWaiting: "Wird verworfen …",
+      discardWaitingFailed: "Die wartende Sicherung konnte nicht verworfen werden.",
+      errors: {
+        noFile: "Bitte eine Sicherungsdatei auswählen.",
+        tooLarge: "Diese Datei ist zu groß für eine Sicherung dieser Software.",
+        notADatabase: "Diese Datei ist keine Sicherung dieser Software.",
+        damaged: "Diese Sicherung ist beschädigt und kann nicht eingespielt werden.",
+        newerVersion:
+          "Diese Sicherung stammt aus einer neueren Version der Software und kann hier nicht " +
+          "eingespielt werden.",
+        incompatible: "Diese Sicherung passt nicht zu dieser Version der Software.",
+        migrationFailed:
+          "Die Sicherung konnte nicht auf diese Version gebracht werden. Es wurde nichts verändert.",
+        /** The `prisma` CLI is missing from this installation (`BackupNeedsMigrationTool`). */
+        needsMigrationTool:
+          "Diese Sicherung stammt aus einer älteren Version und müsste angepasst werden. Diese " +
+          "Installation kann das nicht. Es wurde nichts verändert.",
+        /** Another tab checked another file or cancelled in between (`BackupCandidateChanged`). */
+        candidateChanged:
+          "Die geprüfte Sicherung liegt nicht mehr bereit. Bitte die Datei noch einmal prüfen.",
+        /** Also said beside the disabled button after a check (`RestoreDuringRunningSession`). */
+        sessionRunning: "Während einer laufenden Ausgabe kann keine Sicherung eingespielt werden.",
+        unknown: "Die Sicherung konnte nicht eingespielt werden. Es wurde nichts verändert.",
       },
     },
     reason: "Grund der Änderung (optional)",
