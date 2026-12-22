@@ -84,6 +84,13 @@ export function backupFileName(at: Date, softwareVersion: string): string {
   return `fd-backup_${s.day}_${s.minute}_v${softwareVersion}.db`;
 }
 
+const BACKUP_FILE = /^fd-backup_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}_v[0-9A-Za-z.+-]+\.db$/;
+
+/** Whether a name is one {@link backupFileName} gives — the only kind the log records as received. */
+export function isBackupFileName(name: string): boolean {
+  return BACKUP_FILE.test(name);
+}
+
 /**
  * The name of the copy taken automatically before a restore. To the second, because a restore that
  * is staged twice within a minute must not overwrite the first copy.

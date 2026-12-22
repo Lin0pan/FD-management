@@ -601,6 +601,13 @@ export interface BackupInspection {
   readonly migrations: ReadonlyArray<MigrationRecord>;
 }
 
+/** A backup just taken: the file, and what the check a restore would make found in it. */
+export interface BackupSnapshot {
+  readonly content: Uint8Array;
+  /** As {@link DatabaseBackups.inspectCandidate} reads a candidate; `null` if it is not SQLite. */
+  readonly inspection: BackupInspection | null;
+}
+
 /**
  * The register as a file: copied out for a backup, and a backup put back in its place.
  *
@@ -610,8 +617,12 @@ export interface BackupInspection {
  * restore.
  */
 export interface DatabaseBackups {
-  /** A consistent copy of the live register, WAL included, as one self-contained file. */
-  snapshot(): Promise<Uint8Array>;
+  /**
+   * A consistent copy of the live register, WAL included, as one self-contained file — with `entry`
+   * appended to the copy's own audit log before it is inspected and read out, so a register restored
+   * from it knows when it was taken. The live register is not written.
+   */
+  snapshot(entry: AuditEntry): Promise<BackupSnapshot>;
   /** When the last backup was taken, read off the audit log; `null` if none ever was. */
   lastCreatedAt(): Promise<Date | null>;
   /** The migrations this software ships, which a restored register must end up on. */

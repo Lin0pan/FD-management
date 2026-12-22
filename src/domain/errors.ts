@@ -66,7 +66,8 @@ export type DomainErrorCode =
   | "BackupFromNewerVersion"
   | "BackupIncompatible"
   | "BackupMigrationFailed"
-  | "BackupNeedsMigrationTool";
+  | "BackupNeedsMigrationTool"
+  | "BackupVerificationFailed";
 
 /** Base class of every domain error. `code` lets callers switch over the closed set above. */
 export abstract class DomainError extends Error {
@@ -964,5 +965,17 @@ export class BackupNeedsMigrationTool extends DomainError {
 
   constructor() {
     super("The backup needs migrating, and this installation cannot migrate");
+  }
+}
+
+/**
+ * A backup just taken failed the check a restore would put it through, so it is not handed out: a
+ * file that could not be restored is worse than none, because it looks like one.
+ */
+export class BackupVerificationFailed extends DomainError {
+  readonly code = "BackupVerificationFailed";
+
+  constructor() {
+    super("The backup just taken failed its own check");
   }
 }

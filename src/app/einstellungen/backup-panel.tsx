@@ -22,7 +22,10 @@ function fileNameOf(response: Response): string {
   return /filename="([^"]+)"/.exec(header)?.[1] ?? "fd-backup.db";
 }
 
-/** A fetch and a synthetic link rather than a plain form post, so the page can re-read its date. */
+/**
+ * A fetch and a synthetic link rather than a plain form post: the page has to know when the whole
+ * file has arrived, to record it then and re-read its date.
+ */
 function CreateBackup(): React.ReactElement {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -36,10 +39,21 @@ function CreateBackup(): React.ReactElement {
       if (!response.ok) {
         throw new Error(`HTTP ${response.status}`);
       }
-      const url = URL.createObjectURL(await response.blob());
+      const blob = await response.blob();
+      const fileName = fileNameOf(response);
+      // Recorded before the link is clicked, so a register that could not record it hands no file out.
+      const received = await fetch("/einstellungen/datensicherung/erhalten", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fileName }),
+      });
+      if (!received.ok) {
+        throw new Error(`HTTP ${received.status}`);
+      }
+      const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = fileNameOf(response);
+      link.download = fileName;
       link.click();
       URL.revokeObjectURL(url);
       router.refresh();

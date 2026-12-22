@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   backupFileName,
   compareMigrationHistories,
+  isBackupFileName,
   SAFETY_COPIES_KEPT,
   safetyCopiesToDelete,
   safetyCopyFileName,
@@ -72,6 +73,18 @@ describe("backupFileName", () => {
     expect(backupFileName(new Date("2028-02-29T09:00:00.000Z"), "1.2.3")).toBe(
       "fd-backup_2028-02-29_10-00_v1.2.3.db",
     );
+  });
+});
+
+describe("isBackupFileName", () => {
+  it("accepts the name a backup is handed out under", () => {
+    expect(isBackupFileName(backupFileName(new Date("2026-11-03T13:05:00Z"), "0.5.0"))).toBe(true);
+  });
+
+  it("refuses any other name, a safety copy's or a path among them", () => {
+    expect(isBackupFileName("fd-before-restore_2026-11-03_14-05-09_v0.5.0.db")).toBe(false);
+    expect(isBackupFileName("../fd-backup_2026-11-03_14-05_v0.5.0.db")).toBe(false);
+    expect(isBackupFileName("fd-backup_2026-11-03_14-05_v0.5.0.db\nforged")).toBe(false);
   });
 });
 

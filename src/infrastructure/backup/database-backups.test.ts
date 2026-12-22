@@ -28,6 +28,13 @@ async function mark(client: PrismaClient, what: string): Promise<void> {
   await client.auditEntry.create({ data: { what, changedFields: "", when: WHEN, why: "" } });
 }
 
+const CREATED = {
+  what: "backup.created",
+  changedFields: [],
+  when: WHEN,
+  why: "file=fd-backup_2026-11-03_14-05_v0.5.0.db",
+};
+
 async function marksIn(file: string): Promise<string[]> {
   const client = new PrismaClient({ datasourceUrl: `file:${file}` });
   try {
@@ -69,15 +76,41 @@ describe("snapshot", () => {
   it("is an SQLite file holding what the register held", async () => {
     await mark(prisma, "before.snapshot");
 
-    const content = await backups.snapshot();
+    const { content } = await backups.snapshot(CREATED);
 
     const copy = join(directory, "copy.db");
     writeFileSync(copy, content);
-    expect(await marksIn(copy)).toEqual(["before.snapshot"]);
+    expect((await marksIn(copy))[0]).toBe("before.snapshot");
+  });
+
+  it("carries its own backup.created entry, and the register does not", async () => {
+    const { content } = await backups.snapshot(CREATED);
+
+    const copy = join(directory, "copy.db");
+    writeFileSync(copy, content);
+    const client = new PrismaClient({ datasourceUrl: `file:${copy}` });
+    try {
+      const entries = await client.auditEntry.findMany();
+      expect(entries.map(({ what, when, why }) => ({ what, when, why }))).toEqual([
+        { what: CREATED.what, when: WHEN, why: CREATED.why },
+      ]);
+    } finally {
+      await client.$disconnect();
+    }
+    expect(await backups.lastCreatedAt()).toBeNull();
+  });
+
+  it("is inspected as a restore candidate would be, entry and all", async () => {
+    const { inspection } = await backups.snapshot(CREATED);
+
+    expect(inspection?.intact).toBe(true);
+    expect(
+      compareMigrationHistories(inspection?.migrations ?? [], await backups.softwareMigrations()),
+    ).toEqual({ kind: "CURRENT" });
   });
 
   it("leaves no temporary file behind", async () => {
-    await backups.snapshot();
+    await backups.snapshot(CREATED);
 
     expect(readdirSync(directory).filter((name) => name.includes("snapshot"))).toEqual([]);
   });
@@ -98,7 +131,7 @@ describe("lastCreatedAt", () => {
 
 describe("inspectCandidate", () => {
   it("reads a snapshot of this software as the very version it ships", async () => {
-    await backups.receiveCandidate(await backups.snapshot());
+    await backups.receiveCandidate((await backups.snapshot(CREATED)).content);
 
     const inspection = await backups.inspectCandidate();
 
@@ -115,7 +148,7 @@ describe("inspectCandidate", () => {
   });
 
   it("finds no history in an SQLite file without a migration table", async () => {
-    await backups.receiveCandidate(await backups.snapshot());
+    await backups.receiveCandidate((await backups.snapshot(CREATED)).content);
     const candidate = `${databaseFile}.restore-candidate`;
     const client = new PrismaClient({ datasourceUrl: `file:${candidate}` });
     await client.$executeRawUnsafe("DROP TABLE _prisma_migrations");
@@ -125,7 +158,7 @@ describe("inspectCandidate", () => {
   });
 
   it("finds a file damaged past its header not intact", async () => {
-    const content = await backups.snapshot();
+    const { content } = await backups.snapshot(CREATED);
     const damaged = new Uint8Array(content);
     damaged.fill(0xab, 100);
     await backups.receiveCandidate(damaged);
@@ -185,7 +218,7 @@ describe("canMigrate", () => {
 describe("staging and the start-up swap", () => {
   it("swaps the staged restore in and keeps a copy of the register it replaced", async () => {
     await mark(prisma, "in.the.backup");
-    await backups.receiveCandidate(await backups.snapshot());
+    await backups.receiveCandidate((await backups.snapshot(CREATED)).content);
     await mark(prisma, "after.the.backup");
 
     await backups.stageCandidate();
@@ -199,7 +232,8 @@ describe("staging and the start-up swap", () => {
     await startup.swapInStaged();
 
     expect(await startup.hasStagedRestore()).toBe(false);
-    expect(await marksIn(databaseFile)).toEqual(["in.the.backup"]);
+    expect(await marksIn(databaseFile)).toEqual(["in.the.backup", "backup.created"]);
+    expect(await startup.lastCreatedAt()).toEqual(WHEN);
     expect(await marksIn(join(directory, "sicherheitskopien", "safety.db"))).toEqual([
       "in.the.backup",
       "after.the.backup",

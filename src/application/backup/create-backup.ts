@@ -1,10 +1,10 @@
-import { backupFileName } from "@/domain/backup/backup";
-import type { AuditLog, Clock, DatabaseBackups } from "../ports";
+import { backupFileName, compareMigrationHistories } from "@/domain/backup/backup";
+import { BackupVerificationFailed } from "@/domain/errors";
+import type { Clock, DatabaseBackups } from "../ports";
 
 export interface CreateBackupDeps {
   readonly backups: DatabaseBackups;
   readonly clock: Clock;
-  readonly audit: AuditLog;
   readonly softwareVersion: string;
 }
 
@@ -14,18 +14,28 @@ export interface Backup {
 }
 
 /**
- * Copy the register out for DF to keep. Recorded after the copy is taken, so the entry only exists
- * for a backup that does — and it is what „Letzte Sicherung" reads.
+ * Copy the register out for DF to keep, carrying its own `backup.created` entry. The live register
+ * records it only once the browser has the whole file (`recordBackupReceived`), so a transfer that
+ * broke off leaves „Letzte Sicherung" where it was.
+ *
+ * @throws {BackupVerificationFailed} if the copy would not pass a restore's check.
  */
 export async function createBackup(deps: CreateBackupDeps): Promise<Backup> {
-  const content = await deps.backups.snapshot();
   const when = deps.clock.now();
   const fileName = backupFileName(when, deps.softwareVersion);
-  await deps.audit.append({
+  const { content, inspection } = await deps.backups.snapshot({
     what: "backup.created",
     changedFields: [],
     when,
     why: `file=${fileName}`,
   });
+  if (
+    inspection === null ||
+    !inspection.intact ||
+    compareMigrationHistories(inspection.migrations, await deps.backups.softwareMigrations())
+      .kind !== "CURRENT"
+  ) {
+    throw new BackupVerificationFailed();
+  }
   return { fileName, content };
 }

@@ -7,11 +7,13 @@ import {
   BackupMigrationFailed,
   BackupNeedsMigrationTool,
   BackupNotADatabase,
+  BackupVerificationFailed,
 } from "@/domain/errors";
 import type {
   AuditEntry,
   AuditLog,
   BackupInspection,
+  BackupSnapshot,
   Clock,
   DatabaseBackups,
   ProcessControl,
@@ -19,6 +21,7 @@ import type {
 import { applyStagedRestore } from "./apply-staged-restore";
 import { createBackup } from "./create-backup";
 import { readLastBackup } from "./read-last-backup";
+import { recordBackupReceived } from "./record-backup-received";
 import { readRestoreStatus } from "./read-restore-status";
 import { stageRestore } from "./stage-restore";
 
@@ -38,14 +41,18 @@ class FakeDatabaseBackups implements DatabaseBackups {
   staged: Uint8Array | null = null;
   readonly safetyCopies = new Map<string, Uint8Array>();
   inspection: BackupInspection | null = { intact: true, migrations: [INIT, SECOND] };
+  snapshotInspection: BackupInspection | null = { intact: true, migrations: [INIT, SECOND] };
+  /** The entries written into a snapshot rather than into the register. */
+  readonly snapshotEntries: AuditEntry[] = [];
   software: ReadonlyArray<MigrationRecord> = [INIT, SECOND];
   migrationFails = false;
   migrationTool = true;
   migrated = false;
   last: Date | null = null;
 
-  snapshot(): Promise<Uint8Array> {
-    return Promise.resolve(this.register);
+  snapshot(entry: AuditEntry): Promise<BackupSnapshot> {
+    this.snapshotEntries.push(entry);
+    return Promise.resolve({ content: this.register, inspection: this.snapshotInspection });
   }
   lastCreatedAt(): Promise<Date | null> {
     return Promise.resolve(this.last);
@@ -129,15 +136,45 @@ function deps() {
 }
 
 describe("createBackup", () => {
+  const FILE = "fd-backup_2026-11-03_14-05_v0.5.0.db";
+
   it("hands out the register under a name carrying the date and the version", async () => {
     const backup = await createBackup(deps());
 
     expect(backup.content).toBe(REGISTER);
-    expect(backup.fileName).toBe("fd-backup_2026-11-03_14-05_v0.5.0.db");
+    expect(backup.fileName).toBe(FILE);
   });
 
-  it("records the backup, which is what dates the last one", async () => {
+  it("a restored register knows when its backup was taken", async () => {
     await createBackup(deps());
+
+    expect(backups.snapshotEntries).toEqual([
+      { what: "backup.created", changedFields: [], when: NOW, why: `file=${FILE}` },
+    ]);
+  });
+
+  it("does not record the backup in the register before the browser has it", async () => {
+    await createBackup(deps());
+
+    expect(audit.entries).toEqual([]);
+  });
+
+  it.each([
+    ["is not SQLite", null],
+    ["is damaged", { intact: false, migrations: [INIT, SECOND] }],
+    ["is not on this version's migrations", { intact: true, migrations: [INIT] }],
+  ])("refuses to hand out a backup that fails its own check: it %s", async (_label, inspection) => {
+    backups.snapshotInspection = inspection;
+
+    await expect(createBackup(deps())).rejects.toThrow(BackupVerificationFailed);
+
+    expect(audit.entries).toEqual([]);
+  });
+});
+
+describe("recordBackupReceived", () => {
+  it("records a backup only once it has been received", async () => {
+    await recordBackupReceived(deps(), "fd-backup_2026-11-03_14-05_v0.5.0.db");
 
     expect(audit.entries).toEqual([
       {

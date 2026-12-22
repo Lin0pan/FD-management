@@ -6,13 +6,19 @@ import { mkdir, open, readFile, readdir, rename, rm, writeFile } from "node:fs/p
 import { isAbsolute, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { PrismaClient } from "@prisma/client";
-import type { BackupInspection, DatabaseBackups } from "@/application/ports";
+import type {
+  AuditEntry,
+  BackupInspection,
+  BackupSnapshot,
+  DatabaseBackups,
+} from "@/application/ports";
 import {
   SAFETY_COPIES_KEPT,
   safetyCopiesToDelete,
   type MigrationRecord,
 } from "@/domain/backup/backup";
 import { BackupMigrationFailed } from "@/domain/errors";
+import { PrismaAuditLog } from "../prisma/audit-log";
 
 /** The first sixteen bytes of every SQLite 3 database file. */
 const SQLITE_HEADER = "SQLite format 3\u0000";
@@ -94,6 +100,38 @@ interface MigrationRow {
   rolled_back_at: unknown;
 }
 
+/** What a restore checks a file for; `null` when it is not SQLite at all. */
+async function inspectDatabaseFile(file: string): Promise<BackupInspection | null> {
+  if (!(await hasSqliteHeader(file))) {
+    return null;
+  }
+  try {
+    return await withDatabase(file, async (client) => {
+      const check =
+        await client.$queryRawUnsafe<{ integrity_check: string }[]>("PRAGMA integrity_check");
+      const intact = check.length === 1 && check[0]?.integrity_check === "ok";
+      const tables = await client.$queryRawUnsafe<{ name: string }[]>(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = '_prisma_migrations'",
+      );
+      if (tables.length === 0) {
+        return { intact, migrations: [] };
+      }
+      const rows = await client.$queryRawUnsafe<MigrationRow[]>(
+        "SELECT migration_name, checksum, finished_at, rolled_back_at FROM _prisma_migrations",
+      );
+      const applied = rows.filter((row) => row.rolled_back_at === null);
+      const unfinished = applied.some((row) => row.finished_at === null);
+      return {
+        intact: intact && !unfinished,
+        migrations: applied.map((row) => ({ name: row.migration_name, checksum: row.checksum })),
+      };
+    });
+  } catch {
+    // A file damaged badly enough fails on open or on the first page read rather than in the check.
+    return { intact: false, migrations: [] };
+  }
+}
+
 /**
  * The SQLite-file {@link DatabaseBackups}. Every copy is made with `VACUUM INTO`, which reads through
  * an open WAL and writes one self-contained file — a plain file copy of a register in use could
@@ -119,11 +157,14 @@ export class FileDatabaseBackups implements DatabaseBackups {
       options.migrate === undefined ? prismaCliMigration(process.cwd()) : options.migrate;
   }
 
-  async snapshot(): Promise<Uint8Array> {
+  async snapshot(entry: AuditEntry): Promise<BackupSnapshot> {
     const file = `${this.databaseFile}.snapshot-${randomUUID()}`;
     try {
       await this.prisma.$executeRaw`VACUUM INTO ${file}`;
-      return new Uint8Array(await readFile(file));
+      await withDatabase(file, (client) => new PrismaAuditLog(client).append(entry));
+      // Inspected after the entry is in, so the check is of the very bytes handed out.
+      const inspection = await inspectDatabaseFile(file);
+      return { content: new Uint8Array(await readFile(file)), inspection };
     } finally {
       await removeWithSidecars(file);
     }
@@ -158,35 +199,8 @@ export class FileDatabaseBackups implements DatabaseBackups {
     await writeFile(this.candidateFile, content);
   }
 
-  async inspectCandidate(): Promise<BackupInspection | null> {
-    if (!(await hasSqliteHeader(this.candidateFile))) {
-      return null;
-    }
-    try {
-      return await withDatabase(this.candidateFile, async (client) => {
-        const check =
-          await client.$queryRawUnsafe<{ integrity_check: string }[]>("PRAGMA integrity_check");
-        const intact = check.length === 1 && check[0]?.integrity_check === "ok";
-        const tables = await client.$queryRawUnsafe<{ name: string }[]>(
-          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = '_prisma_migrations'",
-        );
-        if (tables.length === 0) {
-          return { intact, migrations: [] };
-        }
-        const rows = await client.$queryRawUnsafe<MigrationRow[]>(
-          "SELECT migration_name, checksum, finished_at, rolled_back_at FROM _prisma_migrations",
-        );
-        const applied = rows.filter((row) => row.rolled_back_at === null);
-        const unfinished = applied.some((row) => row.finished_at === null);
-        return {
-          intact: intact && !unfinished,
-          migrations: applied.map((row) => ({ name: row.migration_name, checksum: row.checksum })),
-        };
-      });
-    } catch {
-      // A file damaged badly enough fails on open or on the first page read rather than in the check.
-      return { intact: false, migrations: [] };
-    }
+  inspectCandidate(): Promise<BackupInspection | null> {
+    return inspectDatabaseFile(this.candidateFile);
   }
 
   canMigrate(): Promise<boolean> {
