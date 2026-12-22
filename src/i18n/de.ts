@@ -1761,7 +1761,8 @@ export const de = {
         return `Letzte Sicherung ${when}, seitdem ${sessions}.`;
       },
       restoreHeading: "Sicherung einspielen",
-      file: "Sicherungsdatei",
+      chooseFile: "Sicherungsdatei auswählen",
+      chooseOtherFile: "Andere Datei auswählen",
       check: "Prüfen",
       checking: "Wird geprüft …",
       /** What a checked backup holds: „Stand vom 12.10.2026, 14:05 · 238 Haushalte · letzte Ausgabe am 10.10.2026". */

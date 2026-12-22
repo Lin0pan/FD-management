@@ -740,6 +740,7 @@ The registry, so a second use cannot quietly contradict the first — the same d
 | `Ban`                      | block — a refusal, not a locked record                                                | afford.  |
 | `Archive`                  | archive the household                                                                 | afford.  |
 | `SquarePen`                | edit what is already written                                                          | afford.  |
+| `FolderOpen`               | pick a file from this computer — „Sicherungsdatei auswählen" (US-48)                  | afford.  |
 | `Plus` / `X`               | add a row / take a row off an unsaved form                                            | afford.  |
 | `ChevronDown`              | this folds (`FoldChevron`, §6)                                                        | afford.  |
 | `ChevronRight`             | opens the list — a `ListLink` (§4)                                                    | afford.  |
