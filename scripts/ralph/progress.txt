@@ -777,3 +777,36 @@ under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exp
   - US-008: `de.ts` builds the sentence off `DUE.daysSince` (0 → „heute") and `sessionsEnded`.
   - US-011: use-case count +1 (readBackupReminder).
 ---
+
+## 2026-12-22 - US-008
+- `BackupReminderNotice` (`src/app/backup-reminder.tsx`, server component) renders NEVER/DUE as an
+  amber `Alert` (`REFUSAL_ACCENT`, `role="status"`, no glyph) with a „Jetzt sichern" button-link to
+  `/einstellungen#datensicherung`; UP_TO_DATE renders nothing. Sentence from one helper,
+  `de.settings.backup.reminder(reminder)` („heute" / „vor 1 Tag" / „vor N Tagen", „1 Ausgabe" /
+  „N Ausgaben").
+- `/`: read with `readBackupReminder(backupDeps)` in the page's `Promise.all`, rendered after the
+  running-session panel and above „Zu erledigen". `/ausgabe`: read only between afternoons when a
+  last session exists, rendered inside `LastSessionCard` above „Ausgabe wieder öffnen".
+- e2e `backup-reminder.spec.ts` on the ISOLATED register (real clock; `beforeAll` deletes the
+  `backup.created` audit rows): NEVER on / → link → back up → gone → start (still gone) → end →
+  sentence on the last-session card and on /. `distribution.spec.ts`'s „no Alert visible" check now
+  excludes `[data-testid="backup-reminder"]`.
+- Styling guide: §5 accent table and §12 „Where deliberately no icon" name the reminder.
+- playwright-cli on a scratch register under `next start`: NEVER, UP_TO_DATE after a backup, DUE
+  „heute" on the ending card, DUE „vor 9 Tagen" at 390px with `FD_FIXED_NOW_FILE` pinned.
+- Files: src/app/{backup-reminder.tsx,page.tsx,accents.ts,ausgabe/page.tsx}, src/i18n/de.ts,
+  tests/e2e/{backup-reminder.spec.ts,registers.ts,distribution.spec.ts},
+  docs/guideline/ui_styling_guide.md
+- **Learnings for future iterations:**
+  - `AlertDescription` underlines every `<a>` inside it (`[&_a]:underline`), so a button-link
+    belongs beside the description inside the `Alert`, not inside it.
+  - Any new `Alert` on /ausgabe between afternoons breaks `distribution.spec.ts`'s
+    `[data-slot="alert"]:visible` count of zero; exclude it by testid there.
+  - Playwright `beforeAll` / `afterAll` must destructure their fixtures (`async ({ browser, baseURL })`);
+    `async (fixtures)` fails at collection with „First argument must use the object destructuring
+    pattern".
+  - `playwright-cli` has to run from the repo root (it reads `.claude/skills`); from `/tmp` the
+    daemon dies at `open`.
+  - US-010: the reminder now shows on / and /ausgabe in every register with no backup, so a spec
+    asserting „nothing else on the screen" may need the same exclusion.
+---
