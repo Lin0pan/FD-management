@@ -810,3 +810,19 @@ under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exp
   - US-010: the reminder now shows on / and /ausgabe in every register with no backup, so a spec
     asserting „nothing else on the screen" may need the same exclusion.
 ---
+
+## 2026-12-22 - US-009
+- The watchdog's decision is now `afterExit({ code, signal, stopping, now, crashes })` in
+  `scripts/watchdog.mjs`, returning `stop` / `restart` (with `delayMs` and the crashes to remember) /
+  `giveUp`. `scripts/start.mjs` only spawns, logs and acts on the step.
+- `RESTART_EXIT_CODE` has one source: `src/infrastructure/process-control.ts` imports it from
+  `../../scripts/watchdog.mjs` (allowJs infers the type; `next build` bundles it fine).
+- Tests in `scripts/watchdog.test.ts`; `vitest.config.ts` `include` gained `scripts/**/*.test.ts`,
+  outside the coverage gate.
+- Files: scripts/watchdog.mjs, scripts/watchdog.test.ts, scripts/start.mjs,
+  src/infrastructure/process-control.ts, vitest.config.ts
+- **Learnings for future iterations:**
+  - A `.mjs` with JSDoc typedefs can be imported from TS here without a `.d.mts` — `tsconfig` has
+    `allowJs`, so the JSDoc types are what `tsc` sees.
+  - `npm run lint` shows 3 warnings in `local_only/us42/many-archived.ts`; they predate this batch.
+---
