@@ -575,3 +575,20 @@ batch: new state is audit entries or files beside the register (`data/*.db.resto
 the shared e2e servers run plain `next start` on purpose, only the round-trip server of US-010 runs
 under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exploring with
 `playwright-cli` — use a scratch register.
+
+## 2026-12-22 - US-001
+- Merged origin/feat/datensicherung-prototype with --no-ff (merge commit 3c213a4). It merged
+  cleanly and every gate was green without a code change: typecheck, lint (0 errors), unit suite
+  1631 tests at 100% on domain/application, build, e2e Chromium 307 passed and WebKit 307 passed
+  (1 skipped is settings.spec.ts's pre-existing `test.skip`).
+- Only fix: `.gitignore` held `/data/sicherheitskopien/` twice (the prototype's line and #171's
+  commented one); kept #171's.
+- Files changed: .gitignore (plus everything the merge brought in)
+- **Learnings for future iterations:**
+  - US-43..47 did not touch the ports, fakes or de.ts sections the prototype uses, so no wide break
+    appeared; the backup code is under src/{domain,application,infrastructure}/backup/,
+    src/app/einstellungen/{backup-panel.tsx,backup-state.ts,datensicherung/}, src/instrumentation.ts,
+    src/infrastructure/process-control.ts and scripts/start.mjs.
+  - `npm run format:check` already warns on two tasks/ PRDs on main (us-39, us-46) — not this
+    batch's; don't mistake them for a regression.
+---

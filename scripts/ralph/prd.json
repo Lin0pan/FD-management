@@ -17,7 +17,7 @@
         "Lint passes"
       ],
       "priority": 1,
-      "passes": false,
+      "passes": true,
       "notes": "The prototype is commit f635558 (2026-10-29). Read its commit message and src/application/backup/*, src/infrastructure/backup/*, src/instrumentation.ts, scripts/start.mjs before changing anything; later stories build on its names (DatabaseBackups, FileDatabaseBackups, audit keys backup.*)."
     },
     {
