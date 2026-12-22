@@ -628,3 +628,32 @@ under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exp
   - `playwright-cli` prints a „skill does not match the tool version" banner on every call; it is
     harmless noise.
 ---
+
+## 2026-12-22 - US-003
+- `DatabaseBackups.snapshot(entry)` now returns `BackupSnapshot { content, inspection }`: the adapter
+  VACUUMs INTO a temp file, appends `entry` to the copy's own audit log (via `PrismaAuditLog` on a
+  client for that file), then inspects it with `inspectDatabaseFile` — the candidate inspection
+  lifted to a module function, so both share one check. `createBackup` builds the entry, throws
+  `BackupVerificationFailed` (tier `error`) unless the inspection is intact and CURRENT, and writes
+  nothing to the live log any more.
+- New use case `recordBackupReceived(deps, fileName)` and route
+  `POST /einstellungen/datensicherung/erhalten` (JSON `{ fileName }`, Zod-refined with the new
+  domain `isBackupFileName`; 400 otherwise, 204 on success). The panel posts it after `blob()`
+  resolves and before clicking the download link, so a register that cannot record it hands no
+  file out.
+- Verified on scratch registers under `next start`: download alone leaves „Noch keine Sicherung",
+  the receipt sets it, the file holds exactly one `backup.created`; restoring that file into a fresh
+  register shows the backup's date after the restart. playwright-cli: the button downloads and the
+  date refreshes with no error.
+- Files: src/domain/{errors.ts,backup/backup.ts,+test}, src/app/notice-tier.ts,
+  src/application/{ports.ts,backup/create-backup.ts,backup/record-backup-received.ts,
+  backup/backup.test.ts}, src/infrastructure/backup/database-backups{,.test}.ts,
+  src/app/einstellungen/{backup-panel.tsx,datensicherung/route.ts,datensicherung/erhalten/route.ts}
+- **Learnings for future iterations:**
+  - Chapter 05's „57 use cases" / „fourteen routes" do not count the prototype's backup use cases
+    or its four datensicherung routes yet — US-011 must recount from scratch (now: createBackup,
+    recordBackupReceived, readLastBackup, stageRestore, applyStagedRestore, readRestoreStatus).
+  - The 3 lint warnings (`_a`/`_b` unused) exist on HEAD; `npm run lint` exits 0.
+  - `git stash` keeps untracked files in place, so a „does HEAD have this warning too" check with
+    new files in the tree still compiles them — fine for lint, misleading for typecheck.
+---

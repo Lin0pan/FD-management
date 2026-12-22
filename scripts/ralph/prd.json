@@ -55,7 +55,7 @@
         "Lint passes"
       ],
       "priority": 3,
-      "passes": false,
+      "passes": true,
       "notes": "createBackup splits into two use cases (make the file; record it received). Reuse the candidate inspection code for the snapshot check rather than duplicating it."
     },
     {
