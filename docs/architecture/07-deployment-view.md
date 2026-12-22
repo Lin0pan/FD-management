@@ -48,14 +48,16 @@ is an ordinary day.
 
 ## Environments
 
-| Environment                      | Browser  | How it starts                                     | Database                                                                   | Clock                                         |
-| -------------------------------- | -------- | ------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
-| **DF's machine** (production)    | Safari   | `npm run build && npm start`                      | `data/fd.db`, persistent                                                   | The wall clock                                |
-| **Local development**            | Either   | `npm run dev`                                     | `data/fd.db`, reset with `npm run db:reset`, seeded with `npm run db:demo` | The wall clock                                |
-| **CI — e2e, shared, Chromium**   | Chromium | Playwright starts a built server on **port 3000** | `data/e2e.db`, deleted and re-migrated per run                             | Pinned via `data/e2e-now.txt`                 |
-| **CI — e2e, isolated, Chromium** | Chromium | A second built server on **port 3001**            | `data/e2e-isolated.db`, empty                                              | Pinned via `data/e2e-isolated-now.txt`        |
-| **CI — e2e, shared, WebKit**     | WebKit   | A built server on **port 3002**                   | `data/e2e-webkit.db`, deleted and re-migrated per run                      | Pinned via `data/e2e-webkit-now.txt`          |
-| **CI — e2e, isolated, WebKit**   | WebKit   | A built server on **port 3003**                   | `data/e2e-webkit-isolated.db`, empty                                       | Pinned via `data/e2e-webkit-isolated-now.txt` |
+| Environment                        | Browser  | How it starts                                     | Database                                                                   | Clock                                         |
+| ---------------------------------- | -------- | ------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
+| **DF's machine** (production)      | Safari   | `npm run build && npm start`                      | `data/fd.db`, persistent                                                   | The wall clock                                |
+| **Local development**              | Either   | `npm run dev`                                     | `data/fd.db`, reset with `npm run db:reset`, seeded with `npm run db:demo` | The wall clock                                |
+| **CI — e2e, shared, Chromium**     | Chromium | Playwright starts a built server on **port 3000** | `data/e2e.db`, deleted and re-migrated per run                             | Pinned via `data/e2e-now.txt`                 |
+| **CI — e2e, isolated, Chromium**   | Chromium | A second built server on **port 3001**            | `data/e2e-isolated.db`, empty                                              | Pinned via `data/e2e-isolated-now.txt`        |
+| **CI — e2e, shared, WebKit**       | WebKit   | A built server on **port 3002**                   | `data/e2e-webkit.db`, deleted and re-migrated per run                      | Pinned via `data/e2e-webkit-now.txt`          |
+| **CI — e2e, isolated, WebKit**     | WebKit   | A built server on **port 3003**                   | `data/e2e-webkit-isolated.db`, empty                                       | Pinned via `data/e2e-webkit-isolated-now.txt` |
+| **CI — e2e, round trip, Chromium** | Chromium | `node scripts/start.mjs` on **port 3004**         | `data/e2e-round-trip/fd.db`, the folder deleted per run                    | The wall clock                                |
+| **CI — e2e, round trip, WebKit**   | WebKit   | `node scripts/start.mjs` on **port 3006**         | `data/e2e-webkit-round-trip/fd.db`, the folder deleted per run             | The wall clock                                |
 
 The isolated server exists for the specs that state something the **whole register** decides. The
 first of those is the **quota**: it may not fall below the active customer count, so on a shared
@@ -70,6 +72,13 @@ could only ever be asserted as a delta. The fourth is **that Start and Übersich
 (US-38): „nothing due" makes the „Zu erledigen" block absent, and a stale card from any other spec
 would put it back. Five specs share it for those reasons — `no-shows`, `number-group`, `overviews`,
 `session-detail` and `waiting-list` — each emptying it in its own `beforeAll` before it starts.
+
+The round-trip server exists for the one spec that **restores a backup** (`backup-round-trip`,
+US-48.10). A restore stops the server on purpose, so it runs under the watchdog — the same
+`scripts/start.mjs` DF's `npm start` runs — and is the only e2e server that does: the other two stay
+on plain `next start`, where a crash fails a spec instead of being restarted into a flaky one. Its
+register is a folder of its own because the safety copies land in `sicherheitskopien/` beside the
+register file.
 
 The engine is chosen **per invocation**, not per Playwright project: `npm run test:e2e` drives
 Chromium and `npm run test:e2e:webkit` drives WebKit, each over registers of its own, so neither can

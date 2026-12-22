@@ -63,3 +63,7 @@ npm-debug.log*
 .claude/settings.local.json
 .claude/**/*.local.json
 .claude/local-rules/*
+
+# FD-Management: the e2e round trip's register, its staged restores and its safety copies — one
+# folder per engine (tests/e2e/registers.ts, ROUND_TRIP).
+/data/e2e*-round-trip/

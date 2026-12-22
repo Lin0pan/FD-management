@@ -4,6 +4,8 @@ import {
   ENGINE,
   ISOLATED,
   ISOLATED_SPECS,
+  ROUND_TRIP,
+  ROUND_TRIP_SPEC,
   SHARED,
   type Register,
 } from "./tests/e2e/registers";
@@ -15,14 +17,16 @@ import {
  * migrated and seeded fresh before the server boots — mirroring the CI `e2e-tests` job
  * (docs/architecture/07-deployment-view.md).
  *
- * There are **two** such servers, because there are two kinds of spec. Almost every spec shares one
- * register and only ever adds to it, which keeps the run short and the setup honest. A spec that has
- * to make the register *full*, though, cannot share it with anybody: the quota is a single global
- * number, and the shared database holds customers on numbers well above any quota this suite would
- * set, so "every slot is taken" is unreachable there at any price short of hundreds of rows. The
- * same holds for a figure the whole register decides — how many afternoons a household has missed
- * is one. Those specs get the `isolated` project below — their own port, their own database,
- * freshly seeded and empty.
+ * There are **three** such servers, because there are three kinds of spec. Almost every spec shares
+ * one register and only ever adds to it, which keeps the run short and the setup honest. A spec
+ * that has to make the register *full*, though, cannot share it with anybody: the quota is a single
+ * global number, and the shared database holds customers on numbers well above any quota this suite
+ * would set, so "every slot is taken" is unreachable there at any price short of hundreds of rows.
+ * The same holds for a figure the whole register decides — how many afternoons a household has
+ * missed is one. Those specs get the `isolated` project below — their own port, their own database,
+ * freshly seeded and empty. A third, `round-trip`, serves the one spec that restores a backup: a
+ * restore restarts the server, so that one runs under the watchdog and nobody else's register is in
+ * the file it replaces.
  *
  * **Which engine, and which registers, is `tests/e2e/registers.ts`'s to say** — the specs seed the
  * same files this config serves, so neither may state a path the other cannot see. One engine runs
@@ -51,6 +55,26 @@ function webServer(server: Register) {
     command:
       `node -e "const fs=require('fs'); for (const f of [${scratch}]) for (const s of ['','-journal','-wal','-shm']) fs.rmSync(f+s,{force:true})" ` +
       `&& npx prisma migrate deploy && npm run db:seed && npx next start --port ${server.port}`,
+    ...serverOptions(server),
+  };
+}
+
+/**
+ * The round trip's server: **under the watchdog**, because a restore stops the server on purpose
+ * and only `scripts/start.mjs` starts it again. Its register is a folder, emptied whole, so no
+ * staged restore or safety copy outlives the run that made it.
+ */
+function roundTripServer(server: Register) {
+  return {
+    command:
+      `node -e "const fs=require('fs'), p=require('path'), d=p.dirname('${server.database}'); fs.rmSync(d,{recursive:true,force:true}); fs.mkdirSync(d,{recursive:true})" ` +
+      `&& npx prisma migrate deploy && npm run db:seed && node scripts/start.mjs --port ${server.port}`,
+    ...serverOptions(server),
+  };
+}
+
+function serverOptions(server: Register) {
+  return {
     url: url(server),
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
@@ -71,7 +95,7 @@ export default defineConfig({
   // registering a customer consumes a customer number, the settings specs append a version. Two
   // workers would interleave those writes and each spec would assert against a register the other
   // one moved, so the suite is deliberately serial — it is seconds long, and a flaky gate is worth
-  // less than a slow one. The two projects run one after the other for the same reason.
+  // less than a slow one. The projects run one after the other for the same reason.
   fullyParallel: false,
   workers: 1,
   forbidOnly: !!process.env.CI,
@@ -84,7 +108,7 @@ export default defineConfig({
     {
       // Named for the engine, so a report says which of the two gates it came from.
       name: ENGINE,
-      testIgnore: ISOLATED_SPECS,
+      testIgnore: [...ISOLATED_SPECS, ROUND_TRIP_SPEC],
       use: { ...devices[DEVICE], baseURL: url(SHARED) },
     },
     {
@@ -92,6 +116,11 @@ export default defineConfig({
       testMatch: ISOLATED_SPECS,
       use: { ...devices[DEVICE], baseURL: url(ISOLATED) },
     },
+    {
+      name: `${ENGINE}-round-trip`,
+      testMatch: ROUND_TRIP_SPEC,
+      use: { ...devices[DEVICE], baseURL: url(ROUND_TRIP) },
+    },
   ],
-  webServer: [webServer(SHARED), webServer(ISOLATED)],
+  webServer: [webServer(SHARED), webServer(ISOLATED), roundTripServer(ROUND_TRIP)],
 });
