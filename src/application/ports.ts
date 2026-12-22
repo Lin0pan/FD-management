@@ -608,6 +608,16 @@ export interface BackupSnapshot {
   readonly inspection: BackupInspection | null;
 }
 
+/** What a checked candidate holds, read off the file after it was brought up to this version. */
+export interface CandidateSummary {
+  /** Its newest `backup.created` entry; `null` for a file taken before backups carried one. */
+  readonly takenAt: Date | null;
+  /** Households on the register in the file, i.e. not archived. */
+  readonly households: number;
+  /** When the session that ended last in the file started — the day it was held; `null` if none. */
+  readonly lastSessionStartedAt: Date | null;
+}
+
 /**
  * The register as a file: copied out for a backup, and a backup put back in its place.
  *
@@ -631,6 +641,13 @@ export interface DatabaseBackups {
   receiveCandidate(content: Uint8Array): Promise<void>;
   /** `null` when the candidate is not an SQLite file at all. */
   inspectCandidate(): Promise<BackupInspection | null>;
+  /** Read once the candidate is on this version, since it is read with this version's client. */
+  summariseCandidate(): Promise<CandidateSummary>;
+  /**
+   * A digest of the candidate's bytes as they stand, `null` when there is none — what lets a
+   * restore name the very file that was checked.
+   */
+  candidateToken(): Promise<string | null>;
   /** Whether {@link migrateCandidate} can run at all on this installation. */
   canMigrate(): Promise<boolean>;
   /**

@@ -12,7 +12,7 @@ import { PrismaClient } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { compareMigrationHistories, safetyCopyFileName } from "@/domain/backup/backup";
 import { BackupMigrationFailed } from "@/domain/errors";
-import { migrateThrowawayDatabase } from "../prisma/test-support";
+import { clearRegister, migrateThrowawayDatabase } from "../prisma/test-support";
 import { FileDatabaseBackups, databaseFileFromUrl, prismaCliMigration } from "./database-backups";
 
 const MIGRATIONS = resolve("prisma/migrations");
@@ -164,6 +164,97 @@ describe("inspectCandidate", () => {
     await backups.receiveCandidate(damaged);
 
     expect((await backups.inspectCandidate())?.intact).toBe(false);
+  });
+});
+
+describe("summariseCandidate", () => {
+  const STARTED = new Date("2026-10-08T12:00:00.000Z");
+  const LATER = new Date("2026-10-10T12:00:00.000Z");
+
+  async function household(customerNumber: number, status: string): Promise<void> {
+    await prisma.customer.create({
+      data: {
+        customerNumber,
+        firstName: "Ada",
+        lastName: "Muster",
+        firstNameFolded: "ada",
+        lastNameFolded: "muster",
+        birthDate: new Date("1980-01-01T00:00:00.000Z"),
+        street: "Weg",
+        houseNumber: "1",
+        zip: "33129",
+        city: "Delbrück",
+        status,
+      },
+    });
+  }
+
+  async function session(startedAt: Date, ended: Date | null, discarded = false): Promise<void> {
+    await prisma.distributionSession.create({
+      data: {
+        startedAt,
+        endedAt: ended,
+        discardedAt: discarded ? ended : null,
+        groups: "RED",
+      },
+    });
+  }
+
+  afterAll(() => clearRegister(prisma));
+
+  it("reads the date, the households and the last session of a seeded register", async () => {
+    await clearRegister(prisma);
+    await household(1, "ACTIVE");
+    await household(2, "BLOCKED");
+    await household(3, "ARCHIVED");
+    await session(STARTED, new Date("2026-10-08T15:00:00.000Z"));
+    await session(LATER, new Date("2026-10-10T15:00:00.000Z"));
+    await session(new Date("2026-10-11T12:00:00.000Z"), new Date("2026-10-11T13:00:00.000Z"), true);
+    await session(new Date("2026-10-12T12:00:00.000Z"), null);
+    await backups.receiveCandidate((await backups.snapshot(CREATED)).content);
+
+    expect(await backups.summariseCandidate()).toEqual({
+      takenAt: WHEN,
+      households: 2,
+      lastSessionStartedAt: LATER,
+    });
+  });
+
+  it("says nothing it does not know for a register with no backup and no session", async () => {
+    await clearRegister(prisma);
+    const copy = join(directory, "bare.db");
+    await prisma.$executeRaw`VACUUM INTO ${copy}`;
+    await backups.receiveCandidate(readFileSync(copy));
+    rmSync(copy);
+
+    expect(await backups.summariseCandidate()).toEqual({
+      takenAt: null,
+      households: 0,
+      lastSessionStartedAt: null,
+    });
+  });
+});
+
+describe("candidateToken", () => {
+  it("names the candidate's bytes, and is null once it is gone", async () => {
+    await backups.receiveCandidate(new Uint8Array([1, 2, 3]));
+    const first = await backups.candidateToken();
+    await backups.receiveCandidate(new Uint8Array([1, 2, 4]));
+
+    expect(first).toMatch(/^[0-9a-f]{64}$/);
+    expect(await backups.candidateToken()).not.toBe(first);
+
+    await backups.discardCandidate();
+    expect(await backups.candidateToken()).toBeNull();
+  });
+
+  it("is unchanged by reading the summary, so a checked file can still be staged", async () => {
+    await backups.receiveCandidate((await backups.snapshot(CREATED)).content);
+    const before = await backups.candidateToken();
+
+    await backups.summariseCandidate();
+
+    expect(await backups.candidateToken()).toBe(before);
   });
 });
 

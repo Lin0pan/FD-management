@@ -1775,6 +1775,9 @@ export const de = {
         needsMigrationTool:
           "Diese Sicherung stammt aus einer älteren Version und müsste angepasst werden. Diese " +
           "Installation kann das nicht. Es wurde nichts verändert.",
+        /** Another tab checked another file or cancelled in between (`BackupCandidateChanged`). */
+        candidateChanged:
+          "Die geprüfte Sicherung liegt nicht mehr bereit. Bitte die Datei noch einmal prüfen.",
         unknown: "Die Sicherung konnte nicht eingespielt werden. Es wurde nichts verändert.",
       },
     },

@@ -10,6 +10,7 @@ import type {
   AuditEntry,
   BackupInspection,
   BackupSnapshot,
+  CandidateSummary,
   DatabaseBackups,
 } from "@/application/ports";
 import {
@@ -201,6 +202,37 @@ export class FileDatabaseBackups implements DatabaseBackups {
 
   inspectCandidate(): Promise<BackupInspection | null> {
     return inspectDatabaseFile(this.candidateFile);
+  }
+
+  summariseCandidate(): Promise<CandidateSummary> {
+    return withDatabase(this.candidateFile, async (client) => {
+      const [created, households, session] = await Promise.all([
+        client.auditEntry.findFirst({
+          where: { what: "backup.created" },
+          orderBy: { when: "desc" },
+        }),
+        client.customer.count({ where: { status: { not: "ARCHIVED" } } }),
+        // Ordered as `PrismaDistributionSessionRepository.lastEnded` orders; discarded ones out.
+        client.distributionSession.findFirst({
+          where: { discardedAt: null, endedAt: { not: null } },
+          orderBy: [{ endedAt: "desc" }, { id: "desc" }],
+        }),
+      ]);
+      return {
+        takenAt: created?.when ?? null,
+        households,
+        lastSessionStartedAt: session?.startedAt ?? null,
+      };
+    });
+  }
+
+  async candidateToken(): Promise<string | null> {
+    if (!existsSync(this.candidateFile)) {
+      return null;
+    }
+    return createHash("sha256")
+      .update(await readFile(this.candidateFile))
+      .digest("hex");
   }
 
   canMigrate(): Promise<boolean> {

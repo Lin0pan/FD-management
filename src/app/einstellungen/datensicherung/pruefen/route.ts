@@ -1,12 +1,14 @@
 /**
  * „Sicherung einspielen" — the uploaded file is the raw request body, read here rather than through
  * a server action so that the one upload this large does not raise every action's body limit.
- * Checking and staging are all `stageRestore`'s, which also restarts the software; the answer has
- * to reach the browser first, so it is returned as JSON.
+ * Checks the file and stages it in one go until the screen asks between the two steps (US-48.5).
+ * Staging restarts the software; the answer has to reach the browser first, so it is JSON.
  */
 
+import { checkBackup } from "@/application/backup/check-backup";
 import { stageRestore } from "@/application/backup/stage-restore";
 import {
+  BackupCandidateChanged,
   BackupDamaged,
   BackupFromNewerVersion,
   BackupIncompatible,
@@ -47,7 +49,7 @@ async function readUpTo(request: Request, limit: number): Promise<Uint8Array | n
   }
 }
 
-/** Turn a typed refusal from `stageRestore` into the section's words. */
+/** Turn a typed refusal from `checkBackup` or `stageRestore` into the section's words. */
 function restoreRefusal(error: unknown): string {
   const words = de.settings.backup.errors;
   if (error instanceof BackupNotADatabase) {
@@ -68,6 +70,9 @@ function restoreRefusal(error: unknown): string {
   if (error instanceof BackupMigrationFailed) {
     return words.migrationFailed;
   }
+  if (error instanceof BackupCandidateChanged) {
+    return words.candidateChanged;
+  }
   return words.unknown;
 }
 
@@ -85,7 +90,8 @@ export async function POST(request: Request): Promise<Response> {
     return answer({ status: "error", message: words.noFile, tier: "refusal" });
   }
   try {
-    const staged = await stageRestore(backupDeps, content);
+    const { token } = await checkBackup(backupDeps, content);
+    const staged = await stageRestore(backupDeps, token);
     return answer({
       status: "staged",
       restartingFrom: staged.restartingFrom,

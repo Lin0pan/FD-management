@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { MigrationRecord } from "@/domain/backup/backup";
 import {
+  BackupCandidateChanged,
   BackupDamaged,
   BackupFromNewerVersion,
   BackupIncompatible,
@@ -14,12 +15,15 @@ import type {
   AuditLog,
   BackupInspection,
   BackupSnapshot,
+  CandidateSummary,
   Clock,
   DatabaseBackups,
   ProcessControl,
 } from "../ports";
 import { applyStagedRestore } from "./apply-staged-restore";
+import { checkBackup } from "./check-backup";
 import { createBackup } from "./create-backup";
+import { discardCheckedBackup } from "./discard-checked-backup";
 import { readLastBackup } from "./read-last-backup";
 import { recordBackupReceived } from "./record-backup-received";
 import { readRestoreStatus } from "./read-restore-status";
@@ -49,6 +53,11 @@ class FakeDatabaseBackups implements DatabaseBackups {
   migrationTool = true;
   migrated = false;
   last: Date | null = null;
+  summary: CandidateSummary = {
+    takenAt: new Date("2026-10-12T12:05:00.000Z"),
+    households: 238,
+    lastSessionStartedAt: new Date("2026-10-10T12:00:00.000Z"),
+  };
 
   snapshot(entry: AuditEntry): Promise<BackupSnapshot> {
     this.snapshotEntries.push(entry);
@@ -66,6 +75,17 @@ class FakeDatabaseBackups implements DatabaseBackups {
   }
   inspectCandidate(): Promise<BackupInspection | null> {
     return Promise.resolve(this.inspection);
+  }
+  /** Set to stand for a second tab's „Abbrechen" landing while this check runs. */
+  discardedMeanwhile = false;
+  summariseCandidate(): Promise<CandidateSummary> {
+    if (this.discardedMeanwhile) {
+      this.candidate = null;
+    }
+    return Promise.resolve(this.summary);
+  }
+  candidateToken(): Promise<string | null> {
+    return Promise.resolve(this.candidate === null ? null : `sha-${this.candidate.join(".")}`);
   }
   canMigrate(): Promise<boolean> {
     return Promise.resolve(this.migrationTool);
@@ -199,35 +219,48 @@ describe("readLastBackup", () => {
   });
 });
 
-describe("stageRestore", () => {
-  it("stages a backup of the same version and restarts the software", async () => {
-    const result = await stageRestore(deps(), OFFERED);
+describe("checkBackup", () => {
+  it("shows the date the backup was taken", async () => {
+    const check = await checkBackup(deps(), OFFERED);
 
-    expect(backups.staged).toBe(OFFERED);
-    expect(backups.register).toBe(REGISTER);
-    expect(backups.migrated).toBe(false);
-    expect(result).toEqual({ migrationsApplied: 0, restartingFrom: "boot-1", supervised: true });
-    expect(process.restarted).toBe(true);
+    expect(check).toEqual({
+      takenAt: new Date("2026-10-12T12:05:00.000Z"),
+      households: 238,
+      lastSessionStartedAt: new Date("2026-10-10T12:00:00.000Z"),
+      migrationsApplied: 0,
+      token: "sha-4.5.6",
+    });
   });
 
-  it("brings a backup from an older version up to this one before staging it", async () => {
+  it("says the date is unknown for a backup that does not carry one", async () => {
+    backups.summary = { takenAt: null, households: 0, lastSessionStartedAt: null };
+
+    const check = await checkBackup(deps(), OFFERED);
+
+    expect(check.takenAt).toBeNull();
+    expect(check.lastSessionStartedAt).toBeNull();
+  });
+
+  it("brings a backup from an older version up to this one on the candidate", async () => {
     backups.inspection = { intact: true, migrations: [INIT] };
 
-    const result = await stageRestore(deps(), OFFERED);
+    const check = await checkBackup(deps(), OFFERED);
 
     expect(backups.migrated).toBe(true);
-    expect(backups.staged).toBe(OFFERED);
-    expect(result.migrationsApplied).toBe(1);
+    expect(check.migrationsApplied).toBe(1);
+    expect(backups.register).toBe(REGISTER);
   });
 
-  it("records the staging in the register that is about to be replaced", async () => {
-    backups.inspection = { intact: true, migrations: [INIT] };
+  it("writes nothing to the log on checking and leaves the candidate for the restore", async () => {
+    backups.staged = REGISTER;
 
-    await stageRestore(deps(), OFFERED);
+    await checkBackup(deps(), OFFERED);
 
-    expect(audit.entries).toEqual([
-      { what: "backup.restoreStaged", changedFields: [], when: NOW, why: "migrationsApplied=1" },
-    ]);
+    expect(audit.entries).toEqual([]);
+    expect(backups.candidate).toBe(OFFERED);
+    expect(backups.staged).toBe(REGISTER);
+    expect(backups.register).toBe(REGISTER);
+    expect(process.restarted).toBe(false);
   });
 
   it.each([
@@ -251,48 +284,101 @@ describe("stageRestore", () => {
       { intact: true, migrations: [{ name: INIT.name, checksum: "edited" }] },
       BackupIncompatible,
     ],
-  ])("refuses %s and leaves everything as it was", async (_label, inspection, error) => {
+  ])("refuses %s and discards it", async (_label, inspection, error) => {
     backups.inspection = inspection;
 
-    await expect(stageRestore(deps(), OFFERED)).rejects.toThrow(error);
+    await expect(checkBackup(deps(), OFFERED)).rejects.toThrow(error);
 
     expect(backups.candidate).toBeNull();
     expect(backups.staged).toBeNull();
     expect(backups.register).toBe(REGISTER);
     expect(audit.entries).toEqual([]);
-    expect(process.restarted).toBe(false);
   });
 
-  it("leaves everything as it was when bringing an older backup up fails", async () => {
+  it("discards the candidate when bringing an older backup up fails", async () => {
     backups.inspection = { intact: true, migrations: [INIT] };
     backups.migrationFails = true;
 
-    await expect(stageRestore(deps(), OFFERED)).rejects.toThrow(BackupMigrationFailed);
+    await expect(checkBackup(deps(), OFFERED)).rejects.toThrow(BackupMigrationFailed);
 
     expect(backups.candidate).toBeNull();
-    expect(backups.staged).toBeNull();
-    expect(process.restarted).toBe(false);
   });
 
-  it("refuses an older backup before staging it where nothing can bring it up", async () => {
+  it("refuses an older backup where nothing can bring it up", async () => {
     backups.inspection = { intact: true, migrations: [INIT] };
     backups.migrationTool = false;
 
-    await expect(stageRestore(deps(), OFFERED)).rejects.toThrow(BackupNeedsMigrationTool);
+    await expect(checkBackup(deps(), OFFERED)).rejects.toThrow(BackupNeedsMigrationTool);
 
     expect(backups.migrated).toBe(false);
     expect(backups.candidate).toBeNull();
+  });
+
+  it("still accepts a backup of the same version where nothing could migrate one", async () => {
+    backups.migrationTool = false;
+
+    expect((await checkBackup(deps(), OFFERED)).migrationsApplied).toBe(0);
+  });
+
+  it("refuses a check whose backup another tab discarded meanwhile", async () => {
+    backups.discardedMeanwhile = true;
+
+    await expect(checkBackup(deps(), OFFERED)).rejects.toThrow(BackupCandidateChanged);
+  });
+});
+
+describe("discardCheckedBackup", () => {
+  it("drops the checked backup and writes nothing to the log", async () => {
+    await checkBackup(deps(), OFFERED);
+
+    await discardCheckedBackup(deps());
+
+    expect(backups.candidate).toBeNull();
+    expect(audit.entries).toEqual([]);
+  });
+});
+
+describe("stageRestore", () => {
+  it("stages the checked backup and restarts the software", async () => {
+    const { token } = await checkBackup(deps(), OFFERED);
+
+    const result = await stageRestore(deps(), token);
+
+    expect(backups.staged).toBe(OFFERED);
+    expect(backups.register).toBe(REGISTER);
+    expect(result).toEqual({ restartingFrom: "boot-1", supervised: true });
+    expect(process.restarted).toBe(true);
+  });
+
+  it("records the staging in the register that is about to be replaced", async () => {
+    const { token } = await checkBackup(deps(), OFFERED);
+
+    await stageRestore(deps(), token);
+
+    expect(audit.entries).toEqual([
+      { what: "backup.restoreStaged", changedFields: [], when: NOW, why: "token=sha-4.5.6" },
+    ]);
+  });
+
+  it("refuses to restore a file other than the one checked", async () => {
+    const { token } = await checkBackup(deps(), OFFERED);
+    await checkBackup(deps(), new Uint8Array([7, 8, 9]));
+
+    await expect(stageRestore(deps(), token)).rejects.toThrow(BackupCandidateChanged);
+
     expect(backups.staged).toBeNull();
     expect(audit.entries).toEqual([]);
     expect(process.restarted).toBe(false);
   });
 
-  it("still restores a backup of the same version where nothing could migrate one", async () => {
-    backups.migrationTool = false;
+  it("refuses to restore once the checked backup has been discarded", async () => {
+    const { token } = await checkBackup(deps(), OFFERED);
+    await discardCheckedBackup(deps());
 
-    await stageRestore(deps(), OFFERED);
+    await expect(stageRestore(deps(), token)).rejects.toThrow(BackupCandidateChanged);
 
-    expect(backups.staged).toBe(OFFERED);
+    expect(backups.staged).toBeNull();
+    expect(process.restarted).toBe(false);
   });
 });
 
