@@ -759,3 +759,21 @@ under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exp
   - `campaign-reminder.spec.ts:254` flaked once on WebKit in a full run; it passed alone and in the
     re-run.
 ---
+
+## 2026-12-22 - US-007
+- `backupReminder(lastBackupAt, sessions, now)` in new `src/domain/backup/reminder.ts` returns
+  `{ kind: "NEVER" } | { kind: "DUE", sessionsEnded, daysSince } | { kind: "UP_TO_DATE" }`. It takes
+  the sessions (`{ endedAt }`) rather than a count, so the "ended strictly after the backup" rule and
+  "a running one does not count" live in the domain and are tested there. Days are Berlin calendar
+  days via `berlinDayKey` (attendance.ts; its doc comment now names this reader too).
+- `readBackupReminder(deps: { backups, sessions, clock })` reads `lastCreatedAt()` and
+  `listEnded()` — no port change: `listEnded` already excludes discarded and reopened-not-ended
+  sessions. `backupDeps` in `src/app/einstellungen/deps.ts` already carries all three; the start
+  page and /ausgabe compositions need checking in US-008.
+- Boundary tests: same instant, 23:59→00:01 Berlin, a UTC/Berlin day split, 29 February, DST.
+- Files: src/domain/backup/reminder{,.test}.ts, src/domain/distribution/attendance.ts,
+  src/application/backup/{read-backup-reminder.ts,backup.test.ts}, scripts/ralph/prd.json
+- **Learnings for future iterations:**
+  - US-008: `de.ts` builds the sentence off `DUE.daysSince` (0 → „heute") and `sessionsEnded`.
+  - US-011: use-case count +1 (readBackupReminder).
+---

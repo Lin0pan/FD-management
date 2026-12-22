@@ -136,7 +136,7 @@
         "Lint passes"
       ],
       "priority": 7,
-      "passes": false,
+      "passes": true,
       "notes": "Domain + application only; the screens arrive in US-008. If a port method is added, every hand-written fake and the Prisma adapter get it, with a thin integration test."
     },
     {
