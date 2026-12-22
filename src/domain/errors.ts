@@ -69,7 +69,8 @@ export type DomainErrorCode =
   | "BackupNeedsMigrationTool"
   | "BackupVerificationFailed"
   | "BackupCandidateChanged"
-  | "RestoreDuringRunningSession";
+  | "RestoreDuringRunningSession"
+  | "SessionWhileRestoreWaits";
 
 /** Base class of every domain error. `code` lets callers switch over the closed set above. */
 export abstract class DomainError extends Error {
@@ -1003,5 +1004,17 @@ export class RestoreDuringRunningSession extends DomainError {
 
   constructor() {
     super("A backup cannot be restored while a distribution session is running");
+  }
+}
+
+/**
+ * A session was started or reopened while a restore waits for the next start. That start replaces
+ * the register, so the afternoon would be lost with it (US-48.5, ADR-026).
+ */
+export class SessionWhileRestoreWaits extends DomainError {
+  readonly code = "SessionWhileRestoreWaits";
+
+  constructor() {
+    super("A distribution session cannot be run while a restore waits for the next start");
   }
 }

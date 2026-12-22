@@ -24,6 +24,7 @@ import {
   MissingAuditReason,
   MissingRequiredField,
   NoDistributionSessionRunning,
+  SessionWhileRestoreWaits,
 } from "@/domain/errors";
 import type { Cents } from "@/domain/money";
 import type {
@@ -435,6 +436,11 @@ function frozenIn(
   return records.frozen.get(sessionId) ?? [];
 }
 
+/** The one question the session use cases ask of the backups: whether a restore waits. */
+function stagedRestore(waiting: boolean) {
+  return { hasStagedRestore: async () => waiting };
+}
+
 describe("startDistributionSession", () => {
   let sessions: FakeDistributionSessionRepository;
   let audit: FakeAuditLog;
@@ -444,8 +450,8 @@ describe("startDistributionSession", () => {
     audit = new FakeAuditLog();
   });
 
-  function deps(at = STARTED) {
-    return { sessions, audit, clock: fakeClock(at) };
+  function deps(at = STARTED, restoreWaiting = false) {
+    return { sessions, audit, clock: fakeClock(at), backups: stagedRestore(restoreWaiting) };
   }
 
   it("starts the afternoon at the instant the button was pressed", async () => {
@@ -464,6 +470,13 @@ describe("startDistributionSession", () => {
       startDistributionSession(deps(), { groups: ["RED"], free: false }),
     ).rejects.toBeInstanceOf(DistributionSessionAlreadyRunning);
     expect(sessions.rows).toHaveLength(1);
+  });
+
+  it("refuses to start an afternoon while a restore waits, since the next start would drop it", async () => {
+    await expect(
+      startDistributionSession(deps(STARTED, true), { groups: ["RED"], free: false }),
+    ).rejects.toBeInstanceOf(SessionWhileRestoreWaits);
+    expect(sessions.rows).toHaveLength(0);
   });
 
   it("refuses a session that serves no group", async () => {
@@ -772,8 +785,14 @@ describe("reopenDistributionSession", () => {
     audit = new FakeAuditLog();
   });
 
-  function deps() {
-    return { sessions, records, audit, clock: fakeClock(LATER) };
+  function deps(restoreWaiting = false) {
+    return {
+      sessions,
+      records,
+      audit,
+      clock: fakeClock(LATER),
+      backups: stagedRestore(restoreWaiting),
+    };
   }
 
   it("reopens the session that ended last, and records why", async () => {
@@ -791,6 +810,17 @@ describe("reopenDistributionSession", () => {
         why: "Zahlung nachtragen",
       },
     ]);
+  });
+
+  it("refuses to reopen an afternoon while a restore waits, since the next start would drop it", async () => {
+    await expect(
+      reopenDistributionSession(deps(true), {
+        sessionId: RUNNING_ID,
+        reason: "Zahlung nachtragen",
+      }),
+    ).rejects.toBeInstanceOf(SessionWhileRestoreWaits);
+    expect(await sessions.findRunning()).toBeNull();
+    expect(audit.entries).toHaveLength(0);
   });
 
   it("refuses to reopen a session with another one running", async () => {

@@ -16,10 +16,15 @@
  */
 
 import { canReopen } from "@/domain/distribution/session";
-import { DistributionSessionNotReopenable, MissingAuditReason } from "@/domain/errors";
+import {
+  DistributionSessionNotReopenable,
+  MissingAuditReason,
+  SessionWhileRestoreWaits,
+} from "@/domain/errors";
 import type {
   AuditLog,
   Clock,
+  DatabaseBackups,
   DistributionRecordRepository,
   DistributionSessionRepository,
 } from "../ports";
@@ -32,6 +37,7 @@ const REOPENED_FIELDS = ["endedAt"] as const;
 
 export interface ReopenDistributionSessionDeps {
   readonly sessions: DistributionSessionRepository;
+  readonly backups: Pick<DatabaseBackups, "hasStagedRestore">;
   readonly records: DistributionRecordRepository;
   readonly audit: AuditLog;
   readonly clock: Clock;
@@ -51,6 +57,8 @@ export interface ReopenDistributionSessionInput {
  *   whitespace only.
  * @throws {DistributionSessionNotReopenable} if the session is not the one that ended last, if the
  *   register does not hold it, or if another session is running.
+ * @throws {SessionWhileRestoreWaits} if a restore waits for the next start, which would take the
+ *   corrections with it.
  */
 export async function reopenDistributionSession(
   deps: ReopenDistributionSessionDeps,
@@ -70,6 +78,9 @@ export async function reopenDistributionSession(
   };
   if (session === null || !canReopen(session, context)) {
     throw new DistributionSessionNotReopenable(sessionId);
+  }
+  if (await deps.backups.hasStagedRestore()) {
+    throw new SessionWhileRestoreWaits();
   }
 
   await deps.sessions.reopen(sessionId);

@@ -133,6 +133,11 @@ function servedAndTook(households: number, totalPaidCents: number): string {
   return `${householdCount(households)} versorgt, ${formatEuros(totalPaidCents)} eingenommen`;
 }
 
+/** Starting or reopening an afternoon the next start would replace along with the register (US-48.5). */
+const sessionWhileRestoreWaits =
+  "Eine Sicherung wartet darauf, eingespielt zu werden. Bitte erst die Software neu starten oder " +
+  "die wartende Sicherung unter Einstellungen verwerfen.";
+
 /**
  * The one sentence an afternoon is summed up in — on ending, as „Letzte Ausgabe“ and on its detail —
  * lifted so the three cannot drift. A free one says so instead of „0,00 € eingenommen“ (US-47).
@@ -1216,6 +1221,7 @@ export const de = {
         errors: {
           alreadyRunning: "Es läuft bereits eine Ausgabe. Bitte die Seite neu laden.",
           noGroup: "Bitte eine Gruppe auswählen.",
+          restoreWaiting: sessionWhileRestoreWaits,
           unknown: "Die Ausgabe konnte nicht gestartet werden.",
         },
       },
@@ -1280,6 +1286,7 @@ export const de = {
         errors: {
           missingReason: "Bitte einen Grund angeben.",
           notReopenable: "Diese Ausgabe lässt sich nicht mehr öffnen. Bitte die Seite neu laden.",
+          restoreWaiting: sessionWhileRestoreWaits,
           unknown: "Die Ausgabe konnte nicht geöffnet werden.",
         },
       },
