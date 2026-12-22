@@ -79,6 +79,9 @@ kept.
   addressed by the software.
 - **Writes from another tab in the moment between staging and the restart are lost**, accepted by DF
   (decision 9) on one workstation.
+  The moment can stretch — a start nobody supervises, or a swap that failed — so a distribution
+  session cannot be started or reopened while a restore waits (`SessionWhileRestoreWaits`); other
+  writes in that window are still lost with it.
 - Revisit if DF ever want backups without someone clicking — that is the deferred server-side
   folder above, and autostart at boot, which is a topic of its own (PRD non-goals).
 

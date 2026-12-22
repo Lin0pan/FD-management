@@ -59,13 +59,16 @@ jetzigen.
    Sicherheitskopie aufgehoben.
 
 **Während einer laufenden Ausgabe** lässt sich keine Sicherung einspielen. Erst die Ausgabe beenden.
+Umgekehrt lässt sich keine Ausgabe beginnen, **solange eine Sicherung aufs Einspielen wartet** — der
+nächste Start würde sie sonst mit dem alten Stand ersetzen.
 
 **Wenn es nicht klappt.** Lehnt die Software eine Datei schon beim Prüfen ab, sagt sie warum, und es
 hat sich nichts verändert. Steht dort nach dem Neustart „Die Sicherung konnte beim Neustart nicht
-eingespielt werden. Es gilt weiter der bisherige Stand.", dann arbeiten Sie mit dem alten Stand
-weiter, als wäre nichts geschehen. Bitte machen Sie ein Bildschirmfoto mit dem genannten Grund und
-melden Sie sich; mit **„Wartende Sicherung verwerfen"** wird der Versuch aufgegeben. Startet die
-Software nicht von selbst neu, starten Sie sie bitte von Hand (siehe oben).
+eingespielt werden. Es gilt weiter der bisherige Stand.", dann ist der alte Stand unverändert, aber
+die Sicherung wartet weiter und wird beim nächsten Start erneut versucht. Bitte machen Sie ein
+Bildschirmfoto mit dem genannten Grund und melden Sie sich; mit **„Wartende Sicherung verwerfen"**
+wird der Versuch aufgegeben, und Sie arbeiten mit dem alten Stand weiter. Startet die Software nicht
+von selbst neu, starten Sie sie bitte von Hand (siehe oben).
 
 ## Eier
 

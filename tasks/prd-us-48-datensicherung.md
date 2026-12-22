@@ -267,8 +267,8 @@ so a backup is not forgotten.
       colour alone. If an icon is added it follows CLAUDE.md's icon rule and is registered in
       `ui_styling_guide.md` §12.
 - [ ] **Right after a session is ended**, the ending confirmation on `/ausgabe` carries the same
-      sentence and link when the reminder is due (it always is right after an ending, unless a
-      backup was made during the session).
+      sentence and link when the reminder is due (it always is right after an ending: the session
+      just ended after any backup, including one made during it).
 - [ ] Taking a backup and returning to `/` makes the notice disappear (e2e).
 - [ ] Strings only in `src/i18n/de.ts`, one helper for the sentence so the two places cannot drift.
 - [ ] e2e: no backup → notice on `/`; back up → gone; end a session → notice on the ending
@@ -367,7 +367,8 @@ restoring recorded, and DF's handout to say how to do it.
   missing is refused at the check with its own German message, and nothing changes.
 - FR-6: A restore happens only on a second, explicit button that names the backup's date, and only
   for the very file that was checked.
-- FR-7: A restore is refused while a distribution session runs.
+- FR-7: A restore is refused while a distribution session runs, and a session cannot be started or
+  reopened while a restore waits for the next start.
 - FR-8: A restore is swapped in at the next start, after the current register has been copied into
   `data/sicherheitskopien/`. Only the 3 newest safety copies are kept.
 - FR-9: The watchdog restarts the software after a restore is staged; without it the screen asks for
