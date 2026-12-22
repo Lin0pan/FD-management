@@ -6,7 +6,7 @@
  * adapters, the tests supply fakes. Type-only, so the file carries no untested runtime code.
  */
 
-import type { MigrationRecord } from "@/domain/backup/backup";
+import type { MigrationRecord, RestoreFailureCode } from "@/domain/backup/backup";
 import type { CampaignReminderName } from "@/domain/campaign/campaignReminder";
 import type { IssuedCard, NewCard } from "@/domain/card/card";
 import type { ValidUntilRange } from "@/domain/customer/certificate";
@@ -618,6 +618,12 @@ export interface CandidateSummary {
   readonly lastSessionStartedAt: Date | null;
 }
 
+/** A start-up swap that failed, as recorded beside the register until it is retried or discarded. */
+export interface RestoreFailure {
+  readonly code: RestoreFailureCode;
+  readonly at: Date;
+}
+
 /**
  * The register as a file: copied out for a backup, and a backup put back in its place.
  *
@@ -660,6 +666,16 @@ export interface DatabaseBackups {
   /** Make the candidate the restore the next start swaps in. */
   stageCandidate(): Promise<void>;
   hasStagedRestore(): Promise<boolean>;
+  /** Delete the staged restore, so the next start swaps nothing in. */
+  discardStaged(): Promise<void>;
+  /**
+   * Note beside the register why the swap failed, replacing any earlier note. A file rather than an
+   * audit entry: the register the entry would go into is the one that could not be replaced.
+   */
+  recordRestoreFailure(failure: RestoreFailure): Promise<void>;
+  /** The note {@link recordRestoreFailure} left; `null` if there is none. */
+  restoreFailure(): Promise<RestoreFailure | null>;
+  clearRestoreFailure(): Promise<void>;
   /**
    * Copy the register about to be replaced into the safety-copy folder under this name, then delete
    * all but the newest `SAFETY_COPIES_KEPT` copies there (`safetyCopiesToDelete`).

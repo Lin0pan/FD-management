@@ -19,20 +19,26 @@ export async function register(): Promise<void> {
     import("@/infrastructure/prisma/audit-log"),
     import("@/infrastructure/clock"),
   ]);
+  // Only what the use case itself could not catch lands here — say, a failure note that cannot be
+  // written. The old register is then still in place and the next start tries again.
   try {
-    const restored = await applyStagedRestore({
+    const outcome = await applyStagedRestore({
       backups: databaseBackupsFor(prisma),
       audit: new audit.PrismaAuditLog(prisma),
       clock: clock.systemClock,
       softwareVersion,
     });
-    if (restored !== null) {
+    if (outcome?.status === "restored") {
       console.info(
-        `FD-Management: backup restored; the previous register is ${restored.safetyCopy}.`,
+        `FD-Management: backup restored; the previous register is ${outcome.safetyCopy}.`,
       );
+      if (outcome.unrecorded !== null) {
+        console.error("FD-Management: the restore could not be logged.", outcome.unrecorded);
+      }
+    } else if (outcome?.status === "failed") {
+      console.error(`FD-Management: restore not swapped in (${outcome.code}).`, outcome.cause);
     }
   } catch (error: unknown) {
-    // The old register is still in place and the staged file still waits: the next start retries.
     console.error("FD-Management: the staged restore could not be swapped in.", error);
   }
 }

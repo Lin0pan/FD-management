@@ -120,3 +120,11 @@ export function safetyCopiesToDelete(names: ReadonlyArray<string>, keep: number)
   copies.sort((a, b) => b.stamp.localeCompare(a.stamp));
   return copies.slice(keep).map((copy) => copy.name);
 }
+
+/**
+ * Why a staged restore could not be swapped in at start-up, by the step that failed. A code rather
+ * than a sentence: it is written beside the register, and the screen words it (`de.ts`).
+ */
+export const RESTORE_FAILURE_CODES = ["SAFETY_COPY_FAILED", "SWAP_FAILED", "UNKNOWN"] as const;
+
+export type RestoreFailureCode = (typeof RESTORE_FAILURE_CODES)[number];

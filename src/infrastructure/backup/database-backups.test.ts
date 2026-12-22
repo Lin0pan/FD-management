@@ -333,6 +333,58 @@ describe("staging and the start-up swap", () => {
   });
 });
 
+describe("the failure note", () => {
+  const note = (): string => `${databaseFile}.restore-failed`;
+
+  beforeEach(async () => {
+    await backups.clearRestoreFailure();
+  });
+
+  it("is written beside the register as a code and an instant, and read back", async () => {
+    await backups.recordRestoreFailure({ code: "SWAP_FAILED", at: WHEN });
+
+    expect(JSON.parse(readFileSync(note(), "utf8"))).toEqual({
+      code: "SWAP_FAILED",
+      at: "2026-11-03T13:05:00.000Z",
+    });
+    expect(await backups.restoreFailure()).toEqual({ code: "SWAP_FAILED", at: WHEN });
+  });
+
+  it("is absent until a failure is recorded, and gone once cleared", async () => {
+    expect(await backups.restoreFailure()).toBeNull();
+
+    await backups.recordRestoreFailure({ code: "SAFETY_COPY_FAILED", at: WHEN });
+    await backups.clearRestoreFailure();
+
+    expect(existsSync(note())).toBe(false);
+    expect(await backups.restoreFailure()).toBeNull();
+  });
+
+  it("reads a note it cannot make sense of as an unknown failure", async () => {
+    writeFileSync(note(), "{ not json");
+
+    expect(await backups.restoreFailure()).toMatchObject({ code: "UNKNOWN" });
+
+    writeFileSync(note(), JSON.stringify({ code: "DISK_ON_FIRE", at: "yesterday" }));
+
+    expect(await backups.restoreFailure()).toMatchObject({ code: "UNKNOWN" });
+  });
+});
+
+describe("discardStaged", () => {
+  it("removes the staged restore and leaves the register alone", async () => {
+    await mark(prisma, "kept");
+    await backups.receiveCandidate((await backups.snapshot(CREATED)).content);
+    await backups.stageCandidate();
+
+    await backups.discardStaged();
+
+    expect(await backups.hasStagedRestore()).toBe(false);
+    expect(existsSync(`${databaseFile}.restore-staged`)).toBe(false);
+    expect(await marksIn(databaseFile)).toEqual(["kept"]);
+  });
+});
+
 describe("preserveCurrent", () => {
   it("leaves three safety copies after a fourth restore, the oldest gone", async () => {
     const folder = join(directory, "pruned");

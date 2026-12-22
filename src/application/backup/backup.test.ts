@@ -22,11 +22,13 @@ import type {
   DatabaseBackups,
   DistributionSessionRepository,
   ProcessControl,
+  RestoreFailure,
 } from "../ports";
 import { applyStagedRestore } from "./apply-staged-restore";
 import { checkBackup } from "./check-backup";
 import { createBackup } from "./create-backup";
 import { discardCheckedBackup } from "./discard-checked-backup";
+import { discardStagedRestore } from "./discard-staged-restore";
 import { readLastBackup } from "./read-last-backup";
 import { recordBackupReceived } from "./record-backup-received";
 import { readRestoreStatus } from "./read-restore-status";
@@ -112,11 +114,40 @@ class FakeDatabaseBackups implements DatabaseBackups {
   hasStagedRestore(): Promise<boolean> {
     return Promise.resolve(this.staged !== null);
   }
+  discardStaged(): Promise<void> {
+    this.staged = null;
+    return Promise.resolve();
+  }
+  failure: RestoreFailure | null = null;
+  recordRestoreFailure(failure: RestoreFailure): Promise<void> {
+    this.failure = failure;
+    return Promise.resolve();
+  }
+  restoreFailure(): Promise<RestoreFailure | null> {
+    return Promise.resolve(this.failure);
+  }
+  clearingFails = false;
+  clearRestoreFailure(): Promise<void> {
+    if (this.clearingFails) {
+      return Promise.reject(new Error("note not removable"));
+    }
+    this.failure = null;
+    return Promise.resolve();
+  }
+  /** A full disk, say: the copy of the current register cannot be written. */
+  safetyCopyFails = false;
   preserveCurrent(fileName: string): Promise<void> {
+    if (this.safetyCopyFails) {
+      return Promise.reject(new Error("ENOSPC"));
+    }
     this.safetyCopies.set(fileName, this.register);
     return Promise.resolve();
   }
+  swapFails = false;
   swapInStaged(): Promise<void> {
+    if (this.swapFails) {
+      return Promise.reject(new Error("EBUSY"));
+    }
     if (this.staged !== null) {
       this.register = this.staged;
       this.staged = null;
@@ -127,7 +158,11 @@ class FakeDatabaseBackups implements DatabaseBackups {
 
 class FakeAuditLog implements AuditLog {
   readonly entries: AuditEntry[] = [];
+  appendFails = false;
   append(entry: AuditEntry): Promise<void> {
+    if (this.appendFails) {
+      return Promise.reject(new Error("SQLITE_READONLY"));
+    }
     this.entries.push(entry);
     return Promise.resolve();
   }
@@ -469,7 +504,7 @@ describe("applyStagedRestore", () => {
     const result = await applyStagedRestore(deps());
 
     const name = "fd-before-restore_2026-11-03_14-05-09_v0.5.0.db";
-    expect(result).toEqual({ safetyCopy: name });
+    expect(result).toEqual({ status: "restored", safetyCopy: name, unrecorded: null });
     expect(backups.safetyCopies.get(name)).toBe(REGISTER);
     expect(backups.register).toBe(OFFERED);
   });
@@ -488,16 +523,147 @@ describe("applyStagedRestore", () => {
       },
     ]);
   });
+
+  it("records why the swap failed and keeps the backup waiting", async () => {
+    backups.staged = OFFERED;
+    backups.swapFails = true;
+
+    const result = await applyStagedRestore(deps());
+
+    expect(result).toMatchObject({ status: "failed", code: "SWAP_FAILED" });
+    expect(backups.failure).toEqual({ code: "SWAP_FAILED", at: NOW });
+    expect(backups.staged).toBe(OFFERED);
+    expect(backups.register).toBe(REGISTER);
+    expect(audit.entries).toEqual([]);
+  });
+
+  it("says the safety copy failed when the register could not be copied aside", async () => {
+    backups.staged = OFFERED;
+    backups.safetyCopyFails = true;
+
+    const result = await applyStagedRestore(deps());
+
+    expect(result).toMatchObject({ status: "failed", code: "SAFETY_COPY_FAILED" });
+    expect(backups.failure).toEqual({ code: "SAFETY_COPY_FAILED", at: NOW });
+    expect(backups.staged).toBe(OFFERED);
+    expect(backups.register).toBe(REGISTER);
+  });
+
+  it("calls a failure before the safety copy unknown", async () => {
+    backups.staged = OFFERED;
+    backups.failure = { code: "SWAP_FAILED", at: new Date("2026-11-01T08:00:00.000Z") };
+    backups.clearingFails = true;
+
+    const result = await applyStagedRestore(deps());
+
+    expect(result).toMatchObject({ status: "failed", code: "UNKNOWN" });
+    expect(backups.failure).toEqual({ code: "UNKNOWN", at: NOW });
+    expect(backups.safetyCopies.size).toBe(0);
+  });
+
+  it("does not call a restore failed when only its log entry could not be written", async () => {
+    backups.staged = OFFERED;
+    audit.appendFails = true;
+
+    const result = await applyStagedRestore(deps());
+
+    expect(result).toMatchObject({
+      status: "restored",
+      safetyCopy: "fd-before-restore_2026-11-03_14-05-09_v0.5.0.db",
+    });
+    expect(result?.status === "restored" ? result.unrecorded : null).toBeInstanceOf(Error);
+    expect(backups.register).toBe(OFFERED);
+    expect(backups.failure).toBeNull();
+  });
+
+  it("clears an earlier failure once a later attempt succeeds", async () => {
+    backups.staged = OFFERED;
+    backups.failure = { code: "SWAP_FAILED", at: new Date("2026-11-01T08:00:00.000Z") };
+
+    await applyStagedRestore(deps());
+
+    expect(backups.failure).toBeNull();
+    expect(backups.register).toBe(OFFERED);
+  });
 });
 
 describe("readRestoreStatus", () => {
   it("names this start, so the browser sees when the restart has happened", async () => {
-    expect(await readRestoreStatus(deps())).toEqual({ bootId: "boot-1", staged: false });
+    expect(await readRestoreStatus(deps())).toEqual({
+      bootId: "boot-1",
+      staged: false,
+      failure: null,
+    });
   });
 
-  it("still reports a staged restore that a start failed to swap in", async () => {
+  it("reports a restore that waits for the next start without having failed", async () => {
     backups.staged = OFFERED;
 
-    expect(await readRestoreStatus(deps())).toEqual({ bootId: "boot-1", staged: true });
+    expect(await readRestoreStatus(deps())).toEqual({
+      bootId: "boot-1",
+      staged: true,
+      failure: null,
+    });
+  });
+
+  it("reports why a start failed to swap the waiting restore in", async () => {
+    backups.staged = OFFERED;
+    backups.failure = { code: "SWAP_FAILED", at: NOW };
+
+    expect(await readRestoreStatus(deps())).toEqual({
+      bootId: "boot-1",
+      staged: true,
+      failure: { code: "SWAP_FAILED", at: NOW },
+    });
+  });
+
+  it("ignores a failure note left behind once nothing waits any more", async () => {
+    backups.failure = { code: "SWAP_FAILED", at: NOW };
+
+    expect((await readRestoreStatus(deps())).failure).toBeNull();
+  });
+});
+
+describe("discardStagedRestore", () => {
+  it("discards a waiting backup and says so in the log", async () => {
+    backups.staged = OFFERED;
+    backups.failure = { code: "SWAP_FAILED", at: new Date("2026-11-01T08:00:00.000Z") };
+
+    await discardStagedRestore(deps());
+
+    expect(backups.staged).toBeNull();
+    expect(backups.failure).toBeNull();
+    expect(backups.register).toBe(REGISTER);
+    expect(audit.entries).toEqual([
+      { what: "backup.restoreDiscarded", changedFields: [], when: NOW, why: "failure=SWAP_FAILED" },
+    ]);
+  });
+
+  it("logs a discarded backup that had not failed with no reason", async () => {
+    backups.staged = OFFERED;
+
+    await discardStagedRestore(deps());
+
+    expect(audit.entries).toEqual([
+      { what: "backup.restoreDiscarded", changedFields: [], when: NOW, why: "" },
+    ]);
+  });
+
+  it("leaves the next start nothing to swap in", async () => {
+    backups.staged = OFFERED;
+
+    await discardStagedRestore(deps());
+
+    expect(await applyStagedRestore(deps())).toBeNull();
+    expect(backups.register).toBe(REGISTER);
+  });
+
+  it("logs nothing when no backup was waiting, as after a second tab discarded it", async () => {
+    backups.failure = { code: "SWAP_FAILED", at: NOW };
+
+    await discardStagedRestore(deps());
+
+    expect(audit.entries).toEqual([]);
+    expect(backups.failure).toBeNull();
   });
 });

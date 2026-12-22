@@ -2,18 +2,21 @@ import { execFile } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
-import { mkdir, open, readFile, readdir, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, readdir, rename, rm, stat, writeFile } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import { promisify } from "node:util";
 import { PrismaClient } from "@prisma/client";
+import { z } from "zod";
 import type {
   AuditEntry,
   BackupInspection,
   BackupSnapshot,
   CandidateSummary,
   DatabaseBackups,
+  RestoreFailure,
 } from "@/application/ports";
 import {
+  RESTORE_FAILURE_CODES,
   SAFETY_COPIES_KEPT,
   safetyCopiesToDelete,
   type MigrationRecord,
@@ -26,6 +29,9 @@ const SQLITE_HEADER = "SQLite format 3\u0000";
 
 /** The files SQLite may keep beside a database while, or after, it is open. */
 const SIDECARS = ["-wal", "-shm", "-journal"];
+
+/** The failure note as written; one a later version cannot read is shown as an unknown failure. */
+const failureNote = z.object({ code: z.enum(RESTORE_FAILURE_CODES), at: z.iso.datetime() });
 
 /** Runs `prisma migrate deploy` against one file. Injectable, so a test can make it fail. */
 export type MigrateDatabase = (databaseFile: string) => Promise<void>;
@@ -143,6 +149,7 @@ export class FileDatabaseBackups implements DatabaseBackups {
   private readonly databaseFile: string;
   private readonly candidateFile: string;
   private readonly stagedFile: string;
+  private readonly failureFile: string;
   private readonly migrationsDirectory: string;
   private readonly safetyCopyDirectory: string;
   private readonly migrate: MigrateDatabase | null;
@@ -152,6 +159,7 @@ export class FileDatabaseBackups implements DatabaseBackups {
     this.databaseFile = options.databaseFile;
     this.candidateFile = `${options.databaseFile}.restore-candidate`;
     this.stagedFile = `${options.databaseFile}.restore-staged`;
+    this.failureFile = `${options.databaseFile}.restore-failed`;
     this.migrationsDirectory = options.migrationsDirectory;
     this.safetyCopyDirectory = options.safetyCopyDirectory;
     this.migrate =
@@ -261,6 +269,37 @@ export class FileDatabaseBackups implements DatabaseBackups {
 
   hasStagedRestore(): Promise<boolean> {
     return Promise.resolve(existsSync(this.stagedFile));
+  }
+
+  async discardStaged(): Promise<void> {
+    await removeWithSidecars(this.stagedFile);
+  }
+
+  async recordRestoreFailure(failure: RestoreFailure): Promise<void> {
+    await writeFile(
+      this.failureFile,
+      JSON.stringify({ code: failure.code, at: failure.at.toISOString() }),
+    );
+  }
+
+  async restoreFailure(): Promise<RestoreFailure | null> {
+    if (!existsSync(this.failureFile)) {
+      return null;
+    }
+    let raw: unknown = null;
+    try {
+      raw = JSON.parse(await readFile(this.failureFile, "utf8"));
+    } catch {
+      // Unreadable is still a failure; it is only its reason that is lost.
+    }
+    const note = failureNote.safeParse(raw);
+    return note.success
+      ? { code: note.data.code, at: new Date(note.data.at) }
+      : { code: "UNKNOWN", at: (await stat(this.failureFile)).mtime };
+  }
+
+  async clearRestoreFailure(): Promise<void> {
+    await rm(this.failureFile, { force: true });
   }
 
   async preserveCurrent(fileName: string): Promise<void> {

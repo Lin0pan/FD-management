@@ -1,4 +1,4 @@
-import type { DatabaseBackups, ProcessControl } from "../ports";
+import type { DatabaseBackups, ProcessControl, RestoreFailure } from "../ports";
 
 export interface ReadRestoreStatusDeps {
   readonly backups: DatabaseBackups;
@@ -7,11 +7,21 @@ export interface ReadRestoreStatusDeps {
 
 export interface RestoreStatus {
   readonly bootId: string;
-  /** Still `true` after a restart means the start-up swap failed and the old register is in use. */
+  /** A restore waits for the next start — still `true` after a restart means the swap failed. */
   readonly staged: boolean;
+  /** Why the last start could not swap it in; `null` while nothing waits, whatever note is left. */
+  readonly failure: RestoreFailure | null;
 }
 
-/** What the browser polls while the software restarts after a restore has been staged. */
+/**
+ * What the browser polls while the software restarts after a restore has been staged, and what the
+ * settings screen shows on every visit until a waiting restore is swapped in or discarded.
+ */
 export async function readRestoreStatus(deps: ReadRestoreStatusDeps): Promise<RestoreStatus> {
-  return { bootId: deps.process.bootId, staged: await deps.backups.hasStagedRestore() };
+  const staged = await deps.backups.hasStagedRestore();
+  return {
+    bootId: deps.process.bootId,
+    staged,
+    failure: staged ? await deps.backups.restoreFailure() : null,
+  };
 }

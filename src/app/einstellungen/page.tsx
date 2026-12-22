@@ -5,6 +5,7 @@
  */
 
 import { readLastBackup } from "@/application/backup/read-last-backup";
+import { readRestoreStatus } from "@/application/backup/read-restore-status";
 import { readCampaignReminder } from "@/application/campaign/read-campaign-reminder";
 import {
   listSettingsVersions,
@@ -272,6 +273,7 @@ export default async function SettingsPage(): Promise<React.ReactElement> {
   const certificateTypes = await readCertificateTypes(settingsDeps);
   const campaignReminder = await readCampaignReminder(campaignReminderDeps);
   const lastBackup = await readLastBackup(backupDeps);
+  const restore = await readRestoreStatus(backupDeps);
 
   return (
     <main className={SHELL}>
@@ -331,7 +333,10 @@ export default async function SettingsPage(): Promise<React.ReactElement> {
         <h2 id="backup-heading" className="text-2xl font-bold">
           {de.settings.backup.heading}
         </h2>
-        <BackupPanel lastBackup={lastBackup === null ? null : germanDateTime(lastBackup)} />
+        <BackupPanel
+          lastBackup={lastBackup === null ? null : germanDateTime(lastBackup)}
+          waiting={restore.staged ? { failure: restore.failure?.code ?? null } : null}
+        />
       </section>
     </main>
   );

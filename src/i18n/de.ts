@@ -7,6 +7,7 @@
  * screen makes for itself — which is what puts one glyph in front of every balance at once.
  */
 
+import type { RestoreFailureCode } from "@/domain/backup/backup";
 import { balanceKind, type BalanceKind, type PaymentStanding } from "@/domain/distribution/balance";
 import { formatEuros } from "@/domain/money";
 
@@ -1774,7 +1775,22 @@ export const de = {
       /** The start-up swap failed: the old register is still in use and the backup still waits. */
       restoreFailed:
         "Die Sicherung konnte beim Neustart nicht eingespielt werden. Es gilt weiter der bisherige " +
-        "Stand. Der Grund steht im Protokoll der Software.",
+        "Stand.",
+      /** The step the swap failed in, as `fd.db.restore-failed` records it. */
+      restoreFailureReason: {
+        SAFETY_COPY_FAILED:
+          "Grund: Vom bisherigen Stand konnte keine Sicherheitskopie angelegt werden, zum Beispiel " +
+          "weil der Speicher voll ist.",
+        SWAP_FAILED:
+          "Grund: Die Sicherung konnte nicht an die Stelle des bisherigen Stands treten.",
+        UNKNOWN: "Grund: unbekannt. Näheres steht im Protokoll der Software.",
+      } satisfies Record<RestoreFailureCode, string>,
+      /** Staged, not swapped in, and nothing has failed — e.g. the software was stopped by hand. */
+      restoreWaiting:
+        "Eine geprüfte Sicherung wartet darauf, beim nächsten Start eingespielt zu werden.",
+      discardWaiting: "Wartende Sicherung verwerfen",
+      discardingWaiting: "Wird verworfen …",
+      discardWaitingFailed: "Die wartende Sicherung konnte nicht verworfen werden.",
       errors: {
         noFile: "Bitte eine Sicherungsdatei auswählen.",
         tooLarge: "Diese Datei ist zu groß für eine Sicherung dieser Software.",

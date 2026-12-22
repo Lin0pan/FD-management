@@ -3,6 +3,7 @@
  * `route.ts` may export nothing but its handlers.
  */
 
+import type { RestoreFailureCode } from "@/domain/backup/backup";
 import type { NoticeTier } from "../notice-tier";
 
 export interface Refused {
@@ -36,3 +37,8 @@ export type StageActionState =
     };
 
 export const initialCheckActionState: CheckActionState = { status: "idle" };
+
+/** A restore staged and not swapped in; `failure` is why the last start could not, if it tried. */
+export interface WaitingRestore {
+  readonly failure: RestoreFailureCode | null;
+}
