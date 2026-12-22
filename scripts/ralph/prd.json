@@ -119,7 +119,7 @@
         "Lint passes"
       ],
       "priority": 6,
-      "passes": false,
+      "passes": true,
       "notes": "Move the try/catch logic from src/instrumentation.ts into the use case, so instrumentation stays a thin call."
     },
     {

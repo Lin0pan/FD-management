@@ -723,3 +723,39 @@ under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exp
     `backup-check-error`, `backup-restore`, `backup-restore-cancel`, `backup-restore-session-running`,
     `backup-restore-error`, `backup-restarting`.
 ---
+
+## 2026-12-22 - US-006
+- `applyStagedRestore` owns the try/catch now and returns `StagedRestoreOutcome | null`:
+  `{ status: "restored", safetyCopy, unrecorded }` (the audit append's error, or null — the restore
+  stands) or `{ status: "failed", code, cause }`. The code is the step that failed: UNKNOWN until
+  the safety copy (clearing the previous note comes first), SAFETY_COPY_FAILED, SWAP_FAILED.
+  `instrumentation.ts` only logs the outcome; its own catch is for a note that cannot be written.
+- Codes: `RESTORE_FAILURE_CODES` / `RestoreFailureCode` in `src/domain/backup/backup.ts`. Port:
+  `RestoreFailure`, `discardStaged`, `recordRestoreFailure`, `restoreFailure`,
+  `clearRestoreFailure`. Adapter note `fd.db.restore-failed` = JSON `{ code, at }`, Zod-parsed; an
+  unreadable note reads as UNKNOWN at the file's mtime. Covered by `/data/*.db.restore-*`.
+- `readRestoreStatus` gains `failure`, reported only while something is staged (a stray note is
+  ignored). New `discardStagedRestore` (route `datensicherung/verwerfen/`, 204) writes
+  `backup.restoreDiscarded` with `why` `failure=<CODE>` or `""`, and nothing when no restore waited.
+- Panel: page passes `waiting: { failure } | null`; `WaitingRestoreNotice` puts the reason and the
+  discard button inside the `Notice` (children). After a restart, AwaitRestart reports `onSettled`
+  and the refreshed `waiting` takes over, so a failure shows with its reason and button.
+  Testids: `backup-restore-failed`, `backup-restore-waiting`, `backup-discard-waiting`,
+  `backup-discard-error`.
+- Verified on a scratch register under `next start`: recorded failure, waiting restore, discard
+  (file gone, audit entry), a real failing start (a FILE named `sicherheitskopien` → SAFETY_COPY_FAILED
+  with the cause in the log), then the retry swapping in and clearing the note.
+- Files: src/domain/backup/backup.ts, src/application/{ports.ts,backup/{apply-staged-restore.ts,
+  read-restore-status.ts,discard-staged-restore.ts,backup.test.ts}},
+  src/infrastructure/backup/database-backups{,.test}.ts, src/instrumentation.ts, src/i18n/de.ts,
+  src/app/einstellungen/{backup-panel.tsx,backup-state.ts,page.tsx,datensicherung/verwerfen/route.ts}
+- **Learnings for future iterations:**
+  - To see a start-up state on screen, start the server FIRST and write the staged file / note
+    afterwards — `next start` runs the swap in `instrumentation.ts` before it answers.
+  - Forcing a real SAFETY_COPY_FAILED: `touch <dir>/sicherheitskopien` (mkdir then hits EEXIST).
+  - US-011: audit keys now also include `backup.restoreDiscarded`; use-case count +1
+    (discardStagedRestore); the datensicherung routes are now seven (root, erhalten, pruefen,
+    einspielen, abbrechen, status, verwerfen).
+  - `campaign-reminder.spec.ts:254` flaked once on WebKit in a full run; it passed alone and in the
+    re-run.
+---
