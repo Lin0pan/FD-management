@@ -861,3 +861,32 @@ under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exp
   - US-011: chapter 07 says „Five specs share it" for the isolated register, but `ISOLATED_SPECS`
     lists nine — pre-existing drift, left for the documentation story.
 ---
+
+## 2026-12-22 - US-011
+- ADR-026 „Back up by download and restore by a checked swap at the next start" (Accepted, chapter 9
+  row and count „twenty-six"). Alternatives and consequences as the PRD's decisions 1–16 state them;
+  nothing argued beyond what the PRD records.
+- arc42: ch 03 (backup file as a context partner, diagram), ch 04 (consequence, open question
+  removed), ch 05 (recounted: 30 domain modules in six families, 72 use cases, fifteen ports, 18
+  infrastructure modules, fourteen screens + seven route handlers, `src/instrumentation.ts` as a
+  seventh infrastructure importer outside `src/app/`), ch 07 (watchdog paragraph, diagram, files
+  beside the register, backup/restore operations rows, old backup TODO gone, „Five specs" → nine
+  via `ISOLATED_SPECS`), ch 08 (audit: four entries, which register each lands in, third gap),
+  ch 10 Q6 (partial, what proves it), ch 11 (risk #1 rewritten, „Restore-Übung auf der
+  Test-Installation" row + `> **TODO:**` for its date under the table). Story range US-40 → US-48
+  in ch 01 and the README.
+- Root CLAUDE.md audit bullet; handout „Datensicherung" replaces „Sicherung" and „Wiederherstellen"
+  (which advised USB stick / another room — removed per AC); start step names `npm start` inside
+  the italic placeholder. `src/instrumentation.ts` cited `local_only/datensicherung` (not checked
+  in) → ADR-026.
+- Gates: lint (3 old warnings), typecheck, 1706 tests at 100%, build, arc42 check (2 TODOs: the
+  quota, the restore drill). e2e not re-run: docs and one comment only.
+- **Learnings for future iterations:**
+  - `arc42.py new-adr` stamps a wrong **Date** (2026-08-07 here) into the file while the index row
+    gets today's — fix the file's date by hand.
+  - `npm run format:check` warns on `tasks/prd-us-39…` and `prd-us-46…` on HEAD; lint-staged only
+    formats staged files, so it does not block a commit. Not this batch's.
+  - A `> **TODO:**` cannot live inside a table cell; put it directly under the table and name the row.
+  - The handout's „no npm scripts" rule and an AC asking it to name `npm start` meet in the italic
+    setup placeholder — the one place addressed to whoever installs it, not to DF.
+---
