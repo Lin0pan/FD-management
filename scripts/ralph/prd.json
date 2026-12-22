@@ -75,7 +75,7 @@
         "Lint passes"
       ],
       "priority": 4,
-      "passes": false,
+      "passes": true,
       "notes": "Application + infrastructure. The screen keeps working on the old flow until US-005; adapt the route/action minimally so it compiles (check then stage in one go is fine as a stopgap)."
     },
     {

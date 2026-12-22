@@ -657,3 +657,35 @@ under `scripts/start.mjs`. Do not stage a restore against `data/fd.db` while exp
   - `git stash` keeps untracked files in place, so a „does HEAD have this warning too" check with
     new files in the tree still compiles them — fine for lint, misleading for typecheck.
 ---
+
+## 2026-12-22 - US-004
+- `checkBackup(deps, content)` (new) receives the candidate, runs the prototype's checks and the
+  migration on the candidate, then reads `summariseCandidate()` and `candidateToken()`; any refusal
+  discards the candidate. Returns `{ takenAt, households, lastSessionStartedAt, migrationsApplied,
+  token }`. Writes no audit entry, touches neither the register nor a staged restore.
+- Token = SHA-256 of the candidate file **as it stands after the check** (migrated), not of the
+  uploaded bytes: it then names exactly what would be staged, and the port needs no stored state.
+  Reading the summary opens the file, so the token is taken last; an integration test proves the
+  read leaves the bytes unchanged.
+- `stageRestore(deps, token)` re-hashes and throws new `BackupCandidateChanged` (tier `error`) when
+  none waits or it differs; no re-check. Audit `why` is now `token=<sha>` (no `migrationsApplied`
+  any more — `StagedRestore` lost that field). `discardCheckedBackup(deps)` = „Abbrechen", no audit.
+- Port: `CandidateSummary`, `summariseCandidate()`, `candidateToken()`. Adapter summary reads the
+  newest backup.created, `customer.count` not ARCHIVED, and the last ended non-discarded session's
+  `startedAt` (ordered as `lastEnded` orders) through a Prisma client on the candidate.
+- Route `pruefen` is a stopgap: checkBackup then stageRestore(token) in one request; new de key
+  `errors.candidateChanged`. Smoke-tested on a scratch register under `next start`: a non-backup is
+  refused and leaves no candidate; a real backup is staged and the server stops.
+- Files: src/domain/errors.ts, src/app/notice-tier.ts, src/application/ports.ts,
+  src/application/backup/{check-backup.ts,discard-checked-backup.ts,stage-restore.ts,backup.test.ts},
+  src/infrastructure/backup/database-backups{,.test}.ts, src/i18n/de.ts,
+  src/app/einstellungen/datensicherung/pruefen/route.ts
+- **Learnings for future iterations:**
+  - US-005 needs two routes/actions where `pruefen` has one: check (upload → `BackupCheck` JSON) and
+    stage (token → restart), plus a discard. `lastSessionStartedAt` is an instant — format the day
+    with `germanDateTime`'s Berlin reading, not `germanDate` (UTC), per the patterns above.
+  - A „cannot happen" null in a use case (the token right after receiving) is usually a race worth
+    naming: here another tab's „Abbrechen" mid-check, tested with a fake flag rather than left as an
+    uncovered branch.
+  - Chapter 05's use-case count grows by two more (checkBackup, discardCheckedBackup) for US-011.
+---
