@@ -1,6 +1,6 @@
 /**
  * Runs once when the server starts, before it answers a request — the one moment nothing has opened
- * the register, so a staged restore is swapped in here (`local_only/datensicherung`).
+ * the register, so a staged restore is swapped in here (ADR-026).
  */
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") {
