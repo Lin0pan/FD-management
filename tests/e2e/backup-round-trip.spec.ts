@@ -82,7 +82,14 @@ const safetyCopies = (): string[] =>
 
 async function openPanel(page: Page): Promise<void> {
   // Without the `#datensicherung` the link uses: from that very URL, a `goto` to it only scrolls.
-  await page.goto("/einstellungen");
+  // A `goto` that aborts the `router.refresh()` after „Jetzt sichern" is interrupted by Next
+  // reloading this same URL — which lands where the `goto` was going, so it is waited out.
+  await page.goto("/einstellungen").catch(async (error: unknown) => {
+    if (!(error instanceof Error && error.message.includes("interrupted by another navigation"))) {
+      throw error;
+    }
+    await page.waitForLoadState();
+  });
   await hydrated(page.getByTestId("backup-create"));
 }
 
