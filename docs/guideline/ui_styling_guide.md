@@ -239,7 +239,7 @@ radio-group select table textarea`. Anything else: `npx shadcn@latest add <name>
   | `GROUP_STYLES`                | the RED / BLUE printed card                                            |
   | `FREE_SLOT_ACCENT`            | a customer number is free, somebody waits                              |
   | `CONFIRMATION_ACCENT`         | a write went through                                                   |
-  | `REFUSAL_ACCENT`              | a write was refused, nothing is broken                                 |
+  | `REFUSAL_ACCENT`              | a write was refused, nothing is broken; a backup is due (US-48.8)      |
   | `ERROR_ACCENT`                | a write failed and something is wrong                                  |
   | `CAMPAIGN_OUTSTANDING_ACCENT` | a household not yet ticked off the campaign reminder — never a verdict |
   | `PAYMENT_STANDING_STYLES`     | a hand-out was paid short, exactly or over                             |
@@ -793,3 +793,6 @@ glyph say that the screen does not already show?_
   lights up on hover.
 - **„Filtern" and „Filter zurücksetzen".** The first sits beside a search box already wearing a
   glyph; the second would spend `X` a third time for no gain.
+- **The backup reminder** on Start and beside the last Ausgabe (US-48.8). Amber standing state, not
+  an answer to a button, so `TriangleAlert` would say „refused" — and the sentence and its „Jetzt
+  sichern" button already say everything.

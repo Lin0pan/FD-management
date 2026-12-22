@@ -64,7 +64,10 @@ test.describe("Ausgabe", () => {
     // is rendered. Located by `data-slot` rather than by `role="alert"`, because Next injects a
     // route announcer carrying that role into every page client-side and it would count as one —
     // and `:visible`, because the last session's reopen confirmation is an `Alert` that sits in the
-    // markup inside a closed `<details>`.
-    await expect(page.locator('[data-slot="alert"]:visible')).toHaveCount(0);
+    // markup inside a closed `<details>`. The backup reminder beside it is standing state, not an
+    // answer to anything this URL asked (US-48.8).
+    await expect(
+      page.locator('[data-slot="alert"]:visible:not([data-testid="backup-reminder"])'),
+    ).toHaveCount(0);
   });
 });

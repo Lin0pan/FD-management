@@ -8,6 +8,7 @@
  */
 
 import type { RestoreFailureCode } from "@/domain/backup/backup";
+import type { BackupReminder } from "@/domain/backup/reminder";
 import { balanceKind, type BalanceKind, type PaymentStanding } from "@/domain/distribution/balance";
 import { formatEuros } from "@/domain/money";
 
@@ -1738,6 +1739,20 @@ export const de = {
       create: "Jetzt sichern",
       creating: "Wird gesichert …",
       createFailed: "Die Sicherung konnte nicht erstellt werden.",
+      /**
+       * The start page and the ended afternoon on /ausgabe both say this, off one helper so the two
+       * cannot drift (US-48.8). `UP_TO_DATE` is never shown, so it has no sentence.
+       */
+      reminder: (reminder: Exclude<BackupReminder, { kind: "UP_TO_DATE" }>): string => {
+        if (reminder.kind === "NEVER") {
+          return "Noch keine Sicherung.";
+        }
+        const { daysSince, sessionsEnded } = reminder;
+        const when =
+          daysSince === 0 ? "heute" : daysSince === 1 ? "vor 1 Tag" : `vor ${daysSince} Tagen`;
+        const sessions = sessionsEnded === 1 ? "1 Ausgabe" : `${sessionsEnded} Ausgaben`;
+        return `Letzte Sicherung ${when}, seitdem ${sessions}.`;
+      },
       restoreHeading: "Sicherung einspielen",
       file: "Sicherungsdatei",
       check: "Prüfen",
