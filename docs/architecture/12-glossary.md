@@ -1,6 +1,6 @@
 # 12. Glossary
 
-_Last reviewed: 2026-10-11_
+_Last reviewed: 2026-12-23_
 
 The words that carry a specific meaning here, and the German↔English mapping the codebase runs on:
 **identifiers are English, screens are German**, so almost every domain noun exists twice. Where the
@@ -43,25 +43,29 @@ two could be confused, the canonical form is the English identifier.
 
 ## Architecture terms
 
-| Term                    | Definition                                                                                                                                                                                | Aliases / notes                                                                             |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **Adapter**             | An implementation of a port, living only in `src/infrastructure/`                                                                                                                         | —                                                                                           |
-| **Composition root**    | A `deps.ts` file wiring adapters into a use case's dependencies. Exactly six exist, and they are the only files in `src/app/` that import infrastructure                                  | —                                                                                           |
-| **Derive, don't store** | The project's central rule: anything computable is computed at the point of use. Four argued exceptions exist                                                                             | [ADR-007](adr/007-derive-anything-computable-rather-than-storing-it.md)                     |
-| **Hexagonal-lite**      | This project's layering: `domain / application / infrastructure / app`, dependencies inwards only — without aggregates, events or CQRS. The "lite" is the point                           | [ADR-001](adr/001-layer-the-system-hexagonal-lite-and-enforce-the-boundary-in-the-build.md) |
-| **Port**                | An interface in `src/application/ports.ts` through which the core reaches persistence, time or the audit log. Twelve of them                                                              | —                                                                                           |
-| **Ralph**               | The autonomous agent loop in `scripts/ralph/` that implements PRD batches unattended. Other AI coding agents write code here too; Ralph is the one with a loop contract in the repository | A stakeholder — the ESLint boundary rules exist for unattended runs                         |
-| **Refusal**             | A notice tier: the system worked correctly and the answer is no. Distinct from an error, and decided from the error's _code_, never its German sentence                                   | —                                                                                           |
-| **Use case**            | One function in `src/application/` per user intention, taking `(deps, input)`. No classes, no DI container                                                                                | —                                                                                           |
+| Term                    | Definition                                                                                                                                                                                           | Aliases / notes                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Adapter**             | An implementation of a port, living only in `src/infrastructure/`                                                                                                                                    | —                                                                                                                  |
+| **Capability**          | One cohesive area of behaviour with a spec of its own, `openspec/specs/<capability>/spec.md`. Cut by domain behaviour, not by screen or by story                                                     | —                                                                                                                  |
+| **Change**              | An OpenSpec change folder `openspec/changes/us-NN-<slug>/`: a proposal, delta specs, a design and a task list. One per story, archived in the PR that implements it                                  | Named after the story it carries                                                                                   |
+| **Composition root**    | A `deps.ts` file wiring adapters into a use case's dependencies. Exactly six exist, and they are the only files in `src/app/` that import infrastructure                                             | —                                                                                                                  |
+| **Derive, don't store** | The project's central rule: anything computable is computed at the point of use. Four argued exceptions exist                                                                                        | [ADR-007](adr/007-derive-anything-computable-rather-than-storing-it.md)                                            |
+| **Hexagonal-lite**      | This project's layering: `domain / application / infrastructure / app`, dependencies inwards only — without aggregates, events or CQRS. The "lite" is the point                                      | [ADR-001](adr/001-layer-the-system-hexagonal-lite-and-enforce-the-boundary-in-the-build.md)                        |
+| **OpenSpec**            | The spec-driven workflow the software is specified with: `openspec/specs/` says how it behaves now, `openspec/changes/` holds the changes in flight, and archiving a change merges it into the specs | [ADR-027](adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md); the CLI is pinned and run as `npx openspec` |
+| **Port**                | An interface in `src/application/ports.ts` through which the core reaches persistence, time or the audit log. Twelve of them                                                                         | —                                                                                                                  |
+| **Ralph**               | **Historical.** The autonomous agent loop in `scripts/ralph/` that implemented PRD batches, one fresh context per sub-story, up to US-48. No longer run                                              | Superseded by OpenSpec ([ADR-027](adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md))                     |
+| **Refusal**             | A notice tier: the system worked correctly and the answer is no. Distinct from an error, and decided from the error's _code_, never its German sentence                                              | —                                                                                                                  |
+| **Spec**                | A capability's statement of current behaviour: requirements in SHALL/MUST, each with WHEN/THEN scenarios and a `Source:` line citing the PRDs and ADRs it rests on. Behaviour only                   | A change carries _delta_ specs (`ADDED`, `MODIFIED`, `REMOVED`)                                                    |
+| **Use case**            | One function in `src/application/` per user intention, taking `(deps, input)`. No classes, no DI container                                                                                           | —                                                                                                                  |
 
 ## Abbreviations
 
-| Term      | Definition                                                                                      |
-| --------- | ----------------------------------------------------------------------------------------------- |
-| **DF**    | _Delbrücker Füllhorn_, the food bank this software is for                                       |
-| **ADR**   | Architecture decision record — one decision, with the reasoning that was true when it was taken |
-| **PRD**   | Product requirements document; one per user story, in [`tasks/`](../../tasks/)                  |
-| **US-nn** | A numbered user story, e.g. US-26 (the price cap)                                               |
+| Term      | Definition                                                                                         |
+| --------- | -------------------------------------------------------------------------------------------------- |
+| **DF**    | _Delbrücker Füllhorn_, the food bank this software is for                                          |
+| **ADR**   | Architecture decision record — one decision, with the reasoning that was true when it was taken    |
+| **PRD**   | Product requirements document; one per user story up to US-48, in [`tasks/`](../../tasks/), frozen |
+| **US-nn** | A numbered user story, e.g. US-26 (the price cap)                                                  |
 
 ---
 

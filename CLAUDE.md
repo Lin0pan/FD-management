@@ -4,9 +4,9 @@ Software supporting the daily operations of the Delbrücker Füllhorn food bank,
 administration, eligibility checks, and food distribution tracking.
 
 This file is the **engineering standard** for the project. It is loaded automatically by every Claude
-Code session in this repository, including autonomous Ralph runs, so it is the one place these rules
-are stated. `CONTRIBUTING.md` covers human onboarding (setup, commands, why each gate exists);
-`scripts/ralph/CLAUDE.md` holds only the Ralph loop contract.
+Code session in this repository, so it is the one place these rules are stated. `CONTRIBUTING.md`
+covers human onboarding (setup, commands, why each gate exists); `openspec/config.yaml` holds only
+what shapes an OpenSpec change's artifacts (ADR-027).
 
 ## Orientation
 
@@ -14,10 +14,10 @@ are stated. `CONTRIBUTING.md` covers human onboarding (setup, commands, why each
 | ------------------------------------------------ | ----------------------------------------------- |
 | Why is the architecture the way it is?           | `docs/architecture/` — arc42 chapters + ADRs    |
 | How is the code organised, and what lives where? | `docs/architecture/05-building-block-view.md`   |
-| What must the software do?                       | `tasks/` (one PRD per user story)               |
+| What must the software do?                       | `openspec/specs/` — one spec per capability     |
 | What is the domain?                              | `docs/archiv/domain_analysis.md`                |
 | How is the dev setup and pipeline built?         | `docs/architecture/07-deployment-view.md`       |
-| What am I building next, story by story?         | `tasks/`                                        |
+| What am I building next, story by story?         | `openspec/changes/` — one change per story      |
 | How do I style a screen?                         | `docs/guideline/ui_styling_guide.md`            |
 | What goes wrong quietly in this directory?       | the `CLAUDE.md` beside the code — one per layer |
 | What does DF themselves get handed?              | `docs/handout/` (German, printable)             |
@@ -33,7 +33,9 @@ no check can see is a chapter that has quietly stopped being true.
 
 `docs/archiv/` holds the early material the build has overtaken — `domain_analysis.md` is still the
 best statement of DF's process, `user_stories_mvp.md` is an early MVP scope and **not current**.
-Read them as background, do not extend them, and treat `tasks/` as the record of what is required.
+Read them as background, do not extend them, and treat `openspec/specs/` as the record of what is
+required. **The baseline is pending:** until it lands, the specs are empty and the record is the PRDs
+in `tasks/` together with the code. `tasks/` is frozen as of US-48 — cite it, never edit it.
 
 ## What this project optimises for
 
@@ -208,10 +210,9 @@ settings screen reporting that nothing is configured.
 - **Small commits, one intent each.** A commit either refactors or changes behaviour — never both.
 - **Conventional commit messages:** `feat(domain): derive household composition from birthdates`.
   Subject in imperative, ≤72 chars. Use the body for _why_, not _what_ — the diff says what.
-- **Branch per unit of work**, rebase on `main`, squash-merge via PR. For hand-written changes that
-  is typically one story (`feat/us-01-register-customer`); for a Ralph run it is one PRD batch
-  (`ralph/us-01-register-customer`, see `scripts/ralph/prds/README.md`). `main` is ruleset-protected —
-  everything lands through a PR.
+- **Branch per unit of work**, rebase on `main`, squash-merge via PR. A story is the branch
+  `feat/us-NN-<slug>` and the OpenSpec change `us-NN-<slug>`, archived in the same PR as its code.
+  `main` is ruleset-protected — everything lands through a PR.
 - **Green before push.** Hooks run lint + unit tests; don't `--no-verify`.
 - Never commit `data/fd.db`, `.env`, or anything containing real customer data.
 
@@ -254,5 +255,5 @@ settings screen reporting that nothing is configured.
 ## Done means
 
 Tests written first for domain and application work, CI green, the architecture boundary intact,
-German strings in the dictionary, an audit entry wherever state changed, and documentation updated if
-a decision changed.
+German strings in the dictionary, an audit entry wherever state changed, documentation updated if a
+decision changed, and the OpenSpec change archived into the specs in the same PR.

@@ -1,15 +1,15 @@
 ---
 name: two-axis-review
-description: "Review a branch, PR or work-in-progress diff against FD-Management's own standard along two axes: Standards (does it follow CLAUDE.md, the styling guide and the architecture record?) and Spec (does it do what the story's PRD asked for?). Runs both as parallel sub-agents and reports them side by side, deliberately unmerged. Use when the user asks to review a branch, review the changes, review since X, review before opening the PR, or review a story's implementation."
+description: "Review a branch, PR or work-in-progress diff against FD-Management's own standard along two axes: Standards (does it follow CLAUDE.md, the styling guide and the architecture record?) and Spec (does it do what the story's OpenSpec change asked for?). Runs both as parallel sub-agents and reports them side by side, deliberately unmerged. Use when the user asks to review a branch, review the changes, review since X, review before opening the PR, or review a story's implementation."
 ---
 
 Two-axis review of the diff between `HEAD` and a fixed point:
 
 - **Standards**: does the code conform to this repository's documented standard?
-- **Spec**: does the code faithfully implement the PRD the story came from?
+- **Spec**: does the code faithfully implement the OpenSpec change the story came from?
 
 Each failure is invisible from the other side — code can honour every rule in CLAUDE.md and
-implement the wrong story, or match the PRD exactly while storing a derivable value. One reviewer
+implement the wrong story, or match the spec exactly while storing a derivable value. One reviewer
 holding both questions trades one away for the other, so the axes run as **parallel sub-agents** and
 are reported side by side, never merged or reranked.
 
@@ -31,21 +31,25 @@ spawning anything.
 
 ### 2. Identify the spec source
 
-The branch name carries the story. From `ralph/us-37-…` or `feat/us-37-…`, take `US-37` and read:
+The branch name carries the story. From `feat/us-49-…`, take `us-49` and read the OpenSpec change —
+`openspec/changes/us-49-*/`, or `openspec/changes/archive/*-us-49-*/` once it has been archived
+(it is archived in the same PR as its code, so a pre-PR review often finds it there):
 
-1. `tasks/prd-us-37-*.md` — the PRD. Its `## Functional requirements` are numbered **FR-N**, its
-   sub-stories (`### US-37.4`) carry `- [ ]` criteria. That numbering is the vocabulary findings cite.
-2. `scripts/ralph/prds/*-us-37-*.json` if one exists — the batch the Ralph loop ran, whose
-   `acceptanceCriteria` are sharper and whose `passes` field claims what was finished.
-3. Failing both, a US-NN reference in the commit messages, then a path the user passed.
+1. `specs/**/spec.md` — the delta specs. Each `### Requirement:` with its `#### Scenario:` blocks is
+   the vocabulary findings cite.
+2. `proposal.md` — what changes and, under its non-goals, what deliberately does not.
+3. `tasks.md` — whose ticked boxes claim what was finished; `design.md` for the decisions taken.
+4. For a story up to US-48, the frozen PRD `tasks/prd-us-NN-*.md` instead: `## Functional
+requirements` numbered **FR-N**, sub-stories carrying `- [ ]` criteria.
+5. Failing all of these, a US-NN reference in the commit messages, then a path the user passed.
 
-If nothing is found, ask. If there is no PRD, skip the Spec sub-agent and say so — a spec inferred
-from the diff only asks the code whether it agrees with itself.
+If nothing is found, ask. If there is no change and no PRD, skip the Spec sub-agent and say so — a
+spec inferred from the diff only asks the code whether it agrees with itself.
 
 ### 3. Identify the standards sources
 
 `CLAUDE.md` is the standard. Add whatever the diff touches: `docs/guideline/ui_styling_guide.md` for
-any `src/app/**` or `src/components/**` change (§8 text, §12 icons), `tasks/README.md`, the relevant
+any `src/app/**` or `src/components/**` change (§8 text, §12 icons), `openspec/config.yaml`, the relevant
 `docs/architecture/` chapter and any ADR the diff argues with.
 
 On top of those the Standards axis carries the **house baseline**: the rules this project holds that
@@ -106,13 +110,13 @@ confirm the document you cite actually says it, and check CLAUDE.md's documented
 anything you cannot quote. Report nothing ESLint, tsc, the coverage gate, the schema test or
 `arc42.py check` would catch. Under 500 words."
 
-**Spec sub-agent prompt** carries the diff command, the commit list, and the PRD and Ralph batch
-paths. The brief: "Report: (a) requirements and acceptance criteria the spec asked for that are
-missing or partial — cite the **FR-N** or the `- [ ]` line; (b) behaviour nobody asked for, checked
-against the PRD's `## Non-goals`, which makes most scope creep a fact rather than an opinion; (c)
-requirements that look implemented but whose implementation looks wrong; (d) where a Ralph batch
-exists, any criterion whose story is marked passing but which you cannot find in the diff. Quote the
-spec line for every finding. Under 400 words."
+**Spec sub-agent prompt** carries the diff command, the commit list, and the change's (or PRD's)
+paths. The brief: "Report: (a) requirements and scenarios the spec asked for that are missing or
+partial — cite the requirement and scenario name (or the **FR-N** / `- [ ]` line of a PRD); (b)
+behaviour nobody asked for, checked against the proposal's non-goals, which makes most scope creep a
+fact rather than an opinion; (c) requirements that look implemented but whose implementation looks
+wrong; (d) any task ticked in `tasks.md` that you cannot find in the diff. Quote the spec line for
+every finding. Under 400 words."
 
 ### 5. Aggregate
 

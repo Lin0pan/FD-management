@@ -52,7 +52,7 @@ npm-debug.log*
 # playwright-cli: per-session page snapshots, console logs and browser config, regenerated on every
 # UI verification. Every UI change is driven through it (docs/guideline/ui_styling_guide.md §11), so
 # these appear on any branch that touches a screen. Untracked and unignored, they would be swept into
-# whatever commit came next — which for a Ralph batch of UI stories is every commit.
+# whatever commit came next — which on a branch of UI work is every commit.
 /.playwright/
 /.playwright-cli/
 

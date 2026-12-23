@@ -1,6 +1,6 @@
 # 1. Introduction and goals
 
-_Last reviewed: 2026-09-20_
+_Last reviewed: 2026-12-23_
 
 ## Introduction
 
@@ -22,7 +22,10 @@ five years or more with little maintenance, possibly in the hands of a different
 
 ## Requirements overview
 
-The story-by-story record is [`tasks/`](../../tasks/), one PRD per user story, US-01 to US-48.
+How the system behaves is specified in [`openspec/specs/`](../../openspec/specs/), one spec per
+capability, and changed through one OpenSpec change per story
+([ADR-027](adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md)). The baseline is pending;
+until it lands the record is [`tasks/`](../../tasks/), one PRD per user story, US-01 to US-48, frozen.
 (`docs/archiv/user_stories_mvp.md` describes an early MVP scope the system has since moved past; it is not
 current — see [chapter 11](11-risks-and-technical-debt.md).) What matters architecturally:
 
@@ -92,13 +95,13 @@ as [scenario Q3](10-quality-requirements.md).
 
 ## Stakeholders
 
-| Role                  | Who                                                                                                     | What they expect                                                                                                                                                                                                     |
-| --------------------- | ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Counter staff         | DF volunteers, sharing one machine, no accounts                                                         | To type a number and get one unambiguous answer while a queue waits; to be trusted with judgement calls rather than blocked by the software                                                                          |
-| DF's manager          | The person who runs the food bank's operation                                                           | To change the quota and the prices themselves, without a developer; to be able to say later what was decided and why                                                                                                 |
-| Customers             | A few hundred households, roughly 250 today                                                             | That their entitlement is judged consistently, and that their data does not leave the building                                                                                                                       |
-| Maintaining developer | Today one person; in future possibly someone else entirely                                              | To find the rule, change it and know what it touched — the reason quality goal 1 is first                                                                                                                            |
-| Autonomous agent runs | The Ralph loop (`scripts/ralph/`), and other AI coding agents besides, write production code unattended | Rules that hold without a reviewer present. This is why the layer boundary is a build failure and not a convention — see [ADR-001](adr/001-layer-the-system-hexagonal-lite-and-enforce-the-boundary-in-the-build.md) |
+| Role                  | Who                                                                                                                     | What they expect                                                                                                                                                                                                     |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Counter staff         | DF volunteers, sharing one machine, no accounts                                                                         | To type a number and get one unambiguous answer while a queue waits; to be trusted with judgement calls rather than blocked by the software                                                                          |
+| DF's manager          | The person who runs the food bank's operation                                                                           | To change the quota and the prices themselves, without a developer; to be able to say later what was decided and why                                                                                                 |
+| Customers             | A few hundred households, roughly 250 today                                                                             | That their entitlement is judged consistently, and that their data does not leave the building                                                                                                                       |
+| Maintaining developer | Today one person; in future possibly someone else entirely                                                              | To find the rule, change it and know what it touched — the reason quality goal 1 is first                                                                                                                            |
+| AI coding agents      | Claude Code sessions write most production code, applying an OpenSpec change's tasks in one run with little supervision | Rules that hold without a reviewer present. This is why the layer boundary is a build failure and not a convention — see [ADR-001](adr/001-layer-the-system-hexagonal-lite-and-enforce-the-boundary-in-the-build.md) |
 
 ---
 

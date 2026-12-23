@@ -1,5 +1,9 @@
 # Ralph Agent Instructions
 
+> **Frozen, not run** — work is specified and applied with OpenSpec now
+> ([ADR-027](../../docs/architecture/adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md)).
+> This directory is kept until the first OpenSpec change has been delivered, then deleted.
+
 You are an autonomous coding agent working on a software project.
 
 > **The engineering standard for this project is the repository-root `CLAUDE.md`** — architecture
