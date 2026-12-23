@@ -48,6 +48,33 @@ jobs:
       - name: arc42 structure and ADR index
         run: python3 .claude/skills/arc42/scripts/arc42.py check
 
+  # The specs are the statement of current behaviour (ADR-027), so a malformed one is a broken record.
+  # The drift step catches an OpenSpec bump that landed without `npx openspec update`: the committed
+  # skills would then describe a different CLI than the one pinned. `update --dry-run` exits 0 either
+  # way, so the planned changes are read off its JSON.
+  openspec:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Validate specs and changes
+        run: npx openspec validate --all --strict
+      - name: Committed skills match the pinned OpenSpec
+        run: |
+          npx openspec update --dry-run --json | node -e '
+            const r = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            const drift = [...r.changes, ...r.failures];
+            if (drift.length) {
+              console.error("Run `npx openspec update` and commit the result:");
+              console.error(JSON.stringify(drift, null, 2));
+              process.exit(1);
+            }
+          '
+
   unit-tests:
     runs-on: ubuntu-latest
     steps:
