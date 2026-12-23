@@ -139,6 +139,8 @@ deliberately and say why in the commit; do not add an inline disable.
   and keeps it as `aria-label` off the same `de.ts` key — never a text character, which would land in
   the accessible name. One glyph means one thing application-wide, registered in
   `docs/guideline/ui_styling_guide.md` §12 along with the places an icon is deliberately refused.
+- `Customer.id` is identity and the target of every foreign key. The `1..N` customer number is a
+  reusable **slot**, not an identity — a household can be moved off it (ADR-008, US-30).
 - Prefer pure functions and value objects (`CardNumber`) over primitives passed around.
 - `list[0]` types as present — there is no `noUncheckedIndexedAccess` — so reach for `list.at(0)`
   and let `??` state the fallback a value really has.
