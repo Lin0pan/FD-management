@@ -51,7 +51,8 @@ jobs:
   # The specs are the statement of current behaviour (ADR-027), so a malformed one is a broken record.
   # The drift step catches an OpenSpec bump that landed without `npx openspec update`: the committed
   # skills would then describe a different CLI than the one pinned. `update --dry-run` exits 0 either
-  # way, so the planned changes are read off its JSON.
+  # way, so the planned changes are read off its JSON — repo paths only: on a fresh runner it also
+  # plans to create the per-user `~/.config/openspec/config.json`, which no commit could provide.
   openspec:
     runs-on: ubuntu-latest
     steps:
@@ -67,7 +68,8 @@ jobs:
         run: |
           npx openspec update --dry-run --json | node -e '
             const r = JSON.parse(require("fs").readFileSync(0, "utf8"));
-            const drift = [...r.changes, ...r.failures];
+            const inRepo = (p) => !p.startsWith("~") && !require("path").isAbsolute(p);
+            const drift = [...r.changes, ...r.failures].filter((c) => inRepo(c.path ?? ""));
             if (drift.length) {
               console.error("Run `npx openspec update` and commit the result:");
               console.error(JSON.stringify(drift, null, 2));
