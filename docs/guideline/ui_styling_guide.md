@@ -631,7 +631,8 @@ it. Playwright is the only thing that will tell you.
   `playwright-cli` is how you find out whether the screen is any good.
 
   ```bash
-  pkill -f next-server; npm run build && npm run start -- --port 3100 &
+  ps aux | grep "[n]ext-server"   # kill any leftover by pid — `pkill -f` can kill your own shell
+  npm run build && npm run start -- --port 3100 &
   playwright-cli open http://127.0.0.1:3100/<route>
   playwright-cli snapshot     # read this, not just the screenshot
   playwright-cli console      # must be 0 errors

@@ -10,16 +10,17 @@ are stated. `CONTRIBUTING.md` covers human onboarding (setup, commands, why each
 
 ## Orientation
 
-| Question                                         | Document                                      |
-| ------------------------------------------------ | --------------------------------------------- |
-| Why is the architecture the way it is?           | `docs/architecture/` — arc42 chapters + ADRs  |
-| How is the code organised, and what lives where? | `docs/architecture/05-building-block-view.md` |
-| What must the software do?                       | `tasks/` (one PRD per user story)             |
-| What is the domain?                              | `docs/archiv/domain_analysis.md`              |
-| How is the dev setup and pipeline built?         | `docs/architecture/07-deployment-view.md`     |
-| What am I building next, story by story?         | `tasks/`                                      |
-| How do I style a screen?                         | `docs/guideline/ui_styling_guide.md`          |
-| What does DF themselves get handed?              | `docs/handout/` (German, printable)           |
+| Question                                         | Document                                        |
+| ------------------------------------------------ | ----------------------------------------------- |
+| Why is the architecture the way it is?           | `docs/architecture/` — arc42 chapters + ADRs    |
+| How is the code organised, and what lives where? | `docs/architecture/05-building-block-view.md`   |
+| What must the software do?                       | `tasks/` (one PRD per user story)               |
+| What is the domain?                              | `docs/archiv/domain_analysis.md`                |
+| How is the dev setup and pipeline built?         | `docs/architecture/07-deployment-view.md`       |
+| What am I building next, story by story?         | `tasks/`                                        |
+| How do I style a screen?                         | `docs/guideline/ui_styling_guide.md`            |
+| What goes wrong quietly in this directory?       | the `CLAUDE.md` beside the code — one per layer |
+| What does DF themselves get handed?              | `docs/handout/` (German, printable)             |
 
 `docs/architecture/` is the architecture record: a change that makes a chapter wrong updates that
 chapter in the same PR, and a hard-to-reverse choice gets an ADR. **That work is driven with the
@@ -139,6 +140,8 @@ deliberately and say why in the commit; do not add an inline disable.
   the accessible name. One glyph means one thing application-wide, registered in
   `docs/guideline/ui_styling_guide.md` §12 along with the places an icon is deliberately refused.
 - Prefer pure functions and value objects (`CardNumber`) over primitives passed around.
+- `list[0]` types as present — there is no `noUncheckedIndexedAccess` — so reach for `list.at(0)`
+  and let `??` state the fallback a value really has.
 - Formatting and import order are Prettier's and ESLint's job — never argue about them in review.
 
 ## Testing
@@ -173,6 +176,13 @@ deliberately and say why in the commit; do not add an inline disable.
   registers of its own (`tests/e2e/registers.ts`, ADR-012). Never branch on `browserName` in `src/`
   — if the engines disagree, the markup is what is wrong. WebKit is **not** Safari, so UI work also
   needs one look in real Safari on a Mac; the macOS date picker is beyond what CI can see.
+- **A test proving that something does not change passes on its first run, and that is the
+  deliverable.** Run the new tests before implementing, so which ones are red is a fact.
+- **A green `tsc` does not close a wide change.** A `toEqual` on a whole record fails only at run
+  time when the type gains a field; `tsconfig` includes `tests/`, so a deleted `de.ts` key or a
+  renamed Prisma column breaks the specs quoting it — delete them in one commit. Find the files with
+  `npm run typecheck 2>&1 | grep -oE "^[^(]+\.tsx?" | sort -u`, never filtered on `^src/`, which hides
+  `prisma/demo-seed.ts`; then run the unit suite and both engines.
 
 ## Database migrations
 

@@ -51,10 +51,8 @@ const TODAY = "2026-01-08T09:00:00.000Z";
  * the control offers `1..quotaN`, and a number nobody may pick could not be chosen twice. It is
  * **odd, and therefore RED** (US-31), which is what lets the successor's card be cleared at the RED
  * session this spec starts — the group is not a second thing to choose any more, it is what this
- * number is. 237 is free of every band named in `scripts/ralph/progress.txt`: counter
- * (201–209, 239), allowance (211), serve (213–219), number change (221–229), reminders (231) and
- * registration (232–236) are the only ones below 240, and the low sequence the allocating specs
- * consume is nowhere near it.
+ * number is. 237 is free of every other spec's band (the sweep in `tests/e2e/CLAUDE.md`), and the
+ * low sequence the allocating specs consume is nowhere near it.
  */
 const SLOT = 237;
 
