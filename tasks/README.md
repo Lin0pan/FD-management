@@ -1,45 +1,19 @@
 # PRDs — FD-Management MVP
 
+> **Frozen as of US-48 (2026-12-23), [ADR-027](../docs/architecture/adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md).**
+> How the system behaves now is [`openspec/specs/`](../openspec/specs/) (baseline pending — until
+> it lands, these PRDs and the code); new work is an OpenSpec change in
+> [`openspec/changes/`](../openspec/changes/), numbered on from US-49. These PRDs are the
+> record of what was asked for, story by story — cite them, do not edit them.
+
 One PRD per user story from [`docs/archiv/user_stories_mvp.md`](../docs/archiv/user_stories_mvp.md). The `docs/`
 folder is the source of truth for _what DF needs_ and is never edited by this folder; these documents
 are the implementation-facing translation of it.
 
 ## Conventions shared by every PRD
 
-**Layered vertical slice.** Each PRD decomposes its story into sub-stories that follow the build
-order the layering implies ([chapter 5](../docs/architecture/05-building-block-view.md)):
-
-1. **Domain** (`src/domain/**`) — pure TypeScript, zero I/O, strict TDD, invariant-breaking test
-   first. Covered by the 100% Vitest coverage gate.
-2. **Ports & use case** (`src/application/**`) — one file per business action, TDD against
-   hand-written fakes (never a mock library). Also under the 100% gate.
-3. **Infrastructure** (`src/infrastructure/prisma/**`, `prisma/schema.prisma` + migration) —
-   the only layer that knows Prisma, the filesystem or the wall clock. Thin integration tests
-   against a throwaway SQLite file.
-4. **Presentation** (`src/app/**`, `src/i18n/de.ts`) — Next.js route or server action: validate
-   with Zod, call exactly one use case, render. German strings live only in the dictionary.
-5. **E2E** (`tests/e2e/**`) — Playwright against the built app.
-
-**Definition of done for every sub-story** (assume these even where not repeated):
-
-- [ ] `npm run lint` passes
-- [ ] `npm run typecheck` passes
-- [ ] `npm run test:coverage` passes (domain + application stay at 100%)
-- [ ] New behaviour is covered by a test written **before** the implementation
-- [ ] UI sub-stories additionally: verify in the browser using the dev-browser skill
-
-**Non-negotiable project rules** (from `CLAUDE.md`):
-
-- Money is **integer cents**, formatted via `src/domain/money.ts`. Never a float.
-- Time comes from the **`Clock` port**, never `new Date()` in domain or application code.
-- Grown-up/children counts are **derived from birthdates on every read**, never stored.
-- Policy values are **data**, not constants — a change applies immediately and is kept as history.
-- No actor is ever recorded — DF has no login, so records say _what / when / why_, never _who_.
-- `Customer.id` (surrogate int) is identity and the target of every FK; the `1..N` customer number
-  is a **reusable slot attribute**, not an identity — a household may be **moved from one slot to
-  another** (US-30), which is the strongest statement of that rule there is: a thing a household can
-  be moved off is plainly not what identifies them.
-- German UI, English code.
+Now the root [`CLAUDE.md`](../CLAUDE.md) — the engineering standard and the definition of done — and,
+for the shape of a change, [`openspec/config.yaml`](../openspec/config.yaml).
 
 ## Seed values
 

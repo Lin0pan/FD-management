@@ -144,7 +144,7 @@ logic _down_ — logic in `app/` is a smell.
 
 ## CI pipeline (`.github/workflows/ci.yml`)
 
-Five jobs run on every PR to `main`. Wire **`lint-and-typecheck`, `unit-tests`, `build` and
+Seven jobs run on every PR to `main`. Wire **`lint-and-typecheck`, `unit-tests`, `build` and
 `e2e-tests`** as the required branch-protection checks — `e2e-tests` is a thin aggregate over the
 `e2e` matrix, and it exists precisely so the required context does not change when an engine is
 added:
@@ -156,6 +156,8 @@ added:
 | `build`              | `next build`                                                                                                      |
 | `e2e` (matrix)       | Playwright vs. the built app + fresh seeded SQLite files — **one leg per engine** (Chromium, WebKit), in parallel |
 | `e2e-tests`          | Aggregates the two legs into the single check `main` requires                                                     |
+| `docs-check`         | `arc42.py check` over `docs/architecture/`                                                                        |
+| `openspec`           | `openspec validate --all --strict`, and the committed skills match the pinned OpenSpec version                    |
 
 CodeQL, Dependabot, and GitHub secret scanning run alongside.
 
@@ -177,11 +179,42 @@ CodeQL, Dependabot, and GitHub secret scanning run alongside.
   change applies immediately; superseded versions are kept as history.
 - **Money is integer cents, never floats.** See `src/domain/money.ts`.
 
+## Specifying work with OpenSpec
+
+What the software must do is specified with [OpenSpec](https://github.com/Fission-AI/OpenSpec)
+([ADR-027](./docs/architecture/adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md)).
+`openspec/specs/` states how the system behaves **now**, one spec per capability; `openspec/changes/`
+holds the changes in flight, each with a proposal, delta specs, a design and a task list. Archiving a
+change merges its deltas into the specs. The PRDs in `tasks/` (US-01 to US-48) are frozen: read them
+for the history of a rule, never edit them.
+
+The CLI is a pinned devDependency, so always run it as `npx openspec`. Its agent skills are
+committed under `.agents/skills/` (linked from `.claude/skills/`) and are driven from Claude Code:
+`/openspec-explore` → `/openspec-propose` → `/openspec-apply-change` → `/openspec-archive-change`.
+The project's rules for each artifact are in [`openspec/config.yaml`](./openspec/config.yaml).
+
+**Turn telemetry off once per machine.** OpenSpec reports usage by default, and the setting is
+per user, not per project — there is no key the repository could set for you:
+
+```bash
+npx openspec config set telemetry.enabled false   # or export OPENSPEC_TELEMETRY=0
+```
+
+CI turns it off by itself.
+
+**An OpenSpec bump is never just the version number.** When Dependabot (or you) raises
+`@fission-ai/openspec`, run `npx openspec update` in the same PR and commit the refreshed
+`.agents/skills/`; the `openspec` CI job fails while the committed skills describe a different
+version than the one pinned. Read the release notes too — the tool releases weekly, and 2.0 renamed
+every command.
+
 ## Making a change
 
-1. Branch off `main`.
-2. Write the failing test first for domain/application work.
-3. Keep the change small and the layers clean.
+1. Branch off `main` as `feat/us-NN-<slug>`, and name the OpenSpec change `us-NN-<slug>` — the story
+   number is the key commits, ADRs and code comments share.
+2. Explore and propose the change; review the proposal, specs, design and tasks before any code.
+3. Apply it: write the failing test first for domain/application work, keep the layers clean.
 4. `npm run lint && npm run typecheck && npm run test:coverage && npm run build` locally. If the
    change touched the UI, run `npm run test:e2e` **and** `npm run test:e2e:webkit`.
-5. Open a PR; ensure every CI check is green before merge — both `e2e` legs included.
+5. Archive the change as the last commit, then open the PR — code and its spec land together.
+   Ensure every CI check is green before merge — both `e2e` legs included.

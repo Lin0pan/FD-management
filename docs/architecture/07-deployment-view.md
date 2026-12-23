@@ -1,6 +1,6 @@
 # 7. Deployment view
 
-_Last reviewed: 2026-12-22_
+_Last reviewed: 2026-12-23_
 
 There is one production node and it is a laptop. That is the design, not a stage on the way to
 something else — see [ADR-002](adr/002-store-the-register-in-a-single-sqlite-file.md) and
@@ -141,8 +141,8 @@ service to authenticate to.
 
 ## Build pipeline
 
-`.github/workflows/ci.yml`, on every push to `main` and every PR into it. All on `ubuntu-latest`,
-all doing `npm ci` then `npx prisma generate`. The end-to-end work is a matrix job `e2e` with one leg
+`.github/workflows/ci.yml`, on every push to `main` and every PR into it. All on `ubuntu-latest`;
+every job that compiles or tests the app does `npm ci` then `npx prisma generate`. The end-to-end work is a matrix job `e2e` with one leg
 per engine, plus a tiny aggregate job named **`e2e-tests`** that gates on it — because a matrix
 publishes a check per _leg_ (`e2e (chromium)`), never one under the job's own name, and
 `e2e-tests` is the context `main`'s ruleset requires. Without the aggregate the required check is
@@ -153,6 +153,8 @@ never produced and every PR blocks on a report that cannot arrive:
 | `lint-and-typecheck`        | `npm run lint` (**including the architecture boundary rules**), `npm run typecheck`, `npx prisma validate`                                                                                                   |
 | `unit-tests`                | `npm run test:coverage` — the 100 % gate on `src/domain` and `src/application`                                                                                                                               |
 | `build`                     | `npm run build`                                                                                                                                                                                              |
+| `docs-check`                | `arc42.py check` over `docs/architecture/` — Python standard library only, no `npm ci`                                                                                                                       |
+| `openspec`                  | `npx openspec validate --all --strict`, and the committed OpenSpec skills match the pinned CLI ([ADR-027](adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md))                                       |
 | `e2e-tests` (needs `build`) | Playwright against the built app on fresh SQLite files, **once per supported engine** (Chromium, WebKit) in parallel legs with `fail-fast: false`; each leg uploads its own report as an artifact for 7 days |
 
 A workflow-level dummy `DATABASE_URL` exists only so `prisma validate` and `next build` can resolve

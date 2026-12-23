@@ -1,0 +1,50 @@
+schema: spec-driven
+skillsScope: project
+
+# Only what is specific to OpenSpec artifacts lives here. The engineering standard is the root
+# CLAUDE.md, loaded by every session; repeating it here would be a second copy (ADR-027).
+context: |
+  The engineering standard is the root CLAUDE.md: architecture rules, coding style, testing,
+  audit entries, Git conventions and "Done means". Follow it; do not restate it in artifacts.
+  Write every artifact in English, like the code. Quote UI strings in German, exactly as they
+  appear in src/i18n/de.ts.
+  A change is named us-NN-<slug>, its branch feat/us-NN-<slug>. The story number continues the
+  frozen PRDs in tasks/ and is the key shared by commits, ADRs and code comments. tasks/ is a
+  read-only record of US-01..US-48: cite it, never edit it.
+  Specs hold behaviour only. Architecture stays in docs/architecture/, rationale in the ADRs; a
+  spec cites them and does not repeat them.
+
+rules:
+  proposal:
+    - "Open What Changes with how things stand today: what the system does now, in the user's terms, so the change reads as a difference from it."
+    - State the non-goals explicitly — what a reader could expect from this change and will not get.
+    - Name the users affected (the counter, the office, DF's board) where it is not obvious.
+  specs:
+    - "Every requirement ends its description with a Source line citing what it rests on, e.g. `Source: US-31, ADR-017`. A new requirement cites its own change: `Source: US-49`."
+    - "A scenario states observable behaviour — what a user sees or the system records. Type, field and function names belong in design.md or tasks.md, never in a scenario."
+    - "A time-dependent rule gets boundary scenarios: the day before, the day of and the day after, and 29 February where a date can fall on it."
+    - Money in a scenario is written in euros as the UI shows it (`12,50 €`); policy values (prices, cap, quota) are named as settings, never as fixed numbers.
+    - "Where the change contradicts a frozen PRD, an ADR or the code, say so in a `> **TODO:**` line instead of choosing silently."
+  design:
+    - "Record every decision settled during explore as its own Decision, with the alternative it beat and why."
+    - A hard-to-reverse decision also gets an ADR via the record-adr skill; the design cites the ADR and does not repeat its argument.
+    - "Name the audit entry for every state change, or the deliberate gap and why (CLAUDE.md, Don'ts)."
+    - Say whether docs/architecture/ chapters become wrong and which ones.
+  tasks:
+    - "Group tasks in layer order: domain → application → infrastructure → app → docs. Each group lands its own tests: test-first in domain and application, integration tests in infrastructure, and the Playwright spec (both engines) in the app group that builds the screen."
+    - Every UI task includes a look with the playwright-cli skill, German strings in src/i18n/de.ts, and the styling guide sections it touches.
+    - Every task that changes state includes its audit entry, unless the design records the gap.
+    - "A schema change says whether it regenerates the migration history or appends one (CLAUDE.md, Database migrations)."
+    - The docs group updates the arc42 chapters the design named and the handout in docs/handout/ where DF's routine changes.
+
+operations:
+  apply:
+    guidance:
+      - Work one task group at a time. Domain and application tasks are strict TDD — red, green, refactor — against hand-written fakes.
+      - "Before ticking a group off, run the gates and get them green: `npm run lint && npm run typecheck && npm run test:coverage && npm run build`. Run `npm run test:e2e` and `npm run test:e2e:webkit` when the group touched the UI (stop any running dev server first)."
+      - Commit each task group separately with a conventional commit message; a commit refactors or changes behaviour, never both.
+      - Stop and ask when a task would contradict the specs, the root CLAUDE.md or an ADR — do not work around it.
+  archive:
+    guidance:
+      - Archive in the same PR as the code, as the last commit before opening it, so main never holds code without its spec or a spec without its code.
+      - Run `npx openspec validate --all --strict` after archiving and fix what it reports.
