@@ -349,6 +349,35 @@ test.describe("Aktionserinnerung", () => {
     await filterByReminder(page, "Weihnachtstüte", "abgehakt");
     expect(await listedNumbers(page)).toEqual([NUMBERS.blocked]);
 
+    // Named in the form's order, after the group.
+    const unticked = de.customerList.filterClauses.campaignReminder(
+      "Weihnachtstüte",
+      de.customerList.filters.campaignReminder.UNTICKED,
+    );
+    await page.getByTestId("group-filter").selectOption("RED");
+    await filterByReminder(page, "Weihnachtstüte", "offen");
+    await expect(page.getByTestId("customer-list-filters")).toHaveText(
+      filterLine(
+        de.customerList.filterClauses.group(de.customers.groups.RED),
+        unticked,
+        de.customerList.filterClauses.archivedIncluded,
+      ),
+    );
+
+    // Archived households asked for by status: none takes part, and the message says what was asked.
+    await page.getByTestId("group-filter").selectOption("");
+    await page.getByTestId("status-filter").selectOption("ARCHIVED");
+    await filterByReminder(page, "Weihnachtstüte", "offen");
+    await expect(page.getByTestId("customer-list-empty")).toHaveText(
+      de.customerList.empty.filtered(
+        [
+          de.customerList.filterClauses.status(de.customers.status.ARCHIVED),
+          unticked,
+          de.customerList.filterClauses.archivedIncluded,
+        ].join(", "),
+      ),
+    );
+
     await page.getByRole("link", { name: de.customerList.filters.reset, exact: true }).click();
     await expect(page).toHaveURL(/\/kunden$/);
     await expect(page.getByTestId("campaign-reminder-filter")).toHaveValue("");
