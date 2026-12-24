@@ -306,8 +306,14 @@ describe("readCounterRoster", () => {
   let settings: FakeSettingsRepository;
   const clock: Clock = { now: () => new Date(RED_DISTRIBUTION_DAY) };
 
+  /** The roster never filters by the campaign reminder; the list's deps still carry it (US-49). */
+  const campaignReminders = {
+    findActive: () => Promise.resolve(null),
+    receivedCustomerIds: () => Promise.resolve(new Set<number>()),
+  };
+
   function deps() {
-    return { customers, records, sessions, settings, clock };
+    return { customers, records, sessions, settings, campaignReminders, clock };
   }
 
   function numbers(rows: ReadonlyArray<{ readonly customerNumber: number }>): number[] {

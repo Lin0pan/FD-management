@@ -14,13 +14,13 @@ No infrastructure group: no port, adapter or schema changes (design D5), so no m
 
 ## 2. Application — `listCustomers` filters by the reminder
 
-- [ ] 2.1 Test-first in `list-customers.test.ts` against a hand-written fake
+- [x] 2.1 Test-first in `list-customers.test.ts` against a hand-written fake
       `CampaignReminderRepository`: the view names the reminder on (`campaignReminder: { name }`) and
       `null` while none is; „abgehakt" / „nicht abgehakt" narrow the rows; their counts equal the
       progress' x and y − x; an archived household with a tick is listed under neither, with
       `includeArchived` and with `status: ["ARCHIVED"]`; the input is ignored while no reminder is
       on; it combines by AND with `group`
-- [ ] 2.2 Implement: `ListCustomersInput.campaignReminder`, `ListCustomersDeps.campaignReminders`
+- [x] 2.2 Implement: `ListCustomersInput.campaignReminder`, `ListCustomersDeps.campaignReminders`
       (`Pick<…, "findActive" | "receivedCustomerIds">`), `CustomerListView.campaignReminder`;
       `receivedCustomerIds` read only when a reminder is on and the filter set. Gates green:
       `npm run lint && npm run typecheck && npm run test:coverage && npm run build`
