@@ -195,6 +195,11 @@ radio-group select table textarea`. Anything else: `npx shadcn@latest add <name>
   and in a flex row, and the only input that escapes one is a word with nowhere to break. The
   household's printed card (`/kunden/[id]/karte`) is the hard case of the same rule: it is the
   document they are handed, so it wraps and is never cut.
+- **A filter label in a grid of several columns is a column too.** The campaign reminder's filter on
+  `/kunden` is labelled with DF's name for it, up to 40 characters, and a wrapped label drops its
+  control below the rest of the row. Beside other fields it is cut (`sm:truncate`, the whole name
+  in `title`); on a phone's single column it wraps. It stays whole in its accessible name and in
+  „Gefiltert: …" (US-49).
 - **Empty state is an `<Alert role="status">`** inside the card the list would have filled, naming
   the filters in force. "Not configured yet" is a gentler state of its own that points at
   `/einstellungen`; it is not an error screen.
