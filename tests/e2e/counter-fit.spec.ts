@@ -29,7 +29,7 @@ const prisma = new PrismaClient({ datasourceUrl: `file:${resolve(ISOLATED.databa
 const NUMBERS = { main: 11, served: 13, blocked: 15 } as const;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** On the real clock, so the certificates are dated from it (`progress.txt`: session.spec.ts). */
+/** On the real clock, so the certificates are dated from it, as `session.spec.ts` argues. */
 const EXPIRED_CERTIFICATE = new Date(Date.now() - 7 * DAY_MS);
 const VALID_CERTIFICATE = new Date(Date.now() + 365 * DAY_MS);
 const GROWN_UP_BIRTH_DATE = new Date("1985-02-11T00:00:00.000Z");

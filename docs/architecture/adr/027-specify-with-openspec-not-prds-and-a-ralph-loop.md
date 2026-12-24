@@ -66,6 +66,13 @@ the Ralph loop is no longer run.
   `verify-change`) are built after the first change; `scripts/ralph/` and the `ralph-skills` plugin
   are removed once that change has been delivered.
 
+> **Note (2026-12-24).** The follow-up came true. US-49 (#188) was the first change delivered
+> through OpenSpec; the two-axis review now runs automatically once apply completes, as a lifecycle
+> action in `openspec/config.yaml` (#189), and `verify-change` stays off because that review covers
+> it. `scripts/ralph/` is deleted — git history keeps it, and the frozen PRDs still cite its paths
+> — and the `ralph-skills` plugin is removed from the developer's user config. The decision stands
+> unamended.
+
 ## More information
 
 - Supersedes the smaller decision of 2026-07-22, "Ralph runs one PRD batch per branch and PR", in
