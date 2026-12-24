@@ -49,15 +49,15 @@ request.
 
 This tree is the **architecture record**. The other documents each keep a distinct job:
 
-| Document                                                                 | Job                                                                                                                                              |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [`docs/archiv/domain_analysis.md`](../archiv/domain_analysis.md)         | DF's process as it is run today — the source material                                                                                            |
-| [`openspec/specs/`](../../openspec/specs/)                               | What the software must do now, one spec per capability ([ADR-027](adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md)). Baseline pending |
-| [`tasks/`](../../tasks/)                                                 | What the software was asked to do, story by story — one PRD each, US-01 to US-48. Frozen                                                         |
-| [`docs/guideline/ui_styling_guide.md`](../guideline/ui_styling_guide.md) | How to build a screen. Still the whole UI standard                                                                                               |
-| [`CLAUDE.md`](../../CLAUDE.md)                                           | The binding engineering standard for anyone, human or agent, writing code here                                                                   |
-| [`docs/archiv/user_stories_mvp.md`](../archiv/user_stories_mvp.md)       | **Not current.** An early MVP scope the system has moved past; `openspec/specs/` is the record                                                   |
-| [`docs/handout/`](../handout/README.md)                                  | What DF themselves receive — German, printable, one page each                                                                                    |
+| Document                                                                 | Job                                                                                                                            |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| [`docs/archiv/domain_analysis.md`](../archiv/domain_analysis.md)         | DF's process as it is run today — the source material                                                                          |
+| [`openspec/specs/`](../../openspec/specs/)                               | What the software must do now, one spec per capability ([ADR-027](adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md)) |
+| [`tasks/`](../../tasks/)                                                 | What the software was asked to do, story by story — one PRD each, US-01 to US-48. Frozen                                       |
+| [`docs/guideline/ui_styling_guide.md`](../guideline/ui_styling_guide.md) | How to build a screen. Still the whole UI standard                                                                             |
+| [`CLAUDE.md`](../../CLAUDE.md)                                           | The binding engineering standard for anyone, human or agent, writing code here                                                 |
+| [`docs/archiv/user_stories_mvp.md`](../archiv/user_stories_mvp.md)       | **Not current.** An early MVP scope the system has moved past; `openspec/specs/` is the record                                 |
+| [`docs/handout/`](../handout/README.md)                                  | What DF themselves receive — German, printable, one page each                                                                  |
 
 The three legacy documents this tree replaced — `technical_documentation.md`,
 `tech_stack_architecture_sketch.md` and `fd_dev_setup_overview.md` — were deleted once these
