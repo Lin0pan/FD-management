@@ -24,8 +24,9 @@ five years or more with little maintenance, possibly in the hands of a different
 
 How the system behaves is specified in [`openspec/specs/`](../../openspec/specs/), one spec per
 capability, and changed through one OpenSpec change per story
-([ADR-027](adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md)). The baseline is pending;
-until it lands the record is [`tasks/`](../../tasks/), one PRD per user story, US-01 to US-48, frozen.
+([ADR-027](adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md)). What was asked for before
+the switch is [`tasks/`](../../tasks/), one PRD per user story, US-01 to US-48, frozen and cited from
+each requirement's `Source:` line.
 (`docs/archiv/user_stories_mvp.md` describes an early MVP scope the system has since moved past; it is not
 current — see [chapter 11](11-risks-and-technical-debt.md).) What matters architecturally:
 

@@ -34,8 +34,7 @@ no check can see is a chapter that has quietly stopped being true.
 `docs/archiv/` holds the early material the build has overtaken — `domain_analysis.md` is still the
 best statement of DF's process, `user_stories_mvp.md` is an early MVP scope and **not current**.
 Read them as background, do not extend them, and treat `openspec/specs/` as the record of what is
-required. **The baseline is pending:** until it lands, the specs are empty and the record is the PRDs
-in `tasks/` together with the code. `tasks/` is frozen as of US-48 — cite it, never edit it.
+required. `tasks/` is frozen as of US-48 — cite it, never edit it.
 
 ## What this project optimises for
 
