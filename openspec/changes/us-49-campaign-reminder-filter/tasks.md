@@ -46,10 +46,10 @@ No infrastructure group: no port, adapter or schema changes (design D5), so no m
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/handout/betriebsanleitung.md`: one paragraph under „Die Kundenliste filtern" and a
+- [x] 4.1 `docs/handout/betriebsanleitung.md`: one paragraph under „Die Kundenliste filtern" and a
       sentence under „Aktionserinnerung" — who is still missing is found in the customer list; an
       archived household never appears in it
-- [ ] 4.2 arc42 via the `arc42` skill: chapter 9's log row „Filtering happens in SQL…" gains the
+- [x] 4.2 arc42 via the `arc42` skill: chapter 9's log row „Filtering happens in SQL…" gains the
       campaign reminder (US-49); chapter 5's domain row `campaign/` gains who takes part;
       `arc42.py check` passes
 
