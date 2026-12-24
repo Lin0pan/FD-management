@@ -8,12 +8,15 @@ import type {
   NewCustomer,
   RegisteredCustomer,
 } from "@/domain/customer/customer";
+import { campaignProgress } from "@/domain/campaign/campaignReminder";
 import type { GroupCounts } from "@/domain/customer/group";
 import { composition } from "@/domain/customer/householdComposition";
 import { foldName } from "@/domain/customer/nameSearch";
 import { createSettings, type SettingsInput, type SettingsVersion } from "@/domain/policy/settings";
 import type {
   ArchivedCustomer,
+  CampaignReminder,
+  CampaignReminderRepository,
   Clock,
   CustomerListQuery,
   CustomerRepository,
@@ -225,6 +228,30 @@ class FakeRecordRepository implements Pick<
   }
 }
 
+/** The campaign reminder, reduced to the two reads the list's filter asks of it (US-49). */
+class FakeCampaignReminders implements Pick<
+  CampaignReminderRepository,
+  "findActive" | "receivedCustomerIds"
+> {
+  active: CampaignReminder | null = null;
+  readonly ticked = new Set<number>();
+  /** How often the ticks were read — only a set filter under a reminder that is on needs them. */
+  tickReads = 0;
+
+  findActive(): Promise<CampaignReminder | null> {
+    return Promise.resolve(this.active);
+  }
+
+  receivedCustomerIds(): Promise<ReadonlySet<number>> {
+    this.tickReads += 1;
+    return Promise.resolve(new Set(this.ticked));
+  }
+
+  switchOn(name: string): void {
+    this.active = { id: 1, name, startedAt: new Date(TODAY) };
+  }
+}
+
 function settingsInput(overrides: Partial<SettingsInput> = {}): SettingsInput {
   return {
     quotaN: 240,
@@ -312,15 +339,17 @@ describe("listCustomers", () => {
   let customers: FakeCustomerRepository;
   let settings: FakeSettingsRepository;
   let records: FakeRecordRepository;
+  let campaignReminders: FakeCampaignReminders;
 
   function deps(today = TODAY) {
-    return { customers, settings, records, clock: fakeClock(today) };
+    return { customers, settings, records, campaignReminders, clock: fakeClock(today) };
   }
 
   beforeEach(() => {
     customers = new FakeCustomerRepository();
     settings = new FakeSettingsRepository(version());
     records = new FakeRecordRepository();
+    campaignReminders = new FakeCampaignReminders();
   });
 
   it("lists the whole register in ascending customer number", async () => {
@@ -1004,6 +1033,108 @@ describe("listCustomers", () => {
 
     expect(result.rows).toEqual([]);
     expect(result.groupCounts).toEqual({ red: 0, blue: 0 });
+  });
+
+  describe("the campaign reminder filter (US-49)", () => {
+    /** Two ticked and three not, one of them blocked; an archived household keeps a tick. */
+    beforeEach(() => {
+      customers.holders.push(
+        customerRecord({ id: 1, customerNumber: 1 }),
+        customerRecord({ id: 2, customerNumber: 2 }),
+        customerRecord({ id: 3, customerNumber: 3 }),
+        customerRecord({ id: 4, customerNumber: 4 }),
+        customerRecord({ id: 5, customerNumber: 5, status: "BLOCKED" }),
+        customerRecord({ id: 6, customerNumber: 6, status: "ARCHIVED" }),
+      );
+      campaignReminders.switchOn("Weihnachtstüte");
+      for (const id of [1, 2, 6]) campaignReminders.ticked.add(id);
+    });
+
+    it("names the reminder that is on, with no filter in force when none was asked for", async () => {
+      const result = await listCustomers(deps(), {});
+
+      expect(result.campaignReminder).toEqual({ name: "Weihnachtstüte", filter: null });
+    });
+
+    it("states the filter in force, so the screen names only what it applied", async () => {
+      const result = await listCustomers(deps(), { campaignReminder: "UNTICKED" });
+
+      expect(result.campaignReminder).toEqual({ name: "Weihnachtstüte", filter: "UNTICKED" });
+    });
+
+    it("names no reminder while none is on", async () => {
+      campaignReminders.active = null;
+
+      const result = await listCustomers(deps(), {});
+
+      expect(result.campaignReminder).toBeNull();
+    });
+
+    it("lists the households not yet ticked off, a blocked one among them", async () => {
+      const result = await listCustomers(deps(), { campaignReminder: "UNTICKED" });
+
+      expect(result.rows.map((row) => row.customerNumber)).toEqual([3, 4, 5]);
+    });
+
+    it("lists the households ticked off", async () => {
+      const result = await listCustomers(deps(), { campaignReminder: "TICKED" });
+
+      expect(result.rows.map((row) => row.customerNumber)).toEqual([1, 2]);
+    });
+
+    it("lists as many households as the settings' progress names, under each state", async () => {
+      const progress = campaignProgress(customers.holders, campaignReminders.ticked);
+
+      const ticked = await listCustomers(deps(), { campaignReminder: "TICKED" });
+      const unticked = await listCustomers(deps(), { campaignReminder: "UNTICKED" });
+
+      expect(ticked.rows).toHaveLength(progress.received);
+      expect(unticked.rows).toHaveLength(progress.total - progress.received);
+    });
+
+    it("never lists an archived household, even with its tick and archived households shown", async () => {
+      const ticked = await listCustomers(deps(), {
+        campaignReminder: "TICKED",
+        includeArchived: true,
+      });
+      const unticked = await listCustomers(deps(), {
+        campaignReminder: "UNTICKED",
+        includeArchived: true,
+      });
+
+      expect(ticked.rows.map((row) => row.customerNumber)).not.toContain(6);
+      expect(unticked.rows.map((row) => row.customerNumber)).not.toContain(6);
+    });
+
+    it("lists nobody when archived households are asked for by status", async () => {
+      const result = await listCustomers(deps(), {
+        campaignReminder: "UNTICKED",
+        status: ["ARCHIVED"],
+      });
+
+      expect(result.rows).toEqual([]);
+    });
+
+    it("combines with the group", async () => {
+      const result = await listCustomers(deps(), { campaignReminder: "UNTICKED", group: "BLUE" });
+
+      expect(result.rows.map((row) => row.customerNumber)).toEqual([4]);
+    });
+
+    it("filters nothing while no reminder is on, and reads no ticks", async () => {
+      campaignReminders.active = null;
+
+      const result = await listCustomers(deps(), { campaignReminder: "UNTICKED" });
+
+      expect(result.rows.map((row) => row.customerNumber)).toEqual([1, 2, 3, 4, 5]);
+      expect(campaignReminders.tickReads).toBe(0);
+    });
+
+    it("reads no ticks when the list is not filtered by the reminder", async () => {
+      await listCustomers(deps(), {});
+
+      expect(campaignReminders.tickReads).toBe(0);
+    });
   });
 
   it("writes nothing — the list is a read and the screen offers no action", async () => {

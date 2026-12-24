@@ -6,6 +6,10 @@
  * to. A **read** throughout, with no audit entry, because nothing changed (PRD FR-7).
  */
 
+import {
+  matchesCampaignReminderFilter,
+  type CampaignReminderFilter,
+} from "@/domain/campaign/campaignReminder";
 import { startOfUtcDay } from "@/domain/calendarDay";
 import { counterQueryOrNull, formatCardNumber } from "@/domain/card/cardNumber";
 import {
@@ -21,6 +25,7 @@ import { composition } from "@/domain/customer/householdComposition";
 import type { Cents } from "@/domain/money";
 import { describeAllowances, type Allowance } from "../allowance/describe-allowance";
 import type {
+  CampaignReminderRepository,
   Clock,
   CustomerListSearch,
   CustomerRepository,
@@ -32,6 +37,10 @@ export interface ListCustomersDeps {
   readonly customers: CustomerRepository;
   readonly settings: SettingsRepository;
   readonly records: Pick<DistributionRecordRepository, "latestHandoutByCustomer">;
+  readonly campaignReminders: Pick<
+    CampaignReminderRepository,
+    "findActive" | "receivedCustomerIds"
+  >;
   readonly clock: Clock;
 }
 
@@ -72,6 +81,11 @@ export interface ListCustomersInput {
   readonly grownUps?: ReadonlyArray<number>;
   /** The same for the number of children, empty likewise matching nothing. */
   readonly children?: ReadonlyArray<number>;
+  /**
+   * The households ticked off under the reminder on now, or not yet (US-49). Ignored while none is
+   * on: a link kept from an earlier campaign then filters nothing.
+   */
+  readonly campaignReminder?: CampaignReminderFilter;
   /**
    * Whether households that have left are shown. **Defaults to false**: an archived household turning
    * up invites a second registration of someone no longer there (US-11, FR-6). Naming `ARCHIVED` in
@@ -124,6 +138,14 @@ export interface CustomerListView {
   readonly grownUpCounts: ReadonlyArray<number>;
   /** The same for the number of children. */
   readonly childCounts: ReadonlyArray<number>;
+  /**
+   * The reminder on now, whether or not the list is filtered by it, and the filter actually applied;
+   * `null` while none is on, when an asked-for filter was ignored.
+   */
+  readonly campaignReminder: {
+    readonly name: string;
+    readonly filter: CampaignReminderFilter | null;
+  } | null;
 }
 
 /**
@@ -192,7 +214,7 @@ export async function listCustomers(
 ): Promise<CustomerListView> {
   const today = deps.clock.now();
   // One instant for the whole list, so no two rows can be described on different days.
-  const [matched, register, takenNumbers, latestHandouts] = await Promise.all([
+  const [matched, register, takenNumbers, latestHandouts, reminder] = await Promise.all([
     deps.customers.list({
       statuses: statusesFor(input),
       search: readSearch(input.search),
@@ -203,7 +225,13 @@ export async function listCustomers(
     deps.customers.list({ statuses: statusesFor({ includeArchived: input.includeArchived }) }),
     deps.customers.takenActiveNumbers(),
     deps.records.latestHandoutByCustomer(),
+    deps.campaignReminders.findActive(),
   ]);
+  const reminderFilter = reminder === null ? undefined : input.campaignReminder;
+  const receivedIds =
+    reminder === null || reminderFilter === undefined
+      ? new Set<number>()
+      : await deps.campaignReminders.receivedCustomerIds(reminder.id);
   // The group is narrowed here and nowhere else, for the reason `ListCustomersInput.group` gives.
   // The latest hand-out is too: it is the map the column already reads, not a column of the row.
   const lastHandoutBefore =
@@ -216,7 +244,9 @@ export async function listCustomers(
       (lastHandoutBefore === undefined ||
         servedBefore(latestHandouts.get(customer.id), lastHandoutBefore)) &&
       countMatches(input.grownUps, counts.grownUps) &&
-      countMatches(input.children, counts.children)
+      countMatches(input.children, counts.children) &&
+      (reminderFilter === undefined ||
+        matchesCampaignReminderFilter(reminderFilter, customer, receivedIds))
     );
   });
   const occurring = register.map((customer) =>
@@ -235,6 +265,8 @@ export async function listCustomers(
   // The order the repository answered in is the list's order (FR-6); nothing here re-sorts it.
   return {
     groupCounts,
+    campaignReminder:
+      reminder === null ? null : { name: reminder.name, filter: reminderFilter ?? null },
     grownUpCounts: distinctAscending(
       occurring.map((counts) => counts.grownUps),
       input.grownUps,

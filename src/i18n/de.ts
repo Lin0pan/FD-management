@@ -896,6 +896,14 @@ export const de = {
       /** A count dropdown's collapsed label is `countLead(label)` + `countChoice(counts)`. */
       countLead,
       countChoice,
+      /**
+       * The campaign reminder's two states (US-49); the select itself is labelled with DF's name for
+       * the reminder, the word every checkbox wears.
+       */
+      campaignReminder: {
+        TICKED: "abgehakt",
+        UNTICKED: "nicht abgehakt",
+      },
       /** The unset option of every filter — "no filter", never "no results". */
       all: "Alle",
       includeArchived: "Archivierte Haushalte anzeigen",
@@ -961,6 +969,7 @@ export const de = {
       status: (label: string): string => `Status: ${label}`,
       group: (label: string): string => `Gruppe: ${label}`,
       certificate: (label: string): string => `Bedarfsnachweis: ${label}`,
+      campaignReminder: (name: string, state: string): string => `${name}: ${state}`,
       grownUps: (counts: ReadonlyArray<number>): string =>
         countLead(GROWN_UPS_FILTER) + countChoice(counts),
       children: (counts: ReadonlyArray<number>): string =>

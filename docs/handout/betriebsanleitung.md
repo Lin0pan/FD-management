@@ -261,6 +261,13 @@ war. Wer an diesem Tag selbst abgeholt hat, zählt nicht dazu.
 **Nachweis endet vor.** Zeigt die Haushalte, deren Nachweis **vor** dem eingegebenen Tag endet —
 etwa alle, die bis Jahresende einen neuen bringen müssen.
 
+**Aktionserinnerung.** Solange eine läuft, steht ein Filter mit ihrem Namen (etwa
+„Weihnachtstüte") bei den anderen. **nicht abgehakt** zeigt, wer noch fehlt; **abgehakt**, wer
+schon abgehakt ist. Die Zahlen passen zu „x von y abgehakt" in den Einstellungen.
+
+> **Archivierte Haushalte erscheinen in diesem Filter nie** — auch nicht mit **Archivierte
+> Haushalte anzeigen**. Sie nehmen an der Aktion nicht teil.
+
 ## Karten drucken
 
 Die Software druckt keine Karten. Manchmal bekommt ein Haushalt erst eine vorläufige Karte und die
@@ -305,7 +312,8 @@ weg. Beim Kunden geht das jederzeit, auch ohne laufende Ausgabe.
 > selbst. Umgekehrt hält ein leeres Kästchen niemanden auf.
 
 **Fortschritt.** In den Einstellungen steht, wie viele Haushalte schon abgehakt sind („38 von 240
-abgehakt") und wann die Erinnerung erstellt wurde.
+abgehakt") und wann die Erinnerung erstellt wurde. **Wer** noch fehlt, zeigt die Kundenliste (siehe
+„Die Kundenliste filtern").
 
 > **Löschen löscht alle Häkchen.** Die Software fragt vorher nach und nennt die Zahl. Danach
 > verschwindet das Kästchen überall; erstellen Sie eine neue Erinnerung, beginnt jeder Haushalt

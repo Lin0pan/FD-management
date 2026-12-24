@@ -36,6 +36,11 @@ export interface CampaignProgress {
   readonly total: number;
 }
 
+/** Active and blocked households take part; an archived one has no checkbox anywhere. */
+export function takesPart(status: CustomerStatus): boolean {
+  return status !== "ARCHIVED";
+}
+
 /**
  * How many of the households still on the register have been ticked. A tick left on a household
  * archived since counts in neither figure, so `received` can never exceed `total`.
@@ -44,9 +49,24 @@ export function campaignProgress(
   households: ReadonlyArray<{ readonly id: number; readonly status: CustomerStatus }>,
   receivedIds: ReadonlySet<number>,
 ): CampaignProgress {
-  const onRegister = households.filter((household) => household.status !== "ARCHIVED");
+  const onRegister = households.filter((household) => takesPart(household.status));
   return {
     received: onRegister.filter((household) => receivedIds.has(household.id)).length,
     total: onRegister.length,
   };
+}
+
+/** The customer list's filter by the reminder (US-49): the households ticked off, or not yet. */
+export type CampaignReminderFilter = "TICKED" | "UNTICKED";
+
+/**
+ * Whether a household belongs under the filter. One not taking part belongs under neither state, so
+ * the two lists are exactly {@link campaignProgress}'s `received` and `total − received`.
+ */
+export function matchesCampaignReminderFilter(
+  filter: CampaignReminderFilter,
+  household: { readonly id: number; readonly status: CustomerStatus },
+  receivedIds: ReadonlySet<number>,
+): boolean {
+  return takesPart(household.status) && receivedIds.has(household.id) === (filter === "TICKED");
 }
