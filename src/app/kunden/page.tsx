@@ -34,6 +34,7 @@ import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableHeader, TableRow } from "@/components/ui/table";
 import { isBlankDay, parseCalendarDay } from "@/domain/calendarDay";
+import type { CampaignReminderFilter } from "@/domain/campaign/campaignReminder";
 import { EXPIRING_SOON_DAYS, type CertificateState } from "@/domain/customer/certificate";
 import { DomainError, InvalidCalendarDay } from "@/domain/errors";
 import { de } from "@/i18n/de";
@@ -65,6 +66,16 @@ export const dynamic = "force-dynamic";
 const STATUS_OPTIONS = ["ACTIVE", "BLOCKED", "ARCHIVED"] as const;
 const GROUP_OPTIONS = ["RED", "BLUE"] as const;
 const CERTIFICATE_OPTIONS = ["VALID", "EXPIRING_SOON", "EXPIRED"] as const;
+/** The reminder filter's states as the URL spells them; no reminder id, by design (US-49). */
+const CAMPAIGN_REMINDER_OPTIONS = {
+  abgehakt: "TICKED",
+  offen: "UNTICKED",
+} as const satisfies Record<string, CampaignReminderFilter>;
+type CampaignReminderParam = keyof typeof CAMPAIGN_REMINDER_OPTIONS;
+const CAMPAIGN_REMINDER_PARAMS = [
+  "abgehakt",
+  "offen",
+] as const satisfies ReadonlyArray<CampaignReminderParam>;
 
 /**
  * A day filter as typed, and the day it names — `null` when the text names none. The text is kept
@@ -110,6 +121,7 @@ const filterParams = z.object({
   status: z.enum(STATUS_OPTIONS).optional().catch(undefined),
   gruppe: z.enum(GROUP_OPTIONS).optional().catch(undefined),
   nachweis: z.enum(CERTIFICATE_OPTIONS).optional().catch(undefined),
+  aktion: z.enum(CAMPAIGN_REMINDER_PARAMS).optional().catch(undefined),
   /** A checkbox: present and `1` when ticked, absent otherwise — so the default is a clean URL. */
   archiv: z.literal("1").optional().catch(undefined),
   /** Repeated, one per ticked box (`kinder=1&kinder=7`) — see `count-filter.ts`. */
@@ -140,7 +152,11 @@ function certificateFilterLabel(state: CertificateState): string {
  * or not: „keine Treffer“ under a hidden-by-default filter is how staff conclude a household was
  * deleted (US-11, PRD §6).
  */
-function activeFilters(filters: Filters, search: string): ReadonlyArray<string> {
+function activeFilters(
+  filters: Filters,
+  search: string,
+  campaignReminder: CustomerListView["campaignReminder"],
+): ReadonlyArray<string> {
   const clauses = de.customerList.filterClauses;
   const named: string[] = [];
   if (search !== "") {
@@ -154,6 +170,12 @@ function activeFilters(filters: Filters, search: string): ReadonlyArray<string> 
   }
   if (filters.nachweis !== undefined) {
     named.push(clauses.certificate(certificateFilterLabel(filters.nachweis)));
+  }
+  // Only while a reminder is on: a link kept from an earlier campaign filtered nothing (US-49).
+  if (filters.aktion !== undefined && campaignReminder !== null) {
+    const state =
+      de.customerList.filters.campaignReminder[CAMPAIGN_REMINDER_OPTIONS[filters.aktion]];
+    named.push(clauses.campaignReminder(campaignReminder.name, state));
   }
   if (filters.erwachsene !== undefined) {
     named.push(clauses.grownUps(filters.erwachsene));
@@ -203,6 +225,7 @@ function FilterField({
   id,
   label,
   refused = false,
+  truncateLabel = false,
   className,
   children,
 }: {
@@ -210,12 +233,25 @@ function FilterField({
   label: string;
   /** Reddens the label, as on every refused field (`ui_styling_guide.md` §7). */
   refused?: boolean;
+  /**
+   * One line beside other fields, so a label DF named cannot push its control below the row's; the
+   * accessible name stays whole, and the single column of a phone still wraps it.
+   */
+  truncateLabel?: boolean;
   className?: string;
   children: React.ReactNode;
 }): React.ReactElement {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <label htmlFor={id} className={cn("text-sm font-medium", refused && "text-destructive")}>
+      <label
+        htmlFor={id}
+        title={truncateLabel ? label : undefined}
+        className={cn(
+          "text-sm font-medium",
+          refused && "text-destructive",
+          truncateLabel && "sm:truncate",
+        )}
+      >
         {label}
       </label>
       {children}
@@ -439,6 +475,31 @@ function FilterForm({
           </select>
         </FilterField>
 
+        {/* Absent rather than disabled while no reminder is on (US-49). On `lg` it takes the first
+            cell of the second row, which „Erwachsene“'s `col-start-2` leaves empty without it. */}
+        {view.campaignReminder === null ? null : (
+          <FilterField
+            id="filter-campaign-reminder"
+            label={view.campaignReminder.name}
+            truncateLabel
+          >
+            <select
+              id="filter-campaign-reminder"
+              name="aktion"
+              data-testid="campaign-reminder-filter"
+              defaultValue={filters.aktion ?? ""}
+              className={FILTER_SELECT}
+            >
+              <option value="">{de.customerList.filters.all}</option>
+              {CAMPAIGN_REMINDER_PARAMS.map((param) => (
+                <option key={param} value={param}>
+                  {de.customerList.filters.campaignReminder[CAMPAIGN_REMINDER_OPTIONS[param]]}
+                </option>
+              ))}
+            </select>
+          </FilterField>
+        )}
+
         <CountFilterField
           id="grown-ups-filter"
           name="erwachsene"
@@ -658,6 +719,8 @@ export default async function CustomerListPage({
       certificate: filters.nachweis,
       grownUps: filters.erwachsene,
       children: filters.kinder,
+      campaignReminder:
+        filters.aktion === undefined ? undefined : CAMPAIGN_REMINDER_OPTIONS[filters.aktion],
       includeArchived: filters.archiv === "1",
       // An unreadable day filters nothing; the field says so (`DayFilterField`).
       lastHandoutBefore: filters["ausgabe-vor"]?.day ?? undefined,
@@ -699,7 +762,7 @@ export default async function CustomerListPage({
   const anybodyWaiting = places.length > 0;
   const freeNumber = proposal?.customerNumber ?? null;
 
-  const filtered = activeFilters(filters, search);
+  const filtered = activeFilters(filters, search, view.campaignReminder);
   // "Nothing is filtered" is the plain /kunden URL: the archived clause is always in `filtered`, so
   // it alone must not make the register look filtered.
   const unfiltered = filtered.length === 1 && filters.archiv === undefined;

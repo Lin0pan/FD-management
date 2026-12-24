@@ -157,6 +157,26 @@ async function switchOn(page: Page, name: string): Promise<void> {
   await expect(page.getByTestId("campaign-reminder-progress")).toBeVisible();
 }
 
+/** The customer numbers `/kunden` lists, in its order. */
+async function listedNumbers(page: Page): Promise<number[]> {
+  await expect(page.getByTestId("customer-table")).toBeVisible();
+  const numbers = await page
+    .getByTestId("customer-row")
+    .evaluateAll((rows) => rows.map((row) => Number(row.getAttribute("data-customer-number"))));
+  return numbers;
+}
+
+/** Choose a state of the reminder filter, labelled `name`, and press „Filtern“. */
+async function filterByReminder(page: Page, name: string, state: "abgehakt" | "offen") {
+  await page.getByLabel(name, { exact: true }).selectOption(state);
+  await page.getByRole("button", { name: de.customerList.filters.submit, exact: true }).click();
+  await expect(page).toHaveURL(new RegExp(`aktion=${state}`));
+}
+
+function filterLine(...clauses: string[]): string {
+  return de.customerList.filterSummary(clauses.join(", "));
+}
+
 test.describe.configure({ mode: "serial" });
 
 test.describe("Aktionserinnerung", () => {
@@ -181,6 +201,14 @@ test.describe("Aktionserinnerung", () => {
   test.afterAll(async ({ browser, baseURL }) => {
     await endSessionInHook({ browser, baseURL });
     await prisma.$disconnect();
+  });
+
+  test("offers no reminder filter on the customer list while no reminder is on", async ({
+    page,
+  }) => {
+    await page.goto("/kunden");
+    await expect(page.getByTestId("customer-list-count")).toBeVisible();
+    await expect(page.getByTestId("campaign-reminder-filter")).toHaveCount(0);
   });
 
   test("shows no checkbox anywhere while no reminder is on", async ({ page }) => {
@@ -288,6 +316,51 @@ test.describe("Aktionserinnerung", () => {
     await expectProgress(page, 1, 4);
   });
 
+  test("filters the customer list by the reminder, matching the settings' progress", async ({
+    page,
+  }) => {
+    // A tick left on a household archived since — the application reaches it by ticking, then
+    // archiving; written here so the spec does not archive through the record for it.
+    const reminder = await prisma.campaignReminder.findFirstOrThrow({ where: { endedAt: null } });
+    await prisma.campaignReminderTick.create({
+      data: { reminderId: reminder.id, customerId: ids.archived },
+    });
+    await expectProgress(page, 1, 4);
+
+    await page.goto("/kunden");
+    await page.getByTestId("archived-toggle").check();
+    await filterByReminder(page, "Weihnachtstüte", "offen");
+    // Three of the four taking part, the archived household listed under neither state.
+    expect(await listedNumbers(page)).toEqual([NUMBERS.first, NUMBERS.served, NUMBERS.registered]);
+    await expect(page.getByTestId("customer-list-filters")).toHaveText(
+      filterLine(
+        de.customerList.filterClauses.campaignReminder(
+          "Weihnachtstüte",
+          de.customerList.filters.campaignReminder.UNTICKED,
+        ),
+        de.customerList.filterClauses.archivedIncluded,
+      ),
+    );
+
+    await page.reload();
+    await expect(page.getByTestId("campaign-reminder-filter")).toHaveValue("offen");
+    expect(await listedNumbers(page)).toEqual([NUMBERS.first, NUMBERS.served, NUMBERS.registered]);
+
+    await filterByReminder(page, "Weihnachtstüte", "abgehakt");
+    expect(await listedNumbers(page)).toEqual([NUMBERS.blocked]);
+
+    await page.getByRole("link", { name: de.customerList.filters.reset, exact: true }).click();
+    await expect(page).toHaveURL(/\/kunden$/);
+    await expect(page.getByTestId("campaign-reminder-filter")).toHaveValue("");
+    await expect(page.getByTestId("customer-list-filters")).toHaveCount(0);
+    expect(await listedNumbers(page)).toEqual([
+      NUMBERS.first,
+      NUMBERS.served,
+      NUMBERS.blocked,
+      NUMBERS.registered,
+    ]);
+  });
+
   test("renames the reminder and keeps the ticks", async ({ page }) => {
     await page.goto("/einstellungen");
     await fillSticky(page.getByTestId("campaign-reminder-name"), "Ostertüte");
@@ -301,6 +374,20 @@ test.describe("Aktionserinnerung", () => {
     await expectProgress(page, 1, 4);
     await lookUp(page, NUMBERS.blocked);
     await expect(page.getByRole("checkbox", { name: "Ostertüte" })).toBeChecked();
+
+    // The list's filter follows the rename: the link names a state, not a reminder.
+    await page.goto("/kunden?aktion=offen");
+    await expect(page.getByLabel("Ostertüte", { exact: true })).toHaveValue("offen");
+    await expect(page.getByTestId("customer-list-filters")).toHaveText(
+      filterLine(
+        de.customerList.filterClauses.campaignReminder(
+          "Ostertüte",
+          de.customerList.filters.campaignReminder.UNTICKED,
+        ),
+        de.customerList.filterClauses.archivedHidden,
+      ),
+    );
+    expect(await listedNumbers(page)).toEqual([NUMBERS.first, NUMBERS.served, NUMBERS.registered]);
   });
 
   test("switches the reminder off, forgets every tick, and starts again from nobody", async ({
@@ -326,11 +413,40 @@ test.describe("Aktionserinnerung", () => {
     await expect(page.getByTestId("customer-number")).toHaveText(String(NUMBERS.blocked));
     await expect(box(page)).toHaveCount(0);
 
+    // A link kept from the campaign filters nothing and names nothing.
+    await page.goto("/kunden?aktion=offen");
+    expect(await listedNumbers(page)).toEqual([
+      NUMBERS.first,
+      NUMBERS.served,
+      NUMBERS.blocked,
+      NUMBERS.registered,
+    ]);
+    await expect(page.getByTestId("campaign-reminder-filter")).toHaveCount(0);
+    await expect(page.getByTestId("customer-list-filters")).toHaveCount(0);
+
     await switchOn(page, "Weihnachtstüte");
     await expect(page.getByTestId("campaign-reminder-progress")).toHaveText(
       de.settings.campaignReminder.progress(0, 4),
     );
     await page.goto(`/kunden/${ids.blocked}`);
     await expect(box(page)).not.toBeChecked();
+
+    // The same link, read against the new reminder: everybody taking part is not yet ticked off.
+    await page.goto("/kunden?aktion=offen");
+    await expect(page.getByTestId("customer-list-filters")).toHaveText(
+      filterLine(
+        de.customerList.filterClauses.campaignReminder(
+          "Weihnachtstüte",
+          de.customerList.filters.campaignReminder.UNTICKED,
+        ),
+        de.customerList.filterClauses.archivedHidden,
+      ),
+    );
+    expect(await listedNumbers(page)).toEqual([
+      NUMBERS.first,
+      NUMBERS.served,
+      NUMBERS.blocked,
+      NUMBERS.registered,
+    ]);
   });
 });

@@ -27,20 +27,20 @@ No infrastructure group: no port, adapter or schema changes (design D5), so no m
 
 ## 3. App — the select on `/kunden`
 
-- [ ] 3.1 Strings in `src/i18n/de.ts` under `customerList`: the two option labels, the clause
+- [x] 3.1 Strings in `src/i18n/de.ts` under `customerList`: the two option labels, the clause
       `campaignReminder(name, state)` used by `filterClauses`; no German literal in `page.tsx`
-- [ ] 3.2 `src/app/kunden/page.tsx`: `aktion` in `filterParams` (`abgehakt|offen`, `.catch`), the
+- [x] 3.2 `src/app/kunden/page.tsx`: `aktion` in `filterParams` (`abgehakt|offen`, `.catch`), the
       select after „Bedarfsnachweis" rendered only when `view.campaignReminder` is not `null`,
       labelled with its name, the clause in `activeFilters` after the certificate's and only while a
       reminder is on (design D1, D2, D3, D7); styling guide §5 (filter controls) and §8 (no hint)
-- [ ] 3.3 Playwright in `tests/e2e/campaign-reminder.spec.ts` (the isolated register): no select
+- [x] 3.3 Playwright in `tests/e2e/campaign-reminder.spec.ts` (the isolated register): no select
       before the reminder is on; „nicht abgehakt" and „abgehakt" list the right households and match
       the settings' „x von y abgehakt"; the filter line names „<name>: nicht abgehakt"; an archived
       household with a tick under neither; reload keeps it, „Filter zurücksetzen" clears it; after
       a rename the label follows; after switching off, the old link lists the whole register with no
       select and no filter line. Green on `npm run test:e2e` and `npm run test:e2e:webkit` (dev
       server stopped first)
-- [ ] 3.4 Look with `playwright-cli` against `npm run start`: the accessibility snapshot names the
+- [x] 3.4 Look with `playwright-cli` against `npm run start`: the accessibility snapshot names the
       select by the reminder's name; screenshots at 390 px and at the target width with a
       40-character name, the second filter row still aligned; findings fixed before the commit
 
