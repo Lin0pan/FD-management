@@ -87,18 +87,16 @@ Source: US-28
 ### Requirement: The quota cannot fall below the register
 
 A quota below the number of households holding a customer number, active and blocked alike, SHALL
-be refused with „Die Höchstzahl <N> liegt unter den <n> aktiven Kunden.", and nothing SHALL be saved.
-Lowering the quota SHALL never force a household to move.
-
-> **TODO:** The message says „aktiven Kunden" but blocked households count too — the same question
-> as the group-balance TODO in `customer-list`.
+be refused with „Die Höchstzahl <N> liegt unter den <n> vergebenen Kundennummern.", and nothing
+SHALL be saved. Lowering the quota SHALL never force a household to move.
 
 Source: US-14, US-30, US-31
 
 #### Scenario: Lowered below the register
 
 - **WHEN** 214 households hold a number and DF save a quota of 200
-- **THEN** nothing is saved and „Die Höchstzahl 200 liegt unter den 214 aktiven Kunden." is shown
+- **THEN** nothing is saved and „Die Höchstzahl 200 liegt unter den 214 vergebenen
+  Kundennummern." is shown
 
 #### Scenario: Lowered to exactly the register
 

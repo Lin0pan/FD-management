@@ -191,10 +191,8 @@ Source: US-34, US-29, ADR-006
 
 Once its session has ended, a hand-out SHALL NOT be corrected or removed. A change sent from a stale
 screen SHALL be refused with „Diese Ausgabe ist beendet. Der Eintrag kann nicht mehr geändert
-werden.". Reopening the session (`distribution-sessions`) is the only way back.
-
-> **TODO:** The record's history says „Korrekturen sind nur am selben Tag möglich.", but the rule is
-> „while its session runs" (US-34 over US-29 FR-9). A session can run past midnight or be reopened.
+werden.". Reopening the session (`distribution-sessions`) is the only way back. The household's
+history SHALL say „Korrekturen sind nur möglich, solange die Ausgabe läuft.".
 
 Source: US-34, US-29
 

@@ -683,11 +683,11 @@ export const de = {
       /** The hand-out history (US-16.5) — newest first, each row priced as it was priced then. */
       historyHeading: "Bisherige Ausgaben",
       /**
-       * The one fact the table cannot show: the correction window (US-29.4). Nothing on screen closes
-       * at midnight in front of anybody, so a staff member looking at a week-old row would otherwise
-       * hunt for a button that is not there.
+       * The one fact the table cannot show: the correction window (US-34). Nothing on this screen
+       * shows whether the afternoon still runs, so a staff member looking at an ended one's row
+       * would otherwise hunt for a button that is not there.
        */
-      historyHint: "Korrekturen sind nur am selben Tag möglich.",
+      historyHint: "Korrekturen sind nur möglich, solange die Ausgabe läuft.",
       historyEmpty: "Für diesen Haushalt ist noch keine Ausgabe erfasst.",
       /**
        * The accessible name of the scrolling box. It must be spoken: the box carries `tabIndex={0}` so
@@ -928,7 +928,7 @@ export const de = {
     /** The group balance above the table — the number staff keep even (FR-3). */
     groupBalance: (red: number, blue: number): string => `Rot: ${red} · Blau: ${blue}`,
     // „Alle“ carries the filter-independence in one word, which is the misreading this prevents.
-    groupBalanceHint: "Alle aktiven Haushalte je Gruppe.",
+    groupBalanceHint: "Alle Haushalte mit Kundennummer je Gruppe.",
     /** How many rows are shown; German inflects the one. */
     resultCount: (count: number): string => (count === 1 ? "1 Haushalt" : `${count} Haushalte`),
     table: {
@@ -1901,7 +1901,7 @@ export const de = {
         "Es sind noch keine Einstellungen hinterlegt. Bitte die Grundeinstellungen einspielen.",
       unknown: "Die Änderung konnte nicht gespeichert werden.",
       quotaBelowActiveCustomers: (quotaN: number, activeCustomers: number): string =>
-        `Die Höchstzahl ${quotaN} liegt unter den ${activeCustomers} aktiven Kunden.`,
+        `Die Höchstzahl ${quotaN} liegt unter den ${activeCustomers} vergebenen Kundennummern.`,
       invalidSettings: (field: string): string => `Ungültiger Wert im Feld „${field}“.`,
       invalidAmount: (text: string): string => `„${text}“ ist kein Betrag wie 2,50.`,
       /**
