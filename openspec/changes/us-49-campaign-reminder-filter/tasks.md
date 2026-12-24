@@ -7,7 +7,7 @@ No infrastructure group: no port, adapter or schema changes (design D5), so no m
 - [x] 1.1 Refactor `campaignProgress` onto a new exported `takesPart(status)` in
       `src/domain/campaign/campaignReminder.ts`, its existing tests untouched and green; committed
       on its own as `refactor(domain): …` (design D4)
-- [ ] 1.2 Test-first: `matchesCampaignReminderFilter(filter, household, receivedIds)` with one named
+- [x] 1.2 Test-first: `matchesCampaignReminderFilter(filter, household, receivedIds)` with one named
       test per rule — a ticked household matches „abgehakt" only, an unticked one „nicht abgehakt"
       only, a blocked household takes part, an archived one matches neither even with a tick — red
       before green, 100 % coverage kept

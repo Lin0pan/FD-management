@@ -4,6 +4,7 @@ import {
   CAMPAIGN_REMINDER_NAME_MAX_LENGTH,
   campaignProgress,
   createCampaignReminderName,
+  matchesCampaignReminderFilter,
 } from "./campaignReminder";
 
 describe("createCampaignReminderName", () => {
@@ -78,5 +79,37 @@ describe("campaignProgress", () => {
 
     // 3 was ticked before it was archived; 99 is not a household at all.
     expect(campaignProgress(households, new Set([2, 3, 99]))).toEqual({ received: 1, total: 3 });
+  });
+});
+
+describe("matchesCampaignReminderFilter", () => {
+  const ticked = new Set([1, 3]);
+
+  it("a ticked household is listed under „abgehakt“ and not under „nicht abgehakt“", () => {
+    const household = { id: 1, status: "ACTIVE" } as const;
+
+    expect(matchesCampaignReminderFilter("TICKED", household, ticked)).toBe(true);
+    expect(matchesCampaignReminderFilter("UNTICKED", household, ticked)).toBe(false);
+  });
+
+  it("an unticked household is listed under „nicht abgehakt“ and not under „abgehakt“", () => {
+    const household = { id: 2, status: "ACTIVE" } as const;
+
+    expect(matchesCampaignReminderFilter("UNTICKED", household, ticked)).toBe(true);
+    expect(matchesCampaignReminderFilter("TICKED", household, ticked)).toBe(false);
+  });
+
+  it("a blocked household takes part like an active one", () => {
+    const household = { id: 2, status: "BLOCKED" } as const;
+
+    expect(matchesCampaignReminderFilter("UNTICKED", household, ticked)).toBe(true);
+  });
+
+  it("an archived household matches neither state, even with a tick left on it", () => {
+    const withTick = { id: 3, status: "ARCHIVED" } as const;
+    const withoutTick = { id: 4, status: "ARCHIVED" } as const;
+
+    expect(matchesCampaignReminderFilter("TICKED", withTick, ticked)).toBe(false);
+    expect(matchesCampaignReminderFilter("UNTICKED", withoutTick, ticked)).toBe(false);
   });
 });

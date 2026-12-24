@@ -55,3 +55,18 @@ export function campaignProgress(
     total: onRegister.length,
   };
 }
+
+/** The customer list's filter by the reminder (US-49): the households ticked off, or not yet. */
+export type CampaignReminderFilter = "TICKED" | "UNTICKED";
+
+/**
+ * Whether a household belongs under the filter. One not taking part belongs under neither state, so
+ * the two lists are exactly {@link campaignProgress}'s `received` and `total − received`.
+ */
+export function matchesCampaignReminderFilter(
+  filter: CampaignReminderFilter,
+  household: { readonly id: number; readonly status: CustomerStatus },
+  receivedIds: ReadonlySet<number>,
+): boolean {
+  return takesPart(household.status) && receivedIds.has(household.id) === (filter === "TICKED");
+}
