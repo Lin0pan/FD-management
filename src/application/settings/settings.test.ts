@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { NoSettingsInForce, QuotaBelowActiveCustomers } from "@/domain/errors";
+import { NoSettingsInForce, QuotaBelowNumbersHeld } from "@/domain/errors";
 import { createSettings, type SettingsInput, type SettingsVersion } from "@/domain/policy/settings";
 import type { AuditEntry, AuditLog, Clock, CustomerCounter, SettingsRepository } from "../ports";
 import { listSettingsVersions } from "./list-settings-versions";
@@ -31,7 +31,7 @@ class FakeSettingsRepository implements SettingsRepository {
 class FakeCustomerCounter implements CustomerCounter {
   constructor(private readonly active: number) {}
 
-  countActive(): Promise<number> {
+  countHoldingNumber(): Promise<number> {
     return Promise.resolve(this.active);
   }
 }
@@ -117,11 +117,11 @@ describe("updateSettings", () => {
   let repository: FakeSettingsRepository;
   let audit: FakeAuditLog;
 
-  function deps(activeCustomers = 100, today = "2026-06-15T08:00:00.000Z") {
+  function deps(numbersHeld = 100, today = "2026-06-15T08:00:00.000Z") {
     return {
       settings: repository,
       clock: fakeClock(today),
-      customers: new FakeCustomerCounter(activeCustomers),
+      customers: new FakeCustomerCounter(numbersHeld),
       audit,
     };
   }
@@ -180,7 +180,7 @@ describe("updateSettings", () => {
   it("rejects a quota below the active customer count", async () => {
     await expect(
       updateSettings(deps(240), updateInput({ settings: settingsInput({ quotaN: 239 }) })),
-    ).rejects.toThrow(QuotaBelowActiveCustomers);
+    ).rejects.toThrow(QuotaBelowNumbersHeld);
   });
 
   it("names both numbers in the quota error", async () => {
@@ -189,10 +189,10 @@ describe("updateSettings", () => {
       updateInput({ settings: settingsInput({ quotaN: 100 }) }),
     ).catch((error: unknown) => error);
 
-    expect(failure).toBeInstanceOf(QuotaBelowActiveCustomers);
-    const error = failure as QuotaBelowActiveCustomers;
+    expect(failure).toBeInstanceOf(QuotaBelowNumbersHeld);
+    const error = failure as QuotaBelowNumbersHeld;
     expect(error.quotaN).toBe(100);
-    expect(error.activeCustomers).toBe(240);
+    expect(error.numbersHeld).toBe(240);
   });
 
   it("stores nothing when the quota is too low", async () => {

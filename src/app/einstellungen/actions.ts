@@ -25,7 +25,7 @@ import {
   InvalidEuroAmount,
   InvalidSettings,
   MissingRequiredField,
-  QuotaBelowActiveCustomers,
+  QuotaBelowNumbersHeld,
 } from "@/domain/errors";
 import { parseEuros } from "@/domain/money";
 import { de, settingsFormFieldLabel } from "@/i18n/de";
@@ -177,7 +177,7 @@ function settingsRefusals(error: z.ZodError, eggRows: ReadonlyArray<TypedEggRow>
  * refusal paths here. A malformed value in one row is that row's fault and marks its control; two
  * rows that contradict each other are neither one's, and marking one would call it malformed when
  * the two are merely inconsistent — so the sentence names the thresholds itself, which is what makes
- * the rows findable. `QuotaBelowActiveCustomers` is the same shape one level up.
+ * the rows findable. `QuotaBelowNumbersHeld` is the same shape one level up.
  */
 function refusal(
   error: unknown,
@@ -198,9 +198,9 @@ function refusal(
       tier,
     };
   }
-  if (error instanceof QuotaBelowActiveCustomers) {
+  if (error instanceof QuotaBelowNumbersHeld) {
     return {
-      message: de.settings.errors.quotaBelowActiveCustomers(error.quotaN, error.activeCustomers),
+      message: de.settings.errors.quotaBelowNumbersHeld(error.quotaN, error.numbersHeld),
       tier,
     };
   }

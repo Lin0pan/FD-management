@@ -1900,8 +1900,8 @@ export const de = {
       noSettings:
         "Es sind noch keine Einstellungen hinterlegt. Bitte die Grundeinstellungen einspielen.",
       unknown: "Die Änderung konnte nicht gespeichert werden.",
-      quotaBelowActiveCustomers: (quotaN: number, activeCustomers: number): string =>
-        `Die Höchstzahl ${quotaN} liegt unter den ${activeCustomers} vergebenen Kundennummern.`,
+      quotaBelowNumbersHeld: (quotaN: number, numbersHeld: number): string =>
+        `Die Höchstzahl ${quotaN} liegt unter den ${numbersHeld} vergebenen Kundennummern.`,
       invalidSettings: (field: string): string => `Ungültiger Wert im Feld „${field}“.`,
       invalidAmount: (text: string): string => `„${text}“ ist kein Betrag wie 2,50.`,
       /**

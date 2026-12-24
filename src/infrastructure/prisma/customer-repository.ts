@@ -619,7 +619,7 @@ export class PrismaCustomerCounter implements CustomerCounter {
     this.prisma = prisma;
   }
 
-  countActive(): Promise<number> {
+  countHoldingNumber(): Promise<number> {
     return this.prisma.customer.count({ where: ON_REGISTER });
   }
 }

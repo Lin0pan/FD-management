@@ -60,7 +60,7 @@ export interface CertificateTypeRepository {
 
 /** How many customers currently hold a slot — the reality the quota `N` may not fall below. */
 export interface CustomerCounter {
-  countActive(): Promise<number>;
+  countHoldingNumber(): Promise<number>;
 }
 
 /**
