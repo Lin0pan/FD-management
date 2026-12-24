@@ -4,7 +4,7 @@ No infrastructure group: no port, adapter or schema changes (design D5), so no m
 
 ## 1. Domain — who takes part, and the filter's predicate
 
-- [ ] 1.1 Refactor `campaignProgress` onto a new exported `takesPart(status)` in
+- [x] 1.1 Refactor `campaignProgress` onto a new exported `takesPart(status)` in
       `src/domain/campaign/campaignReminder.ts`, its existing tests untouched and green; committed
       on its own as `refactor(domain): …` (design D4)
 - [ ] 1.2 Test-first: `matchesCampaignReminderFilter(filter, household, receivedIds)` with one named
