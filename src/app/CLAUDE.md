@@ -29,6 +29,9 @@ invisible to typecheck, lint and the unit suite; a browser is the only check.
 - **Find a server with `ps aux | grep "[n]ext-server"` and kill it by pid.** `pkill -f` patterns
   match the agent's own shell and kill it; `ss` is not installed and always reports a port free. A
   leftover `next start` serves the new chunks under the old server — check before trusting a look.
+  `npm run start` is the `scripts/start.mjs` watchdog, which restarts a killed server at once: find
+  it with `ps aux | grep -E "[s]tart.mjs|[n]ext-server"` and kill the watchdog first, or the e2e
+  suite adopts its server on port 3000 and fails all over for the wrong reason.
 - **`npm run db:reset` does not reach a running server** (SQLite keeps serving the deleted file):
   restart it. A reset seeds settings only, so every record is a 404 — `npm run db:demo` prints which
   ids are which.
