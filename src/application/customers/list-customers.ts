@@ -138,8 +138,14 @@ export interface CustomerListView {
   readonly grownUpCounts: ReadonlyArray<number>;
   /** The same for the number of children. */
   readonly childCounts: ReadonlyArray<number>;
-  /** The reminder on now, whether or not the list is filtered by it; `null` while none is. */
-  readonly campaignReminder: { readonly name: string } | null;
+  /**
+   * The reminder on now, whether or not the list is filtered by it, and the filter actually applied;
+   * `null` while none is on, when an asked-for filter was ignored.
+   */
+  readonly campaignReminder: {
+    readonly name: string;
+    readonly filter: CampaignReminderFilter | null;
+  } | null;
 }
 
 /**
@@ -259,7 +265,8 @@ export async function listCustomers(
   // The order the repository answered in is the list's order (FR-6); nothing here re-sorts it.
   return {
     groupCounts,
-    campaignReminder: reminder === null ? null : { name: reminder.name },
+    campaignReminder:
+      reminder === null ? null : { name: reminder.name, filter: reminderFilter ?? null },
     grownUpCounts: distinctAscending(
       occurring.map((counts) => counts.grownUps),
       input.grownUps,

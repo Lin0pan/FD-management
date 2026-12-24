@@ -171,10 +171,9 @@ function activeFilters(
   if (filters.nachweis !== undefined) {
     named.push(clauses.certificate(certificateFilterLabel(filters.nachweis)));
   }
-  // Only while a reminder is on: a link kept from an earlier campaign filtered nothing (US-49).
-  if (filters.aktion !== undefined && campaignReminder !== null) {
-    const state =
-      de.customerList.filters.campaignReminder[CAMPAIGN_REMINDER_OPTIONS[filters.aktion]];
+  // The filter `listCustomers` applied, not the one asked for: a kept link may name none (US-49).
+  if (campaignReminder !== null && campaignReminder.filter !== null) {
+    const state = de.customerList.filters.campaignReminder[campaignReminder.filter];
     named.push(clauses.campaignReminder(campaignReminder.name, state));
   }
   if (filters.erwachsene !== undefined) {

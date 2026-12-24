@@ -1050,10 +1050,16 @@ describe("listCustomers", () => {
       for (const id of [1, 2, 6]) campaignReminders.ticked.add(id);
     });
 
-    it("names the reminder that is on, filtered or not", async () => {
+    it("names the reminder that is on, with no filter in force when none was asked for", async () => {
       const result = await listCustomers(deps(), {});
 
-      expect(result.campaignReminder).toEqual({ name: "Weihnachtstüte" });
+      expect(result.campaignReminder).toEqual({ name: "Weihnachtstüte", filter: null });
+    });
+
+    it("states the filter in force, so the screen names only what it applied", async () => {
+      const result = await listCustomers(deps(), { campaignReminder: "UNTICKED" });
+
+      expect(result.campaignReminder).toEqual({ name: "Weihnachtstüte", filter: "UNTICKED" });
     });
 
     it("names no reminder while none is on", async () => {
