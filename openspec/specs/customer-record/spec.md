@@ -1,0 +1,112 @@
+# customer-record Specification
+
+## Purpose
+
+A household's record, the „Kundenübersicht" at `/kunden/[id]`: where everything known about the
+household is read, and where its personal data, its members and its note are corrected. The other
+parts the record shows are specified where they belong: status, block and archive in
+`customer-status`, the number in `customer-numbers-and-groups`, the card in `customer-cards`, the
+certificate in `certificates`, the hand-out history and balance in `counter-handout` and
+`pricing-and-allowances`, and the campaign checkbox in `campaign-reminders`.
+
+## Requirements
+
+### Requirement: The record states who the household is
+
+The record SHALL show at its top the household's number and group („Nr. <n> · <Gruppe>"), its
+status, its card number and „Aufgenommen". „Aufgenommen" SHALL be the day its first card was issued,
+which no later card moves. The record SHALL be reached from the customer list and from the counter.
+
+Source: US-16, US-01, US-30
+
+#### Scenario: A reissued card does not move the registration day
+
+- **WHEN** a household registered on 01.03.2026 has its card reissued on 01.06.2026
+- **THEN** „Aufgenommen" still shows 01.03.2026
+
+### Requirement: Correcting personal data
+
+„Person und Anschrift speichern" SHALL save the customer's names, birthdate and address under the
+same rules registration applies. A corrected name or birthdate SHALL also be carried into the
+customer's own household row, in the same save. The customer number SHALL NOT be editable here.
+Saving SHALL write an audit entry naming the personal data as changed, with no reason asked.
+
+Source: US-16, ADR-006
+
+#### Scenario: A misspelt last name
+
+- **WHEN** staff correct „Mustre" to „Muster" and save
+- **THEN** the record and the customer's own household row both read „Muster"
+
+#### Scenario: A required field emptied
+
+- **WHEN** staff clear „Straße" and save
+- **THEN** nothing is saved and the field is marked as required
+
+### Requirement: Editing the household
+
+„Haushalt speichern" SHALL replace the household's members with the rows as they stand, under the
+same rules registration applies. The customer's own row SHALL be locked: its fields read-only and
+its remove control greyed, since a household without the customer is refused. The counts, the egg
+allowance and the price SHALL follow the rows as staff type. Saving SHALL write an audit entry.
+
+Source: US-16, US-13
+
+#### Scenario: A baby is added
+
+- **WHEN** staff add a member born last month and press „Haushalt speichern"
+- **THEN** the household counts one more child, and the price shown follows
+
+#### Scenario: The customer's own row
+
+- **WHEN** staff open the household editor
+- **THEN** the customer's own row cannot be edited or removed there
+
+### Requirement: The note
+
+„Bemerkung" SHALL hold one free-text note per household, optional, of at most 4000 characters after
+trimming. It SHALL be shown at the counter. An empty note SHALL read „Keine Bemerkung hinterlegt.".
+Saving SHALL write an audit entry that does not contain the note's text.
+
+Source: US-16, ADR-006
+
+#### Scenario: A note too long
+
+- **WHEN** staff save a note of 4001 characters
+- **THEN** nothing is saved and „Die Notiz ist zu lang (4001 Zeichen, höchstens 4000)." is shown
+
+#### Scenario: Clearing the note
+
+- **WHEN** staff empty the note and save
+- **THEN** the record shows „Keine Bemerkung hinterlegt."
+
+### Requirement: A blocked household's record stays editable
+
+A block SHALL turn a household away at the counter but SHALL NOT freeze its record: personal data,
+household and note SHALL stay editable while it is blocked.
+
+Source: US-08, US-16
+
+#### Scenario: A birth during a block
+
+- **WHEN** staff add a member to a blocked household's household and save
+- **THEN** the household is saved
+
+### Requirement: An archived record is read-only
+
+An archived household's record SHALL show a banner „Archiviert" with „Am <Datum>. Grund: „<Grund>“"
+and „Nicht mehr änderbar. Die Kundennummer kann inzwischen einem anderen Haushalt gehören.". It SHALL
+offer no control that changes the record. A change sent from a screen opened before the archiving
+SHALL be refused with „Dieser Haushalt ist archiviert. Bitte die Seite neu laden.".
+
+Source: US-16, US-10
+
+#### Scenario: Opening an archived record
+
+- **WHEN** staff open the record of a household archived on 01.10.2026 because it moved away
+- **THEN** the banner names that day and reason, and the household cannot be edited
+
+#### Scenario: A stale screen
+
+- **WHEN** a record left open is saved after the household was archived elsewhere
+- **THEN** nothing is saved and „Dieser Haushalt ist archiviert. Bitte die Seite neu laden." is shown
