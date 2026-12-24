@@ -5,8 +5,8 @@ import { createSettings, type SettingsVersion } from "@/domain/policy/settings";
  * The provisional policy values a fresh database starts with, so the app is usable on first boot
  * instead of failing with `NoSettingsInForce`.
  *
- * **Every number here is provisional and must be confirmed with DF** (`tasks/README.md`,
- * "Provisional seed values") — except the egg rule, which DF stated themselves. All configuration
+ * **Every number here is provisional and must be confirmed with DF** (the `policy-settings` spec,
+ * "The seed values") — except the egg rule, which DF stated themselves. All configuration
  * rows either way, so correcting one is a settings edit rather than a code change or a migration.
  *
  * A fixed instant rather than the clock, so seeding is deterministic; it predates any change staff

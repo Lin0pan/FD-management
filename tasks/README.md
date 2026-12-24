@@ -1,9 +1,8 @@
 # PRDs — FD-Management MVP
 
 > **Frozen as of US-48 (2026-12-23), [ADR-027](../docs/architecture/adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md).**
-> How the system behaves now is [`openspec/specs/`](../openspec/specs/) (baseline pending — until
-> it lands, these PRDs and the code); new work is an OpenSpec change in
-> [`openspec/changes/`](../openspec/changes/), numbered on from US-49. These PRDs are the
+> How the system behaves now is [`openspec/specs/`](../openspec/specs/); new work is an OpenSpec
+> change in [`openspec/changes/`](../openspec/changes/), numbered on from US-49. These PRDs are the
 > record of what was asked for, story by story — cite them, do not edit them.
 
 One PRD per user story from [`docs/archiv/user_stories_mvp.md`](../docs/archiv/user_stories_mvp.md). The `docs/`
@@ -17,35 +16,7 @@ for the shape of a change, [`openspec/config.yaml`](../openspec/config.yaml).
 
 ## Seed values
 
-The concrete policy numbers are **open question 1** in `docs/archiv/domain_analysis.md`. To unblock
-implementation and tests, the PRDs assume the following seeds. They are configuration rows
-(US-14), so replacing them is a data edit, not a code change. **Every row but the last is
-provisional and must be confirmed with DF before go-live.** The egg allowance is the exception: DF
-stated that staircase as the rule they hand out by today (US-28), so it is seeded as their real one
-rather than as a placeholder — which changes nothing about how it is stored, only what a reader
-should assume when they see it.
-
-| Value              | Seed                                                     | Status        |
-| ------------------ | -------------------------------------------------------- | ------------- |
-| Customer quota `N` | 240                                                      | Provisional   |
-| Price per grown-up | 200 cents                                                | Provisional   |
-| Price per child    | 100 cents                                                | Provisional   |
-| Maximalpreis       | 500 cents                                                | Provisional   |
-| Egg allowance      | from 3 people 6 eggs, from 5 people 12, from 8 people 18 | **Confirmed** |
-
-The price is charged **per head** up to the **Maximalpreis**: what a household owes is
-`min(grown-ups × price per grown-up + children × price per child, Maximalpreis)`, derived wherever
-it is shown and never stored. The Maximalpreis is optional — where none is configured the per-head
-sum stands. There is no other derived _amount_ for it to cap: the portion allowance US-07 once
-derived was withdrawn in US-27, because DF hand out food by judgement rather than by count. The egg
-allowance US-28 added is derived beside the price rather than inside it — the eggs are free, counted
-per head of any age, and touch neither the sum nor the cap.
-
-What a household **hands over** on the day is that price offset by their balance: `max(0, price −
-balance)`, where the balance is `Σ (paid − price)` over their own hand-outs (US-29), derived from the
-history and never stored. So an old debt raises what is asked for and a credit lowers it, down to
-0,00 € — and the amount asked for is **not** capped, the Maximalpreis capping what a week of food
-costs rather than what a household is asked to pay off.
+Now in [`policy-settings`](../openspec/specs/policy-settings/spec.md), „The seed values".
 
 ## Index
 

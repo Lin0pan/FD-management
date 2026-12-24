@@ -148,3 +148,24 @@ Source: US-14
 
 - **WHEN** no settings version exists and staff open the counter
 - **THEN** the message is shown and no household is priced
+
+### Requirement: The seed values
+
+A fresh installation SHALL start with one first version holding the seed values below, writing no
+audit entry for it. Every seed but the egg rule is provisional and SHALL be confirmed with DF before
+go-live. The egg rule is DF's own.
+
+Source: US-14, US-26, US-28
+
+#### Scenario: A fresh installation
+
+- **WHEN** the software starts on an empty register
+- **THEN** „Änderungsverlauf" shows one version, „Erstkonfiguration", holding:
+
+| Value                   | Seed                                                   | Status      |
+| ----------------------- | ------------------------------------------------------ | ----------- |
+| Höchstzahl der Kunden N | 240                                                    | provisional |
+| Preis je Erwachsenem    | 2,00 €                                                 | provisional |
+| Preis je Kind           | 1,00 €                                                 | provisional |
+| Maximalpreis je Ausgabe | 5,00 €                                                 | provisional |
+| Eier                    | ab 3 Personen: 6, ab 5 Personen: 12, ab 8 Personen: 18 | confirmed   |
