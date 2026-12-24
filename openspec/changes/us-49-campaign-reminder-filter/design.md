@@ -50,8 +50,11 @@ back to not set via `.catch(undefined)`, like every other parameter.
 
 **Chosen:** the label reads e.g. „Weihnachtstüte", the word on every checkbox. **Beat:**
 „Aktionserinnerung", the settings section's name, which counter staff rarely see. The clause is
-`<name>: abgehakt`, shaped like `Gruppe: Blau`. The name can be 40 characters; the label wraps in its
-grid cell rather than truncating — checked at 390 px and at `lg` with `playwright-cli`.
+`<name>: abgehakt`, shaped like `Gruppe: Blau`. The name can be 40 characters. Wherever the grid has
+more than one column the label is cut to one line, with the whole name as its `title` and its
+accessible name; on a phone's single column it wraps. **Revised during apply:** the first plan let it
+wrap everywhere, and `playwright-cli` showed a 40-character name pushing the select 20 px below the
+rest of its row at `lg`. The whole name still stands in „Gefiltert: …".
 
 ### D4 — „Takes part" is a domain predicate shared with the progress
 
@@ -106,7 +109,7 @@ group: chapter 9's log row „Filtering happens in SQL, never in JavaScript" lis
 
 - [A link kept across a new reminder silently means the new one] → the clause names the reminder
   the list was read against, so the line above the table states which one it is.
-- [A 40-character name wraps the label and misaligns the second filter row on `lg`] → looked at with
-  `playwright-cli` at 390 px and the target width; the e2e spec asserts the label text, not layout.
+- [A long name is cut beside other fields] → the `title`, the accessible name and the filter line
+  carry it whole; checked with `playwright-cli` at 390, 800 and 1440 px.
 - [One more read on every list load] → `findActive` is one row, `receivedCustomerIds` is read only
   when the filter is set and a reminder is on.
