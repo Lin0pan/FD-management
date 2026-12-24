@@ -4,7 +4,7 @@
  * (`tasks/prd-us-14-configure-business-rules.md` §US-14.2, FR-1). Staff do not date the change.
  */
 
-import { QuotaBelowActiveCustomers } from "@/domain/errors";
+import { QuotaBelowNumbersHeld } from "@/domain/errors";
 import {
   changedSettingsFields,
   createSettings,
@@ -50,7 +50,7 @@ function latestVersion(versions: ReadonlyArray<SettingsVersion>): SettingsVersio
  * passes.
  *
  * @throws {InvalidSettings} if a policy value breaks an invariant.
- * @throws {QuotaBelowActiveCustomers} if the new quota is below the customers already registered.
+ * @throws {QuotaBelowNumbersHeld} if the new quota is below the customer numbers already held.
  */
 export async function updateSettings(
   deps: UpdateSettingsDeps,
@@ -61,9 +61,9 @@ export async function updateSettings(
 
   const latest = latestVersion(await deps.settings.listVersions());
 
-  const activeCustomers = await deps.customers.countActive();
-  if (settings.quotaN < activeCustomers) {
-    throw new QuotaBelowActiveCustomers(settings.quotaN, activeCustomers);
+  const numbersHeld = await deps.customers.countHoldingNumber();
+  if (settings.quotaN < numbersHeld) {
+    throw new QuotaBelowNumbersHeld(settings.quotaN, numbersHeld);
   }
 
   // One read for both writes, or the log would contradict the history.

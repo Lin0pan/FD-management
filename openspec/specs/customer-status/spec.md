@@ -107,11 +107,8 @@ Source: US-10, ADR-010
 
 The no-show count SHALL be how many of the household's own distribution sessions it has missed in an
 unbroken run up to the latest one. A session SHALL count when it has ended, served the household's
-current group, began after the household joined, and holds no hand-out for it. A discarded session
-SHALL never count.
-
-> **TODO:** Never confirmed with DF (US-10 §9): sessions during a block count as missed, and no
-> threshold highlights the count (the PRD assumed three).
+current group, began after the household joined, and holds no hand-out for it, whether or not the
+household was blocked at the time. A discarded session SHALL never count.
 
 Source: US-10, US-36
 
@@ -130,12 +127,18 @@ Source: US-10, US-36
 - **WHEN** a household registered after the latest ended session
 - **THEN** its no-show count is 0
 
+#### Scenario: Sessions during a block count
+
+- **WHEN** a „Rot" household was blocked across the last two „Rot" sessions and collected at neither
+- **THEN** its no-show count is 2
+
 ### Requirement: The no-show count is shown, never acted on
 
 A no-show count above zero SHALL be shown in the record under „Ausgaben in Folge verpasst" as
-„<n> Ausgaben", and at the counter as „<n> Ausgaben in Folge verpasst". A count of zero SHALL show nothing. No count
-and no expired certificate SHALL ever archive or block a household. Archiving and blocking SHALL
-stay offered at the counter and in the record, always as a staff decision.
+„<n> Ausgaben", and at the counter as „<n> Ausgaben in Folge verpasst". A count of zero SHALL show
+nothing, and no count SHALL be highlighted, however high. No count and no expired certificate SHALL
+ever archive or block a household. Archiving and blocking SHALL stay offered at the counter and in
+the record, always as a staff decision.
 
 Source: US-10
 

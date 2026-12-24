@@ -44,7 +44,7 @@ export type DomainErrorCode =
   | "RecordNoLongerCorrectable"
   | "InvalidSettings"
   | "NoSettingsInForce"
-  | "QuotaBelowActiveCustomers"
+  | "QuotaBelowNumbersHeld"
   | "MissingAuditReason"
   | "IllegalStatusTransition"
   | "EmptySearchQuery"
@@ -105,18 +105,18 @@ export class NoSettingsInForce extends DomainError {
 }
 
 /**
- * The requested quota is smaller than the number of customers already registered. Carries both
+ * The requested quota is smaller than the number of customer numbers already held. Carries both
  * numbers so the UI can say which reality it collides with.
  */
-export class QuotaBelowActiveCustomers extends DomainError {
-  readonly code = "QuotaBelowActiveCustomers";
+export class QuotaBelowNumbersHeld extends DomainError {
+  readonly code = "QuotaBelowNumbersHeld";
   readonly quotaN: number;
-  readonly activeCustomers: number;
+  readonly numbersHeld: number;
 
-  constructor(quotaN: number, activeCustomers: number) {
-    super(`Quota ${quotaN} is below the ${activeCustomers} customers currently active`);
+  constructor(quotaN: number, numbersHeld: number) {
+    super(`Quota ${quotaN} is below the ${numbersHeld} customer numbers held`);
     this.quotaN = quotaN;
-    this.activeCustomers = activeCustomers;
+    this.numbersHeld = numbersHeld;
   }
 }
 

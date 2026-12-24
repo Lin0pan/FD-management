@@ -236,10 +236,8 @@ Source: US-40
 
 Creating a reminder SHALL write an audit entry naming it. Renaming SHALL write one naming the old
 and the new name. Deleting SHALL write one naming the reminder and the number of ticks deleted,
-which is all that survives of a campaign.
-
-> **TODO:** That count includes ticks on households archived since; the confirmation's x leaves
-> them out. ADR-023 says DF are told „the number" first. Should the two agree?
+which is all that survives of a campaign. That number SHALL include ticks on households archived
+since; the confirmation's count is the progress's and leaves them out.
 
 Source: US-40, ADR-023, ADR-024
 

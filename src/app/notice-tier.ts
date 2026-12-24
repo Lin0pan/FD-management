@@ -47,7 +47,7 @@ const TIERS: Record<DomainErrorCode, NoticeTier> = {
   CustomerNumberTaken: "refusal",
   CustomerNumberOutOfRange: "refusal",
   CustomerNumberUnchanged: "refusal",
-  QuotaBelowActiveCustomers: "refusal",
+  QuotaBelowNumbersHeld: "refusal",
   WrongGroupForWeek: "refusal",
   OverpaymentNotConfirmed: "refusal",
   RestoreDuringRunningSession: "refusal",

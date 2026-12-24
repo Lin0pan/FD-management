@@ -75,6 +75,12 @@ an ended reminder keeps its name, `startedAt` and `endedAt`.
 - Revisit if DF ever ask what a past campaign reached household by household, or ask for two
   campaigns at once. Either makes the ticks a record of something, and a record is kept.
 
+> **Note (2026-12-24).** „The number" above is two numbers, and both stand. The confirmation counts
+> the ticks DF can see — the progress's „x von y abgehakt", over households holding a number — while
+> the audit entry counts the rows deleted, which includes ticks on households archived since. Those
+> households did receive the campaign, so the entry is the truer record of its reach; making the two
+> agree would make one of them less true. The decision itself stands unamended.
+
 ## More information
 
 - [ADR-010 — never hard-delete a record](010-never-hard-delete-a-record-archive-and-let-the-database-refuse.md)

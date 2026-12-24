@@ -583,10 +583,8 @@ Source: US-15
 ### Requirement: The group balance counts the whole register
 
 The card „Auf einen Blick" SHALL show „Rot: n · Blau: m", counting every household that holds a
-customer number, active and blocked alike, and no archived one. No filter SHALL change it.
-
-> **TODO:** Its hint „Alle aktiven Haushalte je Gruppe." and US-15 („for active customers") say
-> active; the code and its tests count blocked households too. Which one is meant?
+customer number, active and blocked alike, and no archived one. No filter SHALL change it. Its
+hint SHALL read „Alle Haushalte mit Kundennummer je Gruppe.": a blocked household keeps its slot.
 
 Source: US-15, US-31, ADR-017
 

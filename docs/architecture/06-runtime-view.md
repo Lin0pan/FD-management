@@ -163,7 +163,7 @@ sequenceDiagram
     Lead->>Action: submits the form
     Action->>Action: Zod parse, euro text → whole cents
     Action->>Update: SettingsInput
-    Update->>DB: countActive() — quota check
+    Update->>DB: countHoldingNumber() — quota check
     Update->>Factory: validate the whole set
     Factory-->>Update: an immutable version
     Update->>DB: APPEND, stamped recordedAt = clock.now()
@@ -183,7 +183,7 @@ Rows read back out of the database go through `createSettings` again, so a hand-
 smuggle an invalid policy in.
 
 **Key exception — the quota is lowered below the number of active households.** `updateSettings`
-refuses with `QuotaBelowActiveCustomers` and nothing is appended; the screen names the current count.
+refuses with `QuotaBelowNumbersHeld` and nothing is appended; the screen names the current count.
 
 **A note on races.** `recordedAt` is indexed and deliberately _not_ unique. Two saves in the same
 millisecond are a concurrency accident, not a business error, and the later row wins by position.

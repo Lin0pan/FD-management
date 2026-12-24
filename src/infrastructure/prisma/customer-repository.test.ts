@@ -825,7 +825,7 @@ describe("PrismaCustomerCounter", () => {
     await insertCustomer(2, "BLOCKED");
     await insertCustomer(3, "ARCHIVED");
 
-    expect(await counter.countActive()).toBe(2);
+    expect(await counter.countHoldingNumber()).toBe(2);
   });
 });
 
