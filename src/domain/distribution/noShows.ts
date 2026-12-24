@@ -9,9 +9,9 @@
  * **include** the household's group, it **started after** they joined the register, and it holds no
  * hand-out for them.
  *
- * A **block** is deliberately *not* excluded (PRD §9, still to be confirmed with DF): excluding it
+ * A **block** is deliberately *not* excluded (US-10 §9, the `customer-status` spec): excluding it
  * would hide the pattern the count exists to show, and would need a block *history* the record does
- * not keep. If DF decides otherwise the periods come in as a parameter; nothing here may reach.
+ * not keep. Should that change, the periods come in as a parameter; nothing here may reach.
  */
 
 import type { Group } from "../customer/group";
