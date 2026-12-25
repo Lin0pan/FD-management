@@ -320,6 +320,7 @@ class FakeCustomerRepository implements CustomerRepository {
       archiveReason: null,
       archivedAt: null,
       registeredOn: customer.card.issuedAt,
+      noteAttention: false,
     };
     this.holders.push(registered);
     this.cards.push({ customerId: registered.id, card: registered.card });
@@ -349,6 +350,10 @@ class FakeCustomerRepository implements CustomerRepository {
   updateNotes(id: number, notes: string): Promise<void> {
     this.writes += 1;
     return this.replace(id, (held) => ({ ...held, details: { ...held.details, notes } }));
+  }
+
+  setNoteAttention(): Promise<void> {
+    return Promise.reject(new Error("the note's mark has a suite of its own"));
   }
 
   setStatus(id: number, status: CustomerStatus, blockReason: string | null): Promise<void> {
@@ -550,6 +555,7 @@ function household({
       printedAt: null,
     },
     registeredOn: new Date("2026-01-15T09:00:00.000Z"),
+    noteAttention: false,
     previousCustomerId: null,
   };
 }

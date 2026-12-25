@@ -658,6 +658,52 @@ describe("PrismaCustomerRepository.updateNotes", () => {
   });
 });
 
+describe("PrismaCustomerRepository.setNoteAttention", () => {
+  it("starts every new household with the mark off", async () => {
+    const created = await repository.create(newCustomer());
+
+    expect(created.noteAttention).toBe(false);
+    expect((await repository.findById(created.id))?.noteAttention).toBe(false);
+  });
+
+  it("switches the mark on and off again", async () => {
+    const { id } = await repository.create(newCustomer());
+
+    await repository.setNoteAttention(id, true);
+    expect((await repository.findById(id))?.noteAttention).toBe(true);
+
+    await repository.setNoteAttention(id, false);
+    expect((await repository.findById(id))?.noteAttention).toBe(false);
+  });
+
+  it("is left alone by a note edit, and leaves the note alone", async () => {
+    const { id } = await repository.create(newCustomer());
+    await repository.updateNotes(id, "neue Karte aushändigen");
+    await repository.setNoteAttention(id, true);
+
+    await repository.updateNotes(id, "");
+
+    const after = await repository.findById(id);
+    expect(after?.noteAttention).toBe(true);
+    expect(after?.details.notes).toBe("");
+  });
+
+  it("moves with the household to another number", async () => {
+    const { id } = await repository.create(newCustomer({ customerNumber: 50 }));
+    await repository.setNoteAttention(id, true);
+
+    await repository.changeCustomerNumber(id, 51, {
+      index: 2,
+      issuedAt: TODAY,
+      reason: "CUSTOMER_NUMBER_CHANGED",
+      countsAtIssue: { grownUps: 1, children: 1 },
+      printedAt: null,
+    });
+
+    expect((await repository.findByCustomerNumber(51))?.noteAttention).toBe(true);
+  });
+});
+
 describe("PrismaCustomerRepository.setStatus", () => {
   /**
    * The invariant US-08 rests on: a customer carries a block reason exactly while they are blocked.

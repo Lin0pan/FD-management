@@ -215,6 +215,10 @@ model Customer {
   /// A free remark, or the empty string. Most households need none.
   notes String @default("")
 
+  /// „Bei der Ausgabe beachten" (US-51): the counter announces the note at the next lookup. Off
+  /// until someone switches it on, and written by nothing but its own switch — not by a note edit.
+  noteAttention Boolean @default(false)
+
   /// The archived record this registration was pre-filled from, or null (US-11.3).
   ///
   /// **Display metadata: no rule reads it, and none may start.** A household that comes back is a

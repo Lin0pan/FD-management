@@ -674,6 +674,8 @@ export const de = {
       notesHint: "Die Bemerkung wird an der Ausgabe angezeigt.",
       notesSubmit: "Bemerkung speichern",
       notesEmpty: "Keine Bemerkung hinterlegt.",
+      /** The note's switch (US-51), in the record and at the counter: one label, one meaning. */
+      noteAttention: "Bei der Ausgabe beachten",
       /**
        * The number and the week it collects in, on the badge beside the name (US-31.7). Reading „37“
        * and knowing „Rot“ without looking anything up is the whole benefit of DF's rule, so the two
@@ -1428,6 +1430,14 @@ export const de = {
         add: "Bemerkung hinzufügen",
         edit: "Bemerkung bearbeiten",
         cancel: "Abbrechen",
+      },
+      /**
+       * The banner while „Bei der Ausgabe beachten“ is on (US-51). It names the note and does not
+       * quote it: the note stands at the foot of the mask, and DF want it read there.
+       */
+      noteAttention: {
+        heading: "Bemerkung beachten",
+        seen: "Gesehen",
       },
       /**
        * The note for a card whose printed counts the household has outgrown (US-13.4).

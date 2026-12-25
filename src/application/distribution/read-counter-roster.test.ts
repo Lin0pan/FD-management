@@ -123,6 +123,10 @@ class FakeCustomerRepository implements CustomerRepository {
     return Promise.resolve();
   }
 
+  setNoteAttention(): Promise<void> {
+    return Promise.reject(new Error("the note's mark has a suite of its own"));
+  }
+
   changeCustomerNumber(): Promise<IssuedCard> {
     return Promise.reject(new Error("a roster reads the register, it never moves a household"));
   }
@@ -258,6 +262,7 @@ interface CustomerOverrides {
   readonly customerNumber: number;
   readonly status?: CustomerStatus;
   readonly id?: number;
+  readonly noteAttention?: boolean;
 }
 
 function customerRecord(overrides: CustomerOverrides): RegisteredCustomer {
@@ -294,6 +299,7 @@ function customerRecord(overrides: CustomerOverrides): RegisteredCustomer {
       printedAt: null,
     },
     registeredOn: new Date(RED_DISTRIBUTION_DAY),
+    noteAttention: overrides.noteAttention ?? false,
     previousCustomerId: null,
     details,
   };
@@ -402,6 +408,17 @@ describe("readCounterRoster", () => {
 
     expect(roster.rows[0].servedInSession).toBe(true);
     expect(roster.tallies[0].progress).toEqual({ served: 1, expected: 1 });
+  });
+
+  it("marks a household whose note wants attention, so its card can be got ready", async () => {
+    customers.holders.push(
+      customerRecord({ customerNumber: 11, noteAttention: true }),
+      customerRecord({ customerNumber: 13 }),
+    );
+
+    const roster = await readCounterRoster(deps());
+
+    expect(roster.rows.map((row) => row.noteAttention)).toEqual([true, false]);
   });
 
   it("does not mark a household served at an earlier session", async () => {

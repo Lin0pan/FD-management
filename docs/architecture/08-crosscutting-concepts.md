@@ -43,6 +43,7 @@ erDiagram
         string lastNameFolded "search key"
         string status "ACTIVE BLOCKED ARCHIVED"
         int reminderCount
+        boolean noteAttention "Bei der Ausgabe beachten (US-51)"
         int previousCustomerId FK "display metadata only"
     }
     Card {
@@ -308,8 +309,9 @@ Append-only entries recording _what_, _when_ and _why_ — **never who**, becaus
 tell its volunteers apart — [ADR-006](adr/006-record-what-when-and-why-in-the-audit-log-never-who.md).
 
 - Required on every state change: archive, block, unblock, number change, card reissue, note edit,
-  policy edit, a change to the list of Nachweis-Arten, **ending and reopening a distribution
-  session**, ticking a card off as printed and taking that back
+  switching „Bei der Ausgabe beachten" on or off (US-51), policy edit, a change to the list of
+  Nachweis-Arten, **ending and reopening a distribution session**, ticking a card off as printed and
+  taking that back
   ([ADR-022](adr/022-record-when-a-card-was-printed-on-the-card-row.md)), switching a campaign
   reminder on, renaming it and switching it off; taking a backup, staging a restore, a restore
   swapped in and discarding a waiting one. Skipping one is a defect, not an omission.

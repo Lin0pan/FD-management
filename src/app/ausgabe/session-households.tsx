@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/table";
 import { de } from "@/i18n/de";
 import { CONFIRMATION_ACCENT } from "../accents";
+import { NoteAttentionMark } from "../note-attention";
 import {
   CustomerCells,
   CustomerHeads,
@@ -101,6 +102,11 @@ export function SessionHouseholds({ roster }: { roster: CounterRosterView }): Re
                       href: `/ausgabe?nummer=${row.customerNumber}`,
                       testId: `group-member-${row.customerNumber}`,
                     }}
+                    mark={
+                      row.noteAttention ? (
+                        <NoteAttentionMark customerNumber={row.customerNumber} />
+                      ) : undefined
+                    }
                   />
                   <RemindersCell row={row} />
                   <TableCell>

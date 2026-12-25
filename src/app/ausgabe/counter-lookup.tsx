@@ -24,6 +24,7 @@ import { CampaignReminderField } from "../campaign-reminder-field";
 import { ArchiveControls } from "../kunden/archive-controls";
 import { BlockControls } from "../kunden/block-controls";
 import { STATUS_CHROME, StateWord } from "../kunden/state-word";
+import { NoteAttentionBanner, NoteAttentionField } from "../note-attention";
 import { Stat } from "../stat";
 import { CertificateRow } from "./certificate-row";
 import { CounterNotes } from "./notes-controls";
@@ -197,6 +198,14 @@ export function HouseholdRows({
 
   return (
     <div data-testid="counter-customer" className="flex flex-col gap-3">
+      {/* Keyed by customer: a banner dismissed for one household must not stay gone for the next. */}
+      {customer.noteAttention === true ? (
+        <NoteAttentionBanner
+          key={`note-attention-${customerId}`}
+          customerId={customerId}
+          returnFocusTo="counter-input"
+        />
+      ) : null}
       <div className="flex flex-col gap-1">
         <div className="grid grid-cols-1 items-end gap-x-6 gap-y-3 border-t pt-4 md:grid-cols-12">
           <Headline label={words.name} className="md:col-span-6">
@@ -373,6 +382,13 @@ function NoteRow({
         notes={customer.notes}
         editable={customer.status !== "ARCHIVED"}
       >
+        {customer.noteAttention === null ? null : (
+          <NoteAttentionField
+            key={`note-attention-${customerId}`}
+            customerId={customerId}
+            on={customer.noteAttention}
+          />
+        )}
         {/* Nothing to set apart from an archived household nobody served today. */}
         {servedToday || customer.status !== "ARCHIVED" ? (
           <span aria-hidden="true" className="ml-auto h-7 border-l pl-3" />

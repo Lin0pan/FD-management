@@ -68,6 +68,7 @@ function household(id: number, printedGrownUps: number, printed = true): Registe
       printedAt: printed ? TODAY : null,
     },
     registeredOn: TODAY,
+    noteAttention: false,
     previousCustomerId: null,
   };
 }
@@ -108,6 +109,10 @@ class FakeCustomerRepository implements CustomerRepository {
   }
   updateNotes(): Promise<never> {
     return Promise.reject(new Error("The counts write nothing"));
+  }
+
+  setNoteAttention(): Promise<void> {
+    return Promise.reject(new Error("the note's mark has a suite of its own"));
   }
   changeCustomerNumber(): Promise<never> {
     return Promise.reject(new Error("The counts write nothing"));

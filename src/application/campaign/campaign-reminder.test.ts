@@ -150,6 +150,10 @@ class FakeCustomerRepository implements CustomerRepository {
     return Promise.reject(new Error("the notes have a suite of their own"));
   }
 
+  setNoteAttention(): Promise<void> {
+    return Promise.reject(new Error("the note's mark has a suite of its own"));
+  }
+
   changeCustomerNumber(): Promise<IssuedCard> {
     return Promise.reject(new Error("the number change has a suite of its own"));
   }
@@ -215,6 +219,7 @@ function household(id: number, status: CustomerStatus = "ACTIVE"): RegisteredCus
       printedAt: REGISTERED,
     },
     registeredOn: REGISTERED,
+    noteAttention: false,
     previousCustomerId: null,
   };
 }

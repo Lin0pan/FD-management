@@ -247,6 +247,7 @@ radio-group select table textarea`. Anything else: `npx shadcn@latest add <name>
   | `REFUSAL_ACCENT`              | a write was refused, nothing is broken; a backup is due (US-48.8)      |
   | `ERROR_ACCENT`                | a write failed and something is wrong                                  |
   | `CAMPAIGN_OUTSTANDING_ACCENT` | a household not yet ticked off the campaign reminder — never a verdict |
+  | `NOTE_ATTENTION_ACCENT`       | a note to heed at the hand-out (US-51) — never a verdict               |
   | `PAYMENT_STANDING_STYLES`     | a hand-out was paid short, exactly or over                             |
   | `BALANCE_STYLES`              | a household owes, has paid ahead, or neither                           |
 
@@ -737,6 +738,7 @@ The registry, so a second use cannot quietly contradict the first — the same d
 | `CircleAlert`              | it did not happen and something is wrong                                              | tone     |
 | `CircleHelp`               | no such household                                                                     | tone     |
 | `BellRing`                 | not yet ticked — the campaign reminder (US-40)                                        | tone     |
+| `MessageSquareWarning`     | the note wants attention at the hand-out — „Bemerkung beachten" (US-51)               | tone     |
 | `Search`                   | search — the filter box and „Nachschlagen"                                            | afford.  |
 | `UserPlus`                 | take a household on                                                                   | afford.  |
 | `Users`                    | the waiting list                                                                      | afford.  |

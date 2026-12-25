@@ -176,6 +176,7 @@ class FakeCustomerRepository implements CustomerRepository {
       archiveReason: null,
       archivedAt: null,
       registeredOn: customer.card.issuedAt,
+      noteAttention: false,
     };
     this.customers.push(registered);
     return Promise.resolve(registered);
@@ -191,6 +192,10 @@ class FakeCustomerRepository implements CustomerRepository {
 
   updateNotes(): Promise<void> {
     return Promise.reject(new Error("A waiting-list use case never edits a customer's notes"));
+  }
+
+  setNoteAttention(): Promise<void> {
+    return Promise.reject(new Error("the note's mark has a suite of its own"));
   }
 
   /** Only {@link changeCustomerNumber}'s own suite moves a household between slots (US-30). */
@@ -291,6 +296,7 @@ function storedCustomer(customerNumber: number, id: number): RegisteredCustomer 
     archiveReason: null,
     archivedAt: null,
     registeredOn: at("2026-01-05"),
+    noteAttention: false,
   };
 }
 

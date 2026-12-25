@@ -130,6 +130,7 @@ class FakeCustomerRepository implements CustomerRepository {
       archiveReason: null,
       archivedAt: null,
       registeredOn: customer.card.issuedAt,
+      noteAttention: false,
     };
     this.holders.push(registered);
     return Promise.resolve(registered);
@@ -176,6 +177,10 @@ class FakeCustomerRepository implements CustomerRepository {
     const held = this.holders[index];
     this.holders[index] = { ...held, details: { ...held.details, notes } };
     return Promise.resolve();
+  }
+
+  setNoteAttention(): Promise<void> {
+    return Promise.reject(new Error("the note's mark has a suite of its own"));
   }
 
   /** Only {@link changeCustomerNumber}'s own suite moves a household between slots (US-30). */
@@ -463,6 +468,7 @@ interface CustomerOverrides {
   readonly certificateValidUntil?: string;
   readonly reminderCount?: number;
   readonly notes?: string;
+  readonly noteAttention?: boolean;
   readonly householdMembers?: ReadonlyArray<HouseholdMemberDetails>;
   readonly id?: number;
   /** The day the household joined, when a test needs distributions to lie behind them. */
@@ -502,6 +508,7 @@ function customerRecord(overrides: CustomerOverrides = {}): RegisteredCustomer {
     // Registered today unless a test says otherwise, so no distribution lies behind the household
     // and the no-show count of an unrelated case is zero rather than incidental.
     registeredOn: new Date(overrides.registeredOn ?? TODAY),
+    noteAttention: overrides.noteAttention ?? false,
     previousCustomerId: null,
     details,
   };
@@ -595,6 +602,46 @@ describe("lookupCustomer", () => {
 
     expect(result.verdict.kind).toBe("ARCHIVED");
     expect(result.customer?.notes).toBe("current archived holder");
+  });
+
+  it("announces „Bemerkung beachten“ for a household whose mark is on", async () => {
+    customers = new FakeCustomerRepository(
+      customerRecord({ notes: "neue Karte aushändigen", noteAttention: true }),
+    );
+
+    const result = await lookupCustomer(deps(), "50");
+
+    expect(result.customer?.noteAttention).toBe(true);
+  });
+
+  it("announces nothing for a household whose mark is off", async () => {
+    customers = new FakeCustomerRepository(customerRecord({ notes: "Diabetiker" }));
+
+    const result = await lookupCustomer(deps(), "50");
+
+    expect(result.customer?.noteAttention).toBe(false);
+  });
+
+  it("still announces the mark for a blocked household, beside the block", async () => {
+    customers = new FakeCustomerRepository(
+      customerRecord({ status: "BLOCKED", noteAttention: true }),
+    );
+
+    const result = await lookupCustomer(deps(), "50");
+
+    expect(result.verdict.kind).toBe("BLOCKED");
+    expect(result.customer?.noteAttention).toBe(true);
+  });
+
+  it("offers neither banner nor switch for an archived household, even with the mark left on", async () => {
+    customers = new FakeCustomerRepository(
+      customerRecord({ status: "ARCHIVED", noteAttention: true }),
+    );
+
+    const result = await lookupCustomer(deps(), "50");
+
+    expect(result.verdict.kind).toBe("ARCHIVED");
+    expect(result.customer?.noteAttention).toBeNull();
   });
 
   it("blocks a blocked customer, ahead of any other reason, carrying the stored reason", async () => {

@@ -219,6 +219,11 @@ export interface CustomerRepository {
    */
   updateNotes(id: number, notes: string): Promise<void>;
   /**
+   * Switch „Bei der Ausgabe beachten" on or off (US-51). Apart from {@link updateNotes} because it
+   * saves at once and is audited as its own pair of events; neither write touches the other's column.
+   */
+  setNoteAttention(id: number, noteAttention: boolean): Promise<void>;
+  /**
    * Move a customer to another slot **and issue the card that goes with it, in one transaction**
    * (US-30). Two writes would leave a window in which a household holds 23 and carries `5k4`, with
    * nothing in the system able to notice.
