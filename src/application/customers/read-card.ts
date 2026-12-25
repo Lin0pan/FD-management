@@ -9,17 +9,16 @@
 
 import type { IssuedCard } from "@/domain/card/card";
 import { formatCardNumber, nextCardNumber } from "@/domain/card/cardNumber";
+import { dueForReissue, type StaleCardReason } from "@/domain/card/staleCard";
 import type { CustomerStatus } from "@/domain/customer/customer";
 import { groupOf, type Group } from "@/domain/customer/group";
-import type { HouseholdComposition } from "@/domain/customer/householdComposition";
+import { composition, type HouseholdComposition } from "@/domain/customer/householdComposition";
 import { CustomerNotFound, InvalidCustomerRecord } from "@/domain/errors";
-import { describeAllowance, type Allowance } from "../allowance/describe-allowance";
-import type { CardRepository, Clock, CustomerRepository, SettingsRepository } from "../ports";
+import type { CardRepository, Clock, CustomerRepository } from "../ports";
 
 export interface ReadCardDeps {
   readonly customers: CustomerRepository;
   readonly cards: CardRepository;
-  readonly settings: SettingsRepository;
   readonly clock: Clock;
 }
 
@@ -55,13 +54,17 @@ export interface CardView {
   readonly nextCardNumber: string;
   /** The card behind that number — when it was issued and why. */
   readonly card: IssuedCard;
-  /** Derived from the birthdates as of today; there is no stored count to fall behind them. */
-  readonly composition: HouseholdComposition;
+  /** The counts the card was issued with — what the paper says, never today's household (US-50). */
+  readonly countsOnCard: HouseholdComposition;
   /**
-   * The standard price today, through the same seam the counter reads (`describeAllowance`), so the
-   * card and the counter cannot disagree. The counts above are a slice of it.
+   * Why the household no longer matches its card, with the counts a new one would carry — or `null`
+   * whenever „Karten neu ausstellen" would not list it. One value, so today's counts never appear
+   * without the reason that makes them worth showing.
    */
-  readonly allowance: Allowance;
+  readonly changed: {
+    readonly reason: StaleCardReason;
+    readonly countsToday: HouseholdComposition;
+  } | null;
   /** The numbers this card replaced, newest first. Empty for a household's first card. */
   readonly superseded: ReadonlyArray<SupersededCard>;
   /**
@@ -79,12 +82,14 @@ export interface CardView {
 }
 
 /**
- * The card a customer currently holds, with the counts on it derived as of today.
+ * The card a customer currently holds, as it was issued, and whether the household has outgrown it.
  *
  * @throws {CustomerNotFound} if no customer has that id.
  * @throws {InvalidCustomerRecord} if the customer holds no card at all. Registration writes the
  *   first card in the same transaction as the customer, so an empty run can only come from a
  *   hand-edited database — and a card view inventing a number would be worse than refusing.
+ * @throws {EmptyHousehold} if the stored household has no members.
+ * @throws {BirthDateInFuture} if a stored birthdate lies after today.
  */
 export async function readCard(deps: ReadCardDeps, id: number): Promise<CardView> {
   const customer = await deps.customers.findById(id);
@@ -108,7 +113,8 @@ export async function readCard(deps: ReadCardDeps, id: number): Promise<CardView
   // Relabelling them would put `5k1` back into the pool while that card is out in the world (US-25).
   const numberOf = (card: IssuedCard): string => formatCardNumber(card.customerNumber, card.index);
 
-  const allowance = await describeAllowance(deps, customer.details.householdMembers);
+  const countsToday = composition(customer.details.householdMembers, deps.clock.now());
+  const reason = dueForReissue(customer.status, current.countsAtIssue, countsToday);
 
   // The one number derived from the household rather than a card: a replacement is printed on the
   // slot they hold *today*.
@@ -118,13 +124,13 @@ export async function readCard(deps: ReadCardDeps, id: number): Promise<CardView
     customerId: customer.id,
     firstName: customer.details.firstName,
     lastName: customer.details.lastName,
-    group: groupOf(customer.customerNumber),
+    group: groupOf(current.customerNumber),
     status: customer.status,
     cardNumber: numberOf(current),
     nextCardNumber: formatCardNumber(next.customerNumber, next.index),
     card: current,
-    composition: { grownUps: allowance.grownUps, children: allowance.children },
-    allowance,
+    countsOnCard: current.countsAtIssue,
+    changed: reason === null ? null : { reason, countsToday },
     superseded: replaced.map((card) => ({ number: numberOf(card), card })),
     cardsIssued: counts.cardsIssued,
     reissuesForLoss: counts.reissuesForLoss,

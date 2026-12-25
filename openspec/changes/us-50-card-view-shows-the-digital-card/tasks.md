@@ -19,13 +19,13 @@ No infrastructure group: no port, adapter or schema change (design, Goals), so n
 
 ## 2. Application — `readCard` returns the digital card
 
-- [ ] 2.1 Test-first in `customers.test.ts` (`describe("readCard")`) against the hand-written fakes:
+- [x] 2.1 Test-first in `customers.test.ts` (`describe("readCard")`) against the hand-written fakes:
       the view carries the current card's counts at issue, not today's; `changed` is `null` while
       they match, and `{ reason, countsToday }` after a 13th birthday (`AGE_13`) and after a member
       was added (`HOUSEHOLD_CHANGE`); `null` for a blocked household whose counts differ; the group
       is the card's own slot's; the view carries no price. Check the `readCard` cases in
       `change-customer-number.test.ts` still hold (design D1, D4, D6)
-- [ ] 2.2 Implement in `read-card.ts`: `CardView.countsOnCard` and `CardView.changed` in place of
+- [x] 2.2 Implement in `read-card.ts`: `CardView.countsOnCard` and `CardView.changed` in place of
       `composition` and `allowance`; `describeAllowance` and `ReadCardDeps.settings` removed;
       `groupOf(current.customerNumber)`; `@throws` gains what `composition` throws (design D2).
       Gates green: `npm run lint && npm run typecheck && npm run test:coverage && npm run build`
