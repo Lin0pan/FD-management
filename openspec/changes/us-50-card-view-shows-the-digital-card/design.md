@@ -79,6 +79,10 @@ losses).
 number, which gives the same value for the current card (ADR-017) but states it off the household
 rather than the card. No visible change; it makes the view consistent with D1.
 
+**Revised during apply:** no test pins the group to the card's slot. For the current card the two
+numbers are always equal (ADR-017), so such a test could not fail. The absent price has no unit test
+either, since `CardView` has no field to carry one; `card.spec.ts` proves no price is on screen.
+
 ### Audit
 
 None: the card view is a read, and no state changes.
