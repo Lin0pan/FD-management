@@ -60,3 +60,10 @@ boundary.
 - `CLAUDE.md` §"Database migrations", `prisma/migrations/`,
   `src/infrastructure/prisma/schema.test.ts`
 - Commits `d3ecc88`, `8552752`, `1476bab`
+
+> **Note (2026-12-25).** The decision stands; its mechanics moved. `migrate dev --name init` dropped
+> the hand-written partial indexes and renamed the directory on every regeneration, so the Prisma
+> part of the one `init` is now replaced in place with what `prisma migrate diff --from-empty`
+> writes for the schema, the hand-written tail is left where it stands, and `npm run db:reset`
+> follows. The result is byte-identical to a regeneration with the tail re-appended. The steps are in
+> `prisma/CLAUDE.md`.

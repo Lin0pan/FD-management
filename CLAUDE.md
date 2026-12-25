@@ -190,10 +190,10 @@ deliberately and say why in the commit; do not add an inline disable.
 ## Database migrations
 
 **Migration history is disposable until DF holds real data.** Pre-release, a schema change that
-contradicts an earlier migration _replaces_ it: delete `prisma/migrations/`, regenerate with
-`npx prisma migrate dev --name init`, then `npm run db:reset`. Do not stack a corrective migration
-onto a schema no one has ever run — the history would describe a system that never existed, and the
-next reader would take it for a decision DF once made.
+contradicts an earlier migration _replaces_ it: rewrite the one `init` migration in place as
+`prisma/CLAUDE.md` says, then `npm run db:reset`. Do not stack a corrective migration onto a schema
+no one has ever run — the history would describe a system that never existed, and the next reader
+would take it for a decision DF once made.
 
 **The moment DF enters their first real customer, this reverses.** Migrations become append-only:
 never edited, never deleted, because from then on they run against data that cannot be regenerated.
