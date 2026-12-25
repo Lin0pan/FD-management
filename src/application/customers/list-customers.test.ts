@@ -166,6 +166,7 @@ class FakeCustomerRepository implements CustomerRepository {
       archiveReason: null,
       archivedAt: null,
       registeredOn: customer.card.issuedAt,
+      noteAttention: false,
     };
     this.holders.push(registered);
     return Promise.resolve(registered);
@@ -188,6 +189,10 @@ class FakeCustomerRepository implements CustomerRepository {
   updateNotes(): Promise<void> {
     this.writes += 1;
     return Promise.resolve();
+  }
+
+  setNoteAttention(): Promise<void> {
+    return Promise.reject(new Error("the note's mark has a suite of its own"));
   }
 
   /** Only {@link changeCustomerNumber}'s own suite moves a household between slots (US-30). */
@@ -330,6 +335,7 @@ function customerRecord(overrides: CustomerOverrides = {}): RegisteredCustomer {
       printedAt: null,
     },
     registeredOn: new Date(TODAY),
+    noteAttention: false,
     previousCustomerId: null,
     details,
   };
@@ -963,6 +969,7 @@ describe("listCustomers", () => {
       reminderCount: 2,
       cardNumber: "50k3",
       lastHandoutAt: null,
+      noteAttention: false,
     });
   });
 

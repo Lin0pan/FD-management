@@ -105,6 +105,10 @@ class FakeCustomerRepository implements CustomerRepository {
     return Promise.reject(new Error("listing the choices writes nothing"));
   }
 
+  setNoteAttention(): Promise<void> {
+    return Promise.reject(new Error("the note's mark has a suite of its own"));
+  }
+
   setStatus(): Promise<void> {
     return Promise.reject(new Error("listing the choices writes nothing"));
   }
@@ -237,6 +241,7 @@ function household({
     archiveReason: status === "ARCHIVED" ? "Weggezogen" : null,
     archivedAt: status === "ARCHIVED" ? new Date(TODAY) : null,
     registeredOn: new Date("2026-01-15T09:00:00.000Z"),
+    noteAttention: false,
   };
 }
 

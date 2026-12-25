@@ -46,6 +46,7 @@ import { listCardsDueForReissue } from "./cards-due-for-reissue";
 import { lookupCustomer } from "./lookup-customer";
 import { updateCustomerDetails, type UpdateCustomerDetailsInput } from "./update-customer-details";
 import { updateHousehold } from "./update-household";
+import { setNoteAttention } from "./set-note-attention";
 import { updateNotes } from "./update-notes";
 
 /**
@@ -227,6 +228,7 @@ const SETTINGS: SettingsVersion = {
  */
 class FakeCustomerRepository implements CustomerRepository {
   readonly holders: RegisteredCustomer[] = [];
+  noteAttentionWrites = 0;
 
   constructor(...holders: RegisteredCustomer[]) {
     this.holders.push(...holders);
@@ -297,6 +299,7 @@ class FakeCustomerRepository implements CustomerRepository {
       archiveReason: null,
       archivedAt: null,
       registeredOn: customer.card.issuedAt,
+      noteAttention: false,
     };
     this.holders.push(registered);
     return Promise.resolve(registered);
@@ -346,6 +349,16 @@ class FakeCustomerRepository implements CustomerRepository {
     return Promise.resolve();
   }
 
+  setNoteAttention(id: number, noteAttention: boolean): Promise<void> {
+    const index = this.holders.findIndex((customer) => customer.id === id);
+    if (index === -1) {
+      return Promise.reject(new CustomerNotFound(id));
+    }
+    this.noteAttentionWrites += 1;
+    this.holders[index] = { ...this.holders[index], noteAttention };
+    return Promise.resolve();
+  }
+
   /** Only {@link changeCustomerNumber}'s own suite moves a household between slots (US-30). */
   changeCustomerNumber(): Promise<IssuedCard> {
     return Promise.reject(new Error("moving a household to another number has its own suite"));
@@ -383,6 +396,7 @@ interface HouseholdOptions {
   readonly firstName?: string;
   readonly lastName?: string;
   readonly notes?: string;
+  readonly noteAttention?: boolean;
   /**
    * The household on file. Defaults to the customer themselves plus one child born `2015-06-02` —
    * the shape a registration leaves behind, where the first row *is* the registered person.
@@ -398,6 +412,7 @@ function household({
   firstName = faker.person.firstName(),
   lastName = faker.person.lastName(),
   notes = "",
+  noteAttention = false,
   members,
 }: HouseholdOptions): RegisteredCustomer {
   const details = createCustomerDetails(
@@ -439,6 +454,7 @@ function household({
     },
     registeredOn: new Date(TODAY),
     previousCustomerId: null,
+    noteAttention,
   };
 }
 
@@ -982,6 +998,132 @@ describe("updateNotes", () => {
 
   it("refuses an id that belongs to nobody rather than annotating nothing at all", async () => {
     await expect(updateNotes(deps(), { customerId: 99, notes: "Neue Notiz" })).rejects.toThrow(
+      CustomerNotFound,
+    );
+    expect(audit.entries).toEqual([]);
+  });
+
+  it("leaves „Bei der Ausgabe beachten“ on when the note is emptied", async () => {
+    customers.holders.push(
+      household({
+        id: 2,
+        customerNumber: 51,
+        notes: "neue Karte aushändigen",
+        noteAttention: true,
+      }),
+    );
+
+    await updateNotes(deps(), { customerId: 2, notes: "" });
+
+    expect(customers.holders.find((customer) => customer.id === 2)?.noteAttention).toBe(true);
+  });
+});
+
+describe("setNoteAttention", () => {
+  let customers: FakeCustomerRepository;
+  let audit: FakeAuditLog;
+
+  function deps() {
+    return { customers, audit, clock: fakeClock(TODAY) };
+  }
+
+  function held(id = 1): RegisteredCustomer | undefined {
+    return customers.holders.find((customer) => customer.id === id);
+  }
+
+  beforeEach(() => {
+    customers = new FakeCustomerRepository(
+      household({ id: 1, customerNumber: 50, notes: "neue Karte aushändigen" }),
+    );
+    audit = new FakeAuditLog();
+  });
+
+  it("switches the mark on and records it without the note's text", async () => {
+    await setNoteAttention(deps(), { customerId: 1, on: true });
+
+    expect(held()?.noteAttention).toBe(true);
+    expect(audit.entries).toEqual([
+      {
+        what: "customer.noteAttentionOn",
+        changedFields: ["noteAttention"],
+        when: new Date(TODAY),
+        why: "",
+      },
+    ]);
+  });
+
+  it("switches the mark off under an event of its own — when the card was handed over", async () => {
+    customers.holders[0] = { ...customers.holders[0], noteAttention: true };
+
+    await setNoteAttention(deps(), { customerId: 1, on: false });
+
+    expect(held()?.noteAttention).toBe(false);
+    expect(audit.entries).toEqual([
+      {
+        what: "customer.noteAttentionOff",
+        changedFields: ["noteAttention"],
+        when: new Date(TODAY),
+        why: "",
+      },
+    ]);
+  });
+
+  it("writes nothing and records nothing for the state the mark already has", async () => {
+    await setNoteAttention(deps(), { customerId: 1, on: false });
+
+    customers.holders[0] = { ...customers.holders[0], noteAttention: true };
+    await setNoteAttention(deps(), { customerId: 1, on: true });
+
+    expect(customers.noteAttentionWrites).toBe(0);
+    expect(audit.entries).toEqual([]);
+  });
+
+  it("leaves one entry when two screens both press „Gesehen“", async () => {
+    customers.holders[0] = { ...customers.holders[0], noteAttention: true };
+
+    await setNoteAttention(deps(), { customerId: 1, on: false });
+    await setNoteAttention(deps(), { customerId: 1, on: false });
+
+    expect(audit.entries.map((entry) => entry.what)).toEqual(["customer.noteAttentionOff"]);
+  });
+
+  it("can be switched on while the note is empty", async () => {
+    customers.holders.push(household({ id: 2, customerNumber: 51, notes: "" }));
+
+    await setNoteAttention(deps(), { customerId: 2, on: true });
+
+    expect(held(2)?.noteAttention).toBe(true);
+  });
+
+  it("leaves the note exactly as it was", async () => {
+    await setNoteAttention(deps(), { customerId: 1, on: true });
+    await setNoteAttention(deps(), { customerId: 1, on: false });
+
+    expect(held()?.details.notes).toBe("neue Karte aushändigen");
+  });
+
+  it("switches the mark of a blocked household — a block pauses the counter, not the record", async () => {
+    customers.holders.push(household({ id: 2, customerNumber: 51, status: "BLOCKED" }));
+
+    await setNoteAttention(deps(), { customerId: 2, on: true });
+
+    expect(held(2)?.noteAttention).toBe(true);
+  });
+
+  it("refuses an archived household, writing nothing", async () => {
+    customers.holders.push(
+      household({ id: 2, customerNumber: 51, status: "ARCHIVED", noteAttention: true }),
+    );
+
+    await expect(setNoteAttention(deps(), { customerId: 2, on: false })).rejects.toThrow(
+      CustomerArchived,
+    );
+    expect(held(2)?.noteAttention).toBe(true);
+    expect(audit.entries).toEqual([]);
+  });
+
+  it("refuses an id that belongs to nobody", async () => {
+    await expect(setNoteAttention(deps(), { customerId: 99, on: true })).rejects.toThrow(
       CustomerNotFound,
     );
     expect(audit.entries).toEqual([]);

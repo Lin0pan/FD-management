@@ -117,6 +117,8 @@ export interface CustomerListRow {
   readonly cardNumber: string;
   /** The household's latest hand-out, the running session's included, or `null` before their first. */
   readonly lastHandoutAt: Date | null;
+  /** „Bei der Ausgabe beachten" (US-51) — marked in the counter's roster, not in „Kunden verwalten". */
+  readonly noteAttention: boolean;
 }
 
 /**
@@ -303,5 +305,6 @@ function toRow(
     reminderCount: customer.reminderCount,
     cardNumber: formatCardNumber(customer.card.customerNumber, customer.card.index),
     lastHandoutAt,
+    noteAttention: customer.noteAttention,
   };
 }

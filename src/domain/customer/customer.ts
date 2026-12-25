@@ -159,6 +159,11 @@ export interface RegisteredCustomer extends NewCustomer {
    * distribution before it was theirs to attend (`tasks/prd-us-10-archive-customer.md` §US-10.1).
    */
   readonly registeredOn: Date;
+  /**
+   * „Bei der Ausgabe beachten": the note wants attention at the next hand-out (US-51). A statement a
+   * person makes and takes back, so stored — off until switched on, and left alone by every other write.
+   */
+  readonly noteAttention: boolean;
 }
 
 /**

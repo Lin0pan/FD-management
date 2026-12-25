@@ -69,6 +69,10 @@ class FakeCustomerRepository implements CustomerRepository {
     return Promise.reject(new Error("the list writes nothing"));
   }
 
+  setNoteAttention(): Promise<void> {
+    return Promise.reject(new Error("the note's mark has a suite of its own"));
+  }
+
   changeCustomerNumber(): Promise<IssuedCard> {
     return Promise.reject(new Error("the list writes nothing"));
   }
@@ -142,6 +146,7 @@ function household({
       printedAt,
     },
     registeredOn: ISSUED,
+    noteAttention: false,
     previousCustomerId: null,
   };
 }

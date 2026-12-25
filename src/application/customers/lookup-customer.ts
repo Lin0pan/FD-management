@@ -104,6 +104,11 @@ export interface CounterCustomerView {
    */
   readonly consecutiveNoShows: number;
   readonly notes: string;
+  /**
+   * Whether the counter announces „Bemerkung beachten" (US-51) — `false` for an archived household,
+   * which shows no banner whatever the column holds.
+   */
+  readonly noteAttention: boolean;
   /** The number of the card the customer holds today, e.g. `50k3`. */
   readonly cardNumber: string;
   /**
@@ -297,6 +302,7 @@ export async function lookupCustomer(
       // Off the afternoons and the hand-outs already loaded above — never a second query (US-04.3).
       consecutiveNoShows: countNoShows(customer, endedSessions, recordsForCustomer),
       notes: customer.details.notes,
+      noteAttention: customer.noteAttention && customer.status !== "ARCHIVED",
       cardNumber: formatCardNumber(customer.card.customerNumber, customer.card.index),
       countsOnCard: customer.card.countsAtIssue,
       // Off the card's **own** slot, so a superseded card names the week it was printed for rather

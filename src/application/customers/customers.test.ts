@@ -245,6 +245,7 @@ class FakeCustomerRepository implements CustomerRepository {
       // A brand-new customer holds exactly one card, so the first card is the current one — the same
       // derivation the adapter makes from the run of cards on file.
       registeredOn: customer.card.issuedAt,
+      noteAttention: false,
     };
     this.nextId += 1;
     this.created.push(registered);
@@ -289,6 +290,10 @@ class FakeCustomerRepository implements CustomerRepository {
     const held = this.created[index];
     this.created[index] = { ...held, details: { ...held.details, notes } };
     return Promise.resolve();
+  }
+
+  setNoteAttention(): Promise<void> {
+    return Promise.reject(new Error("the note's mark has a suite of its own"));
   }
 
   /** Only {@link changeCustomerNumber}'s own suite moves a household between slots (US-30). */

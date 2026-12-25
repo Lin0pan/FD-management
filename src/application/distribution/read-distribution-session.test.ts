@@ -223,6 +223,10 @@ class FakeCustomerRepository implements CustomerRepository {
     return Promise.reject(new Error("Editing a note has a suite of its own"));
   }
 
+  setNoteAttention(): Promise<void> {
+    return Promise.reject(new Error("the note's mark has a suite of its own"));
+  }
+
   changeCustomerNumber(): Promise<IssuedCard> {
     return Promise.reject(new Error("Moving a household has a suite of its own"));
   }
@@ -290,6 +294,7 @@ function customerRecord(overrides: CustomerOverrides = {}): RegisteredCustomer {
       printedAt: null,
     },
     registeredOn: new Date(STARTED),
+    noteAttention: false,
     previousCustomerId: null,
     details,
   };
