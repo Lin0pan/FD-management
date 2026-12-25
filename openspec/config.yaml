@@ -21,24 +21,29 @@ rules:
     - "Open What Changes with how things stand today: what the system does now, in the user's terms, so the change reads as a difference from it."
     - State the non-goals explicitly — what a reader could expect from this change and will not get.
     - Name the users affected (the counter, the office, DF's board) where it is not obvious.
+    - "Under Modified Capabilities, list every main spec that names the screen, term or rule the change alters: grep openspec/specs/ for it, not only the capability the change starts from."
   specs:
     - "Every requirement ends its description with a Source line citing what it rests on, e.g. `Source: US-31, ADR-017`. A new requirement cites its own change: `Source: US-49`."
     - "A scenario states observable behaviour — what a user sees or the system records. Type, field and function names belong in design.md or tasks.md, never in a scenario."
     - "A time-dependent rule gets boundary scenarios: the day before, the day of and the day after, and 29 February where a date can fall on it."
     - Money in a scenario is written in euros as the UI shows it (`12,50 €`); policy values (prices, cap, quota) are named as settings, never as fixed numbers.
     - "Where the change contradicts a frozen PRD, an ADR or the code, say so in a `> **TODO:**` line instead of choosing silently."
+    - "Keep a requirement's text — header to first scenario, Source and TODO lines included — under 500 characters (`validate --strict` refuses more): one behaviour per requirement, detail in scenarios."
     - "A delta never restates an unchanged requirement. A MODIFIED requirement still carries its whole block, unchanged scenarios included — that is OpenSpec's contract, so add to it rather than trimming it."
   design:
     - "Record every decision settled during explore as its own Decision, with the alternative it beat and why."
     - A hard-to-reverse decision also gets an ADR via the record-adr skill; the design cites the ADR and does not repeat its argument.
     - "Name the audit entry for every state change, or the deliberate gap and why (CLAUDE.md, Don'ts)."
-    - Say whether docs/architecture/ chapters become wrong and which ones.
+    - "Say whether docs/architecture/ chapters become wrong and which ones — a new term is a chapter 12 row, a new audited state change a line in chapter 8's audit section."
+    - "For every condition on which a screen shows, hides or refuses something, name the use case or domain function that decides it; the view carries the answer and the page only reads it."
+    - Where a mock-up was made, link it and record each decision it settled as a Decision, like one settled in explore.
     - "A UI decision names the docs/guideline/ui_styling_guide.md sections it relies on, and says so where it departs from one (the guide then gains the exception in the same PR)."
   tasks:
     - "Group tasks in layer order: domain → application → infrastructure → app → docs. Each group lands its own tests: test-first in domain and application, integration tests in infrastructure, and the Playwright spec (both engines) in the app group that builds the screen."
     - Every UI task includes a look with the playwright-cli skill, German strings in src/i18n/de.ts, and the styling guide sections it touches.
     - Every task that changes state includes its audit entry, unless the design records the gap.
-    - "A schema change says whether it regenerates the migration history or appends one (CLAUDE.md, Database migrations)."
+    - "A task names only a test that some wrong implementation could turn red — not one tsc already enforces, nor one true by construction. A test that something does not change can fail, and belongs (CLAUDE.md, Testing)."
+    - "A schema change says whether it rewrites the migration history (pre-release) or appends a migration (CLAUDE.md, Database migrations), and rewrites it as prisma/CLAUDE.md says, keeping the hand-written tail."
     - The docs group updates the arc42 chapters the design named and the handout in docs/handout/ where DF's routine changes.
 
 operations:

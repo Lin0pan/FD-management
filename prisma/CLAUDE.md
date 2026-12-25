@@ -2,14 +2,13 @@
 
 When the history may be regenerated at all is the root `CLAUDE.md`'s „Database migrations".
 
-- **Regenerating `migrations/` loses the hand-written tail** — the partial unique indexes appended
-  after Prisma's DDL, which `src/infrastructure/prisma/schema.test.ts` greps for. In order:
-  1. delete `data/fd.db` first, or `migrate dev` refuses and writes nothing;
-  2. `npx prisma migrate dev --name init --skip-seed`;
-  3. slice the old file's tail from `-- CreateIndex (hand-written` and append it byte-identical;
-  4. `diff` old and new SQL — anything beyond what the change meant is Prisma drifting the DDL;
-  5. `npm run db:reset`, because `migrate dev` applied the SQL before the tail was appended;
-  6. grep `docs/ src/ tests/` for the old `<timestamp>_init` directory name.
+- **Rewrite `init` in place, never with `migrate dev`**, which drops the hand-written tail — the
+  partial unique indexes after Prisma's DDL, which `src/infrastructure/prisma/schema.test.ts` greps
+  for — and renames the directory (ADR-009). In order:
+  1. `npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma --script`;
+  2. replace everything in `init` above `-- CreateIndex (hand-written` with that output;
+  3. `git diff` the migration — anything beyond what the change meant is Prisma drifting the DDL;
+  4. `npm run db:reset`.
 - **Inspect the database through `npx tsx`**, with `$queryRawUnsafe` over `sqlite_master`: the
   sandbox has no `sqlite3`. Run it from inside the repo (`@prisma/client` resolves nowhere else) and
   wrap it in `async function main()` — `tsx` refuses top-level `await`.

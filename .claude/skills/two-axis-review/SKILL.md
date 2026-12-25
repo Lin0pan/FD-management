@@ -87,7 +87,7 @@ birthday, not the day before`; or a time-dependent rule with no day-before / day
   proving a rule; a mocking library where a hand-written fake belongs.
 - **Bare Error**: `throw new Error("…")` where a typed error from `errors.ts` belongs.
 - **Corrective Migration**: pre-release, a migration patching a schema nobody has ever run. →
-  replace the history (`migrate dev --name init`), then `npm run db:reset`.
+  rewrite `init` in place (`prisma/CLAUDE.md`), then `npm run db:reset`.
 - **Dependency for Fifty Lines**: a new `package.json` entry standing in for a small amount of code,
   or a heavier pattern — events, CQRS, aggregates — than the problem needs.
 - **Real-Looking Fixture**: a name, address or certificate in a test that didn't come from Faker.
