@@ -2,10 +2,11 @@
 
 ## Context
 
-The note is `Customer.notes`, written only by `updateNotes` (`src/application/customers/update-notes.ts`,
-audit event `customer.notesUpdated`, no text in the entry) through `updateNotesAction` in
-`src/app/kunden/[id]/actions.ts`. The record edits it in `notes-editor.tsx`; the counter reuses the
-same action in place in `ausgabe/notes-controls.tsx`, at the foot of the mask.
+The note is `Customer.notes`, written only by `updateNotes`
+(`src/application/customers/update-notes.ts`, audit event `customer.notesUpdated`, no text in the
+entry) through `updateNotesAction` in `src/app/kunden/[id]/actions.ts`. The record edits it in
+`notes-editor.tsx`; the counter reuses the same action in place in `ausgabe/notes-controls.tsx`, at
+the foot of the mask.
 
 The nearest existing shape is the campaign checkbox (US-40): per household, saves at once, shown at
 the counter and in the record (`campaign-reminder-field.tsx`, `setCampaignReminderReceived`). It
@@ -54,8 +55,9 @@ the heading says it; in the roster it replaces the words and carries `aria-label
 ### D3 — A new accent, `NOTE_ATTENTION_ACCENT`
 
 **Chosen:** a new named export in `src/app/accents.ts` and its row in §5's table, a hue no other
-meaning holds — fuchsia (`border-fuchsia-500 bg-fuchsia-100 text-fuchsia-900`) proposed, kept only if
-the `playwright-cli` look finds it 7:1 and distinct from the campaign's violet beside it. **Beat:**
+meaning holds — fuchsia (`border-fuchsia-500 bg-fuchsia-100 text-fuchsia-900`) proposed, kept only
+if the `playwright-cli` look finds it 7:1 and distinct from the campaign's violet beside it. Kept:
+the look found fuchsia-900 on fuchsia-100 at about 9:1 and clearly apart from the violet. **Beat:**
 amber (refusal and a lapsed certificate — the banner is neither), violet (the campaign: two meanings
 in one tint on one mask), the traffic light's red (a refusal it is not). If the look rejects
 fuchsia, the replacement is recorded here as „Revised during apply:".
@@ -68,6 +70,11 @@ enablement and the Enter flow are untouched, and the lookup still leaves focus i
 friction on every lookup and a rule the system would have to re-check on recording (ADR-006); DF
 declined it. The banner is a `role="status"` region, so a screen reader hears it on lookup without
 focus moving.
+
+Revised during apply: a live region that mounts already filled is not announced (two-axis review),
+so the banner carries a visually hidden `role="status"` paragraph that mounts empty and takes the
+heading a moment later; the visible box has no role. And „Gesehen" puts focus back in the number
+field: the button leaves with the banner, and focus would otherwise fall to the page body.
 
 ### D5 — Only a person switches it off
 
@@ -103,8 +110,8 @@ Asked for the state it already has, it writes nothing and appends no entry, so t
 (ADR-006). **Beat:** a field of `updateNotes` — every note edit would then have to restate the flag,
 and a switch saved at once is a different decision from a text saved with a button, which is the
 argument `updateNotes` already makes for being separate from `updateCustomerDetails`. **Beat:** one
-event `noteAttentionChanged` — on and off are what the log reader asks („when was the card handed
-over?"), so the event name says it.
+event `noteAttentionChanged` — on and off are what the log reader asks („when was the note
+seen?"), so the event name says it.
 
 ### D9 — The views carry it, the application decides when it shows
 
@@ -114,16 +121,28 @@ archived household, so the banner rule lives in `lookupCustomer`, not in the com
 lists no archived households, so it passes the column through. **Beat:** the component checking
 `status !== "ARCHIVED"` — a rule in `app/`.
 
+Revised during apply: the lookup reports `null`, not `false`, for an archived household, so the
+counter's switch is withheld off the same field as the banner — the first cut hid the switch with
+a status check in the component (two-axis review). The roster's flag rides on the shared
+`CustomerListRow`, so `/kunden` loads it and shows nothing: one boolean per row, the cost of the
+roster reusing the list's rows rather than reading the register a second time.
+
 ### D10 — Placement on the two screens
 
 **Record:** the switch beside „Bemerkung", in the note's section, saving at once like the campaign
-field; not offered on an archived record (§8 — no hint beside it: the label says what it does). **Counter:** the switch in the note's footer row next to „Bemerkung bearbeiten";
-the banner first in the mask, one line in the shape of `Notice`'s box (1px border, `rounded-lg`,
-`px-4`), the heading at `text-base font-semibold`, the glyph at `size-5`; „Gesehen" an `outline`
-button at `size="sm"` without a glyph — `Check` means „it
-happened" (§12) and would read as a verdict. **Roster:** the glyph after the name inside the name
-cell, through an optional slot on `CustomerCells` so `/kunden` stays as it is. Relies on §4, §5, §7,
-§8, §11, §12; departs from none.
+field; not offered on an archived record (§8 — no hint beside it: the label says what it does).
+**Counter:** the switch in the note's footer row next to „Bemerkung bearbeiten"; the banner first in
+the mask, one line in the shape of `Notice`'s box (1px border, `rounded-lg`, `px-4`), the heading at
+`text-base font-semibold`, the glyph at `size-5`; „Gesehen" an `outline` button at `size="sm"`
+without a glyph — `Check` means „it happened" (§12) and would read as a verdict. **Roster:** the
+glyph after the name inside the name cell, through an optional slot on `CustomerCells` so `/kunden`
+stays as it is. Relies on §4, §5, §7, §8, §11, §12; departs from none.
+
+Revised during apply: the banner's padding is `py-1.5 pr-1.5 pl-4` rather than `Notice`'s `px-4`,
+so the `sm` button sits 6px inside the right edge and the box stays one line at the button's height
+(the slimmer banner DF asked for on the mock-up). The record's switch stands below „Bemerkung
+speichern" rather than beside an edit button: the record's note is an open field with its own save,
+and the switch saves on its own.
 
 ### Audit
 
@@ -134,6 +153,9 @@ cell, through an optional slot on `CustomerCells` so `/kunden` stays as it is. R
 - Chapter 8: the ER diagram's `Customer` entity gains `boolean noteAttention`.
 - Chapter 5: the `CustomerRepository` row gains „the note's attention flag" among the field-group
   updates.
+- Chapter 8's audit section: the list of state changes gains switching „Bei der Ausgabe beachten" on
+  or off (added after the two-axis review).
+- Chapter 12: a „Note attention" row beside „Note" (added during apply; `de.ts` uses the term).
 - No ADR: nothing here is hard to reverse — one boolean column and its writers.
 
 ## Risks / Trade-offs
@@ -155,5 +177,6 @@ Every existing household starts with the flag off. No rollback beyond reverting 
 Revised during apply: the column is folded into the `init` migration's `CREATE TABLE "Customer"`
 in place, as US-47 did, rather than regenerated — regenerating drops the hand-written partial
 indexes at its tail (`prisma/CLAUDE.md`). `prisma migrate diff` from the history to the schema
-reports no difference, so the history is what `migrate dev` would have written. Pre-release
-re-confirmed by the developer on 2026-12-25.
+reports no difference, and the DDL `prisma migrate diff --from-empty` writes for the schema is
+byte-identical to the migration up to its hand-written tail, so the history is what `migrate dev`
+would have written. Pre-release re-confirmed by the developer on 2026-12-25.

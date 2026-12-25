@@ -25,9 +25,9 @@ D7); its one rule — no write and no entry for the state it already has — is 
 ## 2. Infrastructure — the column and the adapter
 
 - [x] 2.1 `prisma/schema.prisma`: `Customer.noteAttention Boolean @default(false)` with a one-line
-      doc comment citing US-51; **regenerate** the migration history (pre-release — design
-      Migration Plan): delete `prisma/migrations/`, `npx prisma migrate dev --name init`,
-      `npm run db:reset`; `schema.test.ts` still green
+      doc comment citing US-51; fold the column into the `init` migration in place (pre-release;
+      revised during apply — regenerating drops the hand-written tail, design Migration Plan),
+      check it against `prisma migrate diff`, `npm run db:reset`; `schema.test.ts` still green
 - [x] 2.2 `customer-repository.ts`: map the column onto `RegisteredCustomer`, implement
       `setNoteAttention`; integration test in `customer-repository.test.ts` against a throwaway
       SQLite file: a new customer reads `false`, the write round-trips both ways, and a number
