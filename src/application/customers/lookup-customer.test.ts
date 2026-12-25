@@ -633,7 +633,7 @@ describe("lookupCustomer", () => {
     expect(result.customer?.noteAttention).toBe(true);
   });
 
-  it("announces nothing for an archived household, even with the mark left on", async () => {
+  it("offers neither banner nor switch for an archived household, even with the mark left on", async () => {
     customers = new FakeCustomerRepository(
       customerRecord({ status: "ARCHIVED", noteAttention: true }),
     );
@@ -641,7 +641,7 @@ describe("lookupCustomer", () => {
     const result = await lookupCustomer(deps(), "50");
 
     expect(result.verdict.kind).toBe("ARCHIVED");
-    expect(result.customer?.noteAttention).toBe(false);
+    expect(result.customer?.noteAttention).toBeNull();
   });
 
   it("blocks a blocked customer, ahead of any other reason, carrying the stored reason", async () => {

@@ -199,7 +199,7 @@ export function HouseholdRows({
   return (
     <div data-testid="counter-customer" className="flex flex-col gap-3">
       {/* Keyed by customer: a banner dismissed for one household must not stay gone for the next. */}
-      {customer.noteAttention ? (
+      {customer.noteAttention === true ? (
         <NoteAttentionBanner
           key={`note-attention-${customerId}`}
           customerId={customerId}
@@ -382,7 +382,7 @@ function NoteRow({
         notes={customer.notes}
         editable={customer.status !== "ARCHIVED"}
       >
-        {customer.status === "ARCHIVED" ? null : (
+        {customer.noteAttention === null ? null : (
           <NoteAttentionField
             key={`note-attention-${customerId}`}
             customerId={customerId}
