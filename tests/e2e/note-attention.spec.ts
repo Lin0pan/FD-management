@@ -157,6 +157,8 @@ test.describe("Bemerkung beachten", () => {
     await lookUp(page, NUMBERS.inRecord);
     await expect(banner(page)).toHaveText(new RegExp(`^${words.heading}\\s*${words.seen}$`));
     await expect(page.getByTestId("counter-notes")).toHaveText(NOTE);
+    // Filled after it mounts, so a screen reader hears it with the lookup.
+    await expect(page.getByRole("status").filter({ hasText: words.heading })).toHaveCount(1);
     await expect(page.getByTestId(`note-attention-mark-${NUMBERS.inRecord}`)).toBeVisible();
     await expect(page.getByTestId("serve-button")).toBeEnabled();
 

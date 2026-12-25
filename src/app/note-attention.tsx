@@ -6,7 +6,7 @@
  * §12). Nothing here blocks serving — the banner is a pointer to the note, not a verdict.
  */
 
-import { useActionState, useId, useOptimistic } from "react";
+import { useActionState, useEffect, useId, useOptimistic, useState } from "react";
 import { MessageSquareWarning } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { de } from "@/i18n/de";
@@ -91,6 +91,13 @@ export function NoteAttentionBanner({
   const [standing, setStanding] = useOptimistic(true);
   const showing = useNoticeSlot("note-attention-seen", state.status === "error" ? state : null);
   const words = de.distribution.counter.noteAttention;
+  // A live region is announced when its text changes, not when it arrives already filled — so it
+  // mounts empty and takes the heading a moment later.
+  const [announcement, setAnnouncement] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setAnnouncement(words.heading), 100);
+    return () => clearTimeout(timer);
+  }, [words.heading]);
 
   const seen = (formData: FormData): void => {
     setStanding(false);
@@ -105,10 +112,12 @@ export function NoteAttentionBanner({
 
   return (
     <div className="flex flex-col gap-2">
+      <p role="status" data-testid="note-attention-announcement" className="sr-only">
+        {standing ? announcement : ""}
+      </p>
       {standing ? (
         <form
           action={seen}
-          role="status"
           data-testid="note-attention-banner"
           className={cn(
             "flex items-center gap-2.5 rounded-lg border py-1.5 pr-1.5 pl-4",
