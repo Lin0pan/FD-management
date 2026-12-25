@@ -52,10 +52,10 @@ No infrastructure group: no port, adapter or schema change (design, Goals), so n
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/handout/betriebsanleitung.md`, „Karten drucken": one sentence — the Kartenansicht
+- [x] 4.1 `docs/handout/betriebsanleitung.md`, „Karten drucken": one sentence — the Kartenansicht
       shows the card as it was issued; if the household has changed since, it says so, and the new
       card is issued under „Karten neu ausstellen"
-- [ ] 4.2 Remove the `CardView.composition` comment with its field; `arc42.py check` passes (no
+- [x] 4.2 Remove the `CardView.composition` comment with its field; `arc42.py check` passes (no
       chapter changes, design „Architecture record")
 
 ## Workflow follow-up

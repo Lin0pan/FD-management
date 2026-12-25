@@ -291,6 +291,10 @@ die Zeile verschwindet. Gesperrte Haushalte bleiben auf der Liste, archivierte f
 An der Ausgabe ändert sich nichts: Eine noch nicht gedruckte Karte gilt genauso wie eine gedruckte.
 Wann eine Karte gedruckt wurde, steht in der Kartenansicht des Kunden bei jeder Karte.
 
+**Abschreiben.** Die Kartenansicht zeigt die Karte so, wie sie ausgestellt wurde — mit den Zahlen
+von damals und ohne Preis. Hat sich der Haushalt seitdem geändert, steht das unter der Karte; die
+neue Karte stellen Sie dann unter **Karten neu ausstellen** aus.
+
 ## Aktionserinnerung
 
 Für eine Aktion, bei der jeder Haushalt einmal etwas bekommt — etwa eine Weihnachtstüte —, oder für
