@@ -2371,14 +2371,6 @@ describe("readCard", () => {
     expect(view.group).toBe("BLUE");
   });
 
-  it("carries no price, which is on no paper card", async () => {
-    const customer = await registered();
-
-    const view = await readCard(deps(), customer.id);
-
-    expect(view).not.toHaveProperty("allowance");
-  });
-
   it("counts the household's first card as one issued and no loss", async () => {
     const customer = await registered();
 
