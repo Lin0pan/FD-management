@@ -281,6 +281,12 @@ test.describe("Umstufung zum 13. Geburtstag", () => {
     await lookUp(page, card(1));
     await expect(page.getByTestId("counter-stale-card")).toHaveCount(0);
 
+    // The card view shows the card as issued, which today is also the household (US-50).
+    await page.goto(`/kunden/${id}/karte`);
+    await expect(page.getByTestId("grown-ups")).toHaveText(BEFORE.grownUps);
+    await expect(page.getByTestId("children")).toHaveText(BEFORE.children);
+    await expect(page.getByTestId("card-changed")).toHaveCount(0);
+
     dueBefore = await badgeCount(page);
     beforeSnapshot = await snapshotHousehold(id);
   });
@@ -316,6 +322,27 @@ test.describe("Umstufung zum 13. Geburtstag", () => {
     await expect(row.getByTestId("cards-due-reason")).toHaveText(de.cardsDue.reasons.AGE_13);
 
     expect(await badgeCount(page)).toBe(dueBefore + 1);
+  });
+
+  test("the card view still shows the card as issued, and says the household changed", async ({
+    page,
+  }) => {
+    await page.goto(`/kunden/${id}/karte`);
+    // What DF copy is the card the household holds, so the birthday has not moved it (US-50).
+    await expect(page.getByTestId("grown-ups")).toHaveText(BEFORE.grownUps);
+    await expect(page.getByTestId("children")).toHaveText(BEFORE.children);
+    await expect(page.getByTestId("price")).toHaveCount(0);
+
+    const changed = page.getByTestId("card-changed");
+    await expect(changed).toContainText(
+      de.customers.cardView.changed(de.customers.derived.countsValue(2, 1)),
+    );
+    // Outside the part that is copied onto paper.
+    await expect(page.getByTestId("customer-card").getByTestId("card-changed")).toHaveCount(0);
+
+    await changed.getByRole("link", { name: de.cardsDue.heading, exact: true }).click();
+    await expect(page).toHaveURL(/\/karten-neuausstellung$/);
+    await expect(dueRow(page)).toHaveCount(1);
   });
 
   test("the outdated card is still clear to serve at the counter", async ({ page }) => {
@@ -371,6 +398,10 @@ test.describe("Umstufung zum 13. Geburtstag", () => {
     await expect(page.getByTestId("card-printed-at")).toHaveText(
       `${de.customers.cardView.printedAt}: ${germanDate(issued.printedAt)}`,
     );
+    // The new card was issued with today's counts, so the view has nothing left to say.
+    await expect(page.getByTestId("grown-ups")).toHaveText(AFTER.grownUps);
+    await expect(page.getByTestId("children")).toHaveText(AFTER.children);
+    await expect(page.getByTestId("card-changed")).toHaveCount(0);
 
     await page.goto(`/kunden/${id}`);
     await expect(page.getByTestId("card-number")).toHaveText(card(2));

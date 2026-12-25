@@ -6,6 +6,7 @@
  * Nothing here decides what a household *is* — that is always `composition(members, today)`.
  */
 
+import type { CustomerStatus } from "../customer/customer";
 import type { HouseholdComposition } from "../customer/householdComposition";
 
 /**
@@ -42,4 +43,17 @@ export function staleCardReason(
   }
   const sameHousehold = householdSize(printedOnCard) === householdSize(today);
   return sameHousehold && today.grownUps > printedOnCard.grownUps ? "AGE_13" : "HOUSEHOLD_CHANGE";
+}
+
+/**
+ * Why a household's card should be replaced, or `null` — the one rule „Karten neu ausstellen" and
+ * the card view share (US-50), so the view can never ask for a card the list does not offer. Only an
+ * active household is due (`customer-cards`, „Cards whose counts are out of date").
+ */
+export function dueForReissue(
+  status: CustomerStatus,
+  printedOnCard: HouseholdComposition,
+  today: HouseholdComposition,
+): StaleCardReason | null {
+  return status === "ACTIVE" ? staleCardReason(printedOnCard, today) : null;
 }

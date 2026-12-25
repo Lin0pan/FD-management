@@ -634,6 +634,9 @@ export const de = {
       notYetPrinted: "noch nicht",
       supersededHeading: "Ersetzte Kartennummern",
       supersededNone: "Keine früheren Karten.",
+      /** Below the card, never on it (US-50): what DF copy stays the card as it was issued. */
+      changed: (counts: string): string =>
+        `Der Haushalt hat sich seit dieser Karte geändert — heute ${counts}.`,
       // The reason belongs to the card named here — why *it* was handed over, not why it was
       // replaced — so it reads as a note on that line.
       supersededEntry: (

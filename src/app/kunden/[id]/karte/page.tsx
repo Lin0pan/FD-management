@@ -11,13 +11,12 @@ import Link from "next/link";
 import { readCard, type CardView } from "@/application/customers/read-card";
 import { Button } from "@/components/ui/button";
 import { DomainError } from "@/domain/errors";
-import { formatEuros } from "@/domain/money";
 import { de } from "@/i18n/de";
 import { germanDate } from "@/i18n/format";
 import { customerDeps } from "../../deps";
 import { ReissueControls } from "../reissue-controls";
 
-/** The counts are derived per request, so a cached card could show numbers a birthday has passed. */
+/** Whether the household still matches its card is derived per request: a birthday moves it. */
 export const dynamic = "force-dynamic";
 
 /** The group's colour, so the card is recognisable at a glance the way the physical one is. */
@@ -85,20 +84,14 @@ function Card({ view }: { view: CardView }): React.ReactElement {
       <div className="grid gap-6 sm:grid-cols-2">
         <Count
           label={de.customers.derived.grownUps}
-          value={view.composition.grownUps}
+          value={view.countsOnCard.grownUps}
           testId="grown-ups"
         />
         <Count
           label={de.customers.derived.children}
-          value={view.composition.children}
+          value={view.countsOnCard.children}
           testId="children"
         />
-        <div className="flex flex-col gap-1">
-          <span className="text-sm text-foreground/70">{de.customers.derived.price}</span>
-          <span data-testid="price" className="text-4xl font-semibold tabular-nums">
-            {formatEuros(view.allowance.priceCents)}
-          </span>
-        </div>
       </div>
 
       <dl className="grid gap-2 text-sm text-foreground/70 sm:grid-cols-2">
@@ -125,6 +118,26 @@ function Card({ view }: { view: CardView }): React.ReactElement {
         </div>
       </dl>
     </section>
+  );
+}
+
+/**
+ * Outside the card box on purpose: everything inside it is copied onto paper. Plain text, no tint —
+ * an outdated card is never grounds to turn anyone away (US-13) — and the link goes to the list,
+ * whose replacement carries the right reason; the loss button below would count a loss (US-09).
+ */
+function Changed({ view }: { view: CardView }): React.ReactElement | null {
+  if (view.changed === null) {
+    return null;
+  }
+  const { grownUps, children } = view.changed.countsToday;
+  return (
+    <p data-testid="card-changed" className="max-w-prose">
+      {de.customers.cardView.changed(de.customers.derived.countsValue(grownUps, children))}{" "}
+      <Link href="/karten-neuausstellung" className="font-medium underline underline-offset-4">
+        {de.cardsDue.heading}
+      </Link>
+    </p>
   );
 }
 
@@ -207,6 +220,7 @@ export default async function CardPage({
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 p-8">
       <h1 className="text-3xl font-semibold">{de.customers.cardView.heading}</h1>
       <Card view={view} />
+      <Changed view={view} />
       <Superseded view={view} />
 
       <Issued view={view} />

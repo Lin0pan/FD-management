@@ -2286,24 +2286,78 @@ describe("readCard", () => {
     expect(view.superseded).toEqual([]);
   });
 
-  it("derives the household counts from the birthdates rather than a stored number", async () => {
-    const customer = await registeredWith([
-      member({ birthDate: new Date("2020-06-01T00:00:00.000Z") }),
+  /** A household's next card, issued through the use case so it records the counts as of `when`. */
+  async function reissued(customerId: number, when = TODAY): Promise<void> {
+    await issueCard(deps(when), { customerId, reason: "LOST", printed: false });
+  }
+
+  /** Add a member straight into the fake register, as an edit of the household would. */
+  async function addMember(customerId: number, added: HouseholdMemberDetails): Promise<void> {
+    const stored = await customers.findById(customerId);
+    await customers.updateHousehold(customerId, [
+      ...(stored?.details.householdMembers ?? []),
+      added,
     ]);
+  }
 
-    const view = await readCard(deps(), customer.id);
+  const BABY = member({ birthDate: new Date("2026-01-10T00:00:00.000Z") });
 
-    expect(view.composition).toEqual({ grownUps: 1, children: 1 });
-  });
-
-  it("counts a member who turned 13 since the card was issued as a grown-up", async () => {
+  it("shows the counts the card was issued with, not the household's today", async () => {
     const customer = await registeredWith([], {
       birthDate: new Date("2013-08-01T00:00:00.000Z"),
     });
+    await addMember(customer.id, member());
+    await reissued(customer.id);
 
     const view = await readCard(deps("2026-08-01T09:00:00.000Z"), customer.id);
 
-    expect(view.composition).toEqual({ grownUps: 1, children: 0 });
+    expect(view.countsOnCard).toEqual({ grownUps: 1, children: 1 });
+  });
+
+  it("says nothing has changed while the household still matches its card", async () => {
+    const customer = await registered();
+    await reissued(customer.id);
+
+    const view = await readCard(deps(), customer.id);
+
+    expect(view.changed).toBeNull();
+  });
+
+  it("names a 13th birthday since the card was issued, with today's counts", async () => {
+    const customer = await registeredWith([], {
+      birthDate: new Date("2013-08-01T00:00:00.000Z"),
+    });
+    await addMember(customer.id, member());
+    await reissued(customer.id);
+
+    const view = await readCard(deps("2026-08-01T09:00:00.000Z"), customer.id);
+
+    expect(view.changed).toEqual({ reason: "AGE_13", countsToday: { grownUps: 2, children: 0 } });
+  });
+
+  it("names a member added since the card was issued as a household change", async () => {
+    const customer = await registered();
+    await reissued(customer.id);
+    await addMember(customer.id, BABY);
+
+    const view = await readCard(deps(), customer.id);
+
+    expect(view.countsOnCard).toEqual({ grownUps: 1, children: 1 });
+    expect(view.changed).toEqual({
+      reason: "HOUSEHOLD_CHANGE",
+      countsToday: { grownUps: 1, children: 2 },
+    });
+  });
+
+  it("says nothing for a blocked household whose card no longer matches", async () => {
+    const customer = await registered();
+    await reissued(customer.id);
+    await addMember(customer.id, BABY);
+    await blockCustomer(deps(), { customerId: customer.id, reason: "Nachweis fehlt" });
+
+    const view = await readCard(deps(), customer.id);
+
+    expect(view.changed).toBeNull();
   });
 
   it("carries the name and the group the card is printed with", async () => {
@@ -2315,17 +2369,6 @@ describe("readCard", () => {
     expect(view.firstName).toBe("Mira");
     expect(view.lastName).toBe("Aalto");
     expect(view.group).toBe("BLUE");
-  });
-
-  it("derives the standard price for the card's household", async () => {
-    const customer = await registeredWith([
-      member({ birthDate: new Date("2020-06-01T00:00:00.000Z") }),
-    ]);
-
-    const view = await readCard(deps(), customer.id);
-
-    // 1 grown-up + 1 child under the seeded 200c/100c prices.
-    expect(view.allowance.priceCents).toBe(300);
   });
 
   it("counts the household's first card as one issued and no loss", async () => {
