@@ -32,21 +32,21 @@ No infrastructure group: no port, adapter or schema change (design, Goals), so n
 
 ## 3. App — the card view
 
-- [ ] 3.1 `src/i18n/de.ts`: `customers.cardView.changed(counts)` — „Der Haushalt hat sich seit
+- [x] 3.1 `src/i18n/de.ts`: `customers.cardView.changed(counts)` — „Der Haushalt hat sich seit
       dieser Karte geändert — heute <counts>." — reusing `customers.derived.countsValue` and
       `cardsDue.heading` for the link; no German literal in the page
-- [ ] 3.2 `src/app/kunden/[id]/karte/page.tsx`: the price tile goes; the counts read `countsOnCard`;
+- [x] 3.2 `src/app/kunden/[id]/karte/page.tsx`: the price tile goes; the counts read `countsOnCard`;
       below the `customer-card` section, a `<p data-testid="card-changed">` with the line and a
       `next/link` to `/karten-neuausstellung`, rendered only while `view.changed` is not `null`
       (design D5); styling guide §5, §7, §8, §12 — no tint, no `Notice`, no icon
-- [ ] 3.3 Playwright in `tests/e2e/age-13.spec.ts`: before the birthday the card view shows the
+- [x] 3.3 Playwright in `tests/e2e/age-13.spec.ts`: before the birthday the card view shows the
       counts at issue and no line; after it, the same counts and the line naming „Erwachsene: 2,
       Kinder: 1", whose link leads to „Karten neu ausstellen"; after the reissue, today's counts and
       no line. In `tests/e2e/card.spec.ts`: a baby added in the record after registration leaves the
       card view's counts alone and brings the line with one child more; no `price` on the card
       view. Customer numbers from a band of the spec's own (`tests/e2e/CLAUDE.md`). Green on
       `npm run test:e2e` and `npm run test:e2e:webkit`, against a fresh build, servers stopped first
-- [ ] 3.4 Look with `playwright-cli` against `npm run start`: the accessibility snapshot shows the
+- [x] 3.4 Look with `playwright-cli` against `npm run start`: the accessibility snapshot shows the
       line outside the card's region and names the link „Karten neu ausstellen"; screenshots at
       390 px and at the target width, with and without the line; findings fixed before the commit
 

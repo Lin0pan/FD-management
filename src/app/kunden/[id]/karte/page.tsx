@@ -121,6 +121,26 @@ function Card({ view }: { view: CardView }): React.ReactElement {
   );
 }
 
+/**
+ * Outside the card box on purpose: everything inside it is copied onto paper. Plain text, no tint —
+ * an outdated card is never grounds to turn anyone away (US-13) — and the link goes to the list,
+ * whose replacement carries the right reason; the loss button below would count a loss (US-09).
+ */
+function Changed({ view }: { view: CardView }): React.ReactElement | null {
+  if (view.changed === null) {
+    return null;
+  }
+  const { grownUps, children } = view.changed.countsToday;
+  return (
+    <p data-testid="card-changed" className="max-w-prose">
+      {de.customers.cardView.changed(de.customers.derived.countsValue(grownUps, children))}{" "}
+      <Link href="/karten-neuausstellung" className="font-medium underline underline-offset-4">
+        {de.cardsDue.heading}
+      </Link>
+    </p>
+  );
+}
+
 function Superseded({ view }: { view: CardView }): React.ReactElement {
   return (
     <section className="flex flex-col gap-2">
@@ -200,6 +220,7 @@ export default async function CardPage({
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 p-8">
       <h1 className="text-3xl font-semibold">{de.customers.cardView.heading}</h1>
       <Card view={view} />
+      <Changed view={view} />
       <Superseded view={view} />
 
       <Issued view={view} />

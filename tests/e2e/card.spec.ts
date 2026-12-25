@@ -9,7 +9,7 @@ import { fillCertificateType } from "./registration-form";
  * (tasks/prd-us-02-issue-customer-card.md §US-02.5).
  *
  * The unit gates prove that `issueCard` counts on from the highest index the customer number has
- * ever carried and that `readCard` derives the counts from the birthdates. What they cannot see is
+ * ever carried and that `readCard` shows the counts the card was issued with. What they cannot see is
  * whether the number the form proposed, the card the registration transaction wrote and the card the
  * view renders are the same card — this spec follows that one household from the empty form to
  * `<number>k1` on screen.
@@ -28,6 +28,12 @@ const SECOND_GROWN_UP_BIRTH_DATE = "1987-09-30";
 /** Born comfortably inside the last 13 years: a child until 2035. */
 const CHILD_BIRTH_DATE = "2022-01-20";
 const CERTIFICATE_VALID_UNTIL = "2027-06-30";
+/** Born this year: a child whichever day this spec is run. */
+const BABY_BIRTH_DATE = "2026-01-10";
+
+// The second test edits the household the first one registered.
+test.describe.configure({ mode: "serial" });
+let recordUrl: string;
 
 test("a registration on an untouched number issues card k1 and the card view shows it", async ({
   page,
@@ -78,6 +84,7 @@ test("a registration on an untouched number issues card k1 and the card view sho
 
   await page.getByTestId("card-view-link").click();
   await page.waitForURL(/\/kunden\/\d+\/karte$/);
+  recordUrl = page.url().replace(/\/karte$/, "");
 
   // Index 1 because the form proposes the lowest *free* number, which on this run is a slot nobody
   // has ever held: a card index counts the slot's whole history, so a registration onto a number an
@@ -94,11 +101,43 @@ test("a registration on an untouched number issues card k1 and the card view sho
   // filled in: the two cannot disagree, because only one of them was ever recorded (US-31).
   await expect(page.getByTestId("card-group")).toHaveText(de.customers.groups.BLUE);
 
-  // Derived again, on this request, from the three stored birthdates — no count was ever typed in.
+  // Counted from the three birthdates when the card was issued — no count was ever typed in.
   await expect(page.getByTestId("grown-ups")).toHaveText("2");
   await expect(page.getByTestId("children")).toHaveText("1");
+  await expect(page.getByTestId("price")).toHaveCount(0);
+  await expect(page.getByTestId("card-changed")).toHaveCount(0);
 
   // A first card replaces nothing, and the view says so rather than showing an empty list.
   await expect(page.getByTestId("superseded-card")).toHaveCount(0);
   await expect(page.getByRole("main")).toContainText(de.customers.cardView.supersededNone);
+});
+
+test("a baby added after the card was issued leaves the card alone and is named below it", async ({
+  page,
+}) => {
+  await page.goto(recordUrl);
+  await page.getByTestId("add-member").click();
+  await page.getByTestId("member-first-name-3").fill(faker.person.firstName());
+  await page.getByTestId("member-last-name-3").fill(faker.person.lastName());
+  await fillDay(page.getByTestId("member-birth-date-3"), BABY_BIRTH_DATE);
+  await page.getByTestId("household-submit").click();
+  await expect(page.getByTestId("household-saved")).toBeVisible();
+
+  // The paper card still says what it said, so the view does too (US-50) — and says what changed.
+  await page.goto(`${recordUrl}/karte`);
+  await expect(page.getByTestId("grown-ups")).toHaveText("2");
+  await expect(page.getByTestId("children")).toHaveText("1");
+  await expect(page.getByTestId("card-changed")).toContainText(
+    de.customers.cardView.changed(de.customers.derived.countsValue(2, 2)),
+  );
+
+  // Taken out again, so the household matches its card and leaves „Karten neu ausstellen" as found.
+  await page.goto(recordUrl);
+  await page.getByTestId("remove-member-3").click();
+  await page.getByTestId("household-submit").click();
+  await expect(page.getByTestId("household-saved")).toBeVisible();
+
+  await page.goto(`${recordUrl}/karte`);
+  await expect(page.getByTestId("grown-ups")).toHaveText("2");
+  await expect(page.getByTestId("card-changed")).toHaveCount(0);
 });
