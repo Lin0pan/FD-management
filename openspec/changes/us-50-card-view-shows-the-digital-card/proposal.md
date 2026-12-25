@@ -48,6 +48,8 @@ _None._
 
 - `customer-cards`: „The card view" shows the counts at issue and no price, and gains the line for a
   household that no longer matches its card.
+- `pricing-and-allowances`: the card view leaves the screens that show the price („One price, worked
+  out wherever it is shown", „There is no portion allowance").
 
 ## Impact
 
