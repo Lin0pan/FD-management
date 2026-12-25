@@ -4,13 +4,13 @@ No infrastructure group: no port, adapter or schema change (design, Goals), so n
 
 ## 0. Before anything
 
-- [ ] 0.1 Run `tests/e2e/card.spec.ts`, `eggs.spec.ts` and `age-13.spec.ts` on both engines against
+- [x] 0.1 Run `tests/e2e/card.spec.ts`, `eggs.spec.ts` and `age-13.spec.ts` on both engines against
       a fresh `npm run build`, every Next server stopped first, and note which are green — so it is a
       fact, not a guess, which of them this change turns red
 
 ## 1. Domain — one rule for „due for a replacement"
 
-- [ ] 1.1 Test-first in `src/domain/card/staleCard.test.ts`: `dueForReissue(status, onCard, today)`
+- [x] 1.1 Test-first in `src/domain/card/staleCard.test.ts`: `dueForReissue(status, onCard, today)`
       returns the reason for an `ACTIVE` household whose counts differ, and `null` for one whose
       counts match, for a `BLOCKED` one and for an `ARCHIVED` one whose counts differ — one named
       test per rule, red before green (design D3)

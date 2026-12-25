@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { groupOf } from "../customer/group";
-import { staleCardReason } from "./staleCard";
+import { dueForReissue, staleCardReason } from "./staleCard";
 
 /** The counts as they were printed, so each test states only the part it is about. */
 const printed = (grownUps: number, children: number) => ({ grownUps, children });
@@ -49,5 +49,23 @@ describe("staleCardReason", () => {
 
     expect(groupOf(slotThatPrintedTheirCard)).toBe(groupOf(slotTheHouseholdHolds));
     expect(staleCardReason(printed(2, 1), printed(2, 1))).toBeNull();
+  });
+});
+
+describe("dueForReissue", () => {
+  it("is due when an active household no longer matches its card, for the card's own reason", () => {
+    expect(dueForReissue("ACTIVE", printed(1, 2), printed(2, 1))).toBe("AGE_13");
+  });
+
+  it("is not due while an active household still matches its card", () => {
+    expect(dueForReissue("ACTIVE", printed(2, 1), printed(2, 1))).toBeNull();
+  });
+
+  it("is never due for a blocked household, however its counts moved", () => {
+    expect(dueForReissue("BLOCKED", printed(2, 0), printed(2, 1))).toBeNull();
+  });
+
+  it("is never due for an archived household, however its counts moved", () => {
+    expect(dueForReissue("ARCHIVED", printed(2, 0), printed(2, 1))).toBeNull();
   });
 });
