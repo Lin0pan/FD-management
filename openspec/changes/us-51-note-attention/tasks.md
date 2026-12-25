@@ -5,34 +5,34 @@ D7); its one rule — no write and no entry for the state it already has — is 
 
 ## 1. Application — `setNoteAttention` and the views that carry it
 
-- [ ] 1.1 Test-first in `src/application/customers/maintain-customer.test.ts` against the
+- [x] 1.1 Test-first in `src/application/customers/maintain-customer.test.ts` against the
       hand-written fake `CustomerRepository` (gaining `setNoteAttention` and a `noteAttention` on its
       rows): switching on writes `customer.noteAttentionOn`, off writes `customer.noteAttentionOff`,
       each with `changedFields: ["noteAttention"]`, `why: ""` and the clock's time; the state it
       already has writes nothing and appends nothing; an empty note is no refusal; a blocked
       household is switched; an archived one throws `CustomerArchived`, an unknown id
       `CustomerNotFound`, and neither appends an entry — red before green
-- [ ] 1.2 Implement `src/application/customers/set-note-attention.ts`, the port method
+- [x] 1.2 Implement `src/application/customers/set-note-attention.ts`, the port method
       `CustomerRepository.setNoteAttention(id, on)` in `ports.ts` (documented once, there) and
       `RegisteredCustomer.noteAttention` in `src/domain/customer/customer.ts`; tests 1.1 green
-- [ ] 1.3 Test-first in `lookup-customer.test.ts`: the view's `noteAttention` is `true` for a marked
+- [x] 1.3 Test-first in `lookup-customer.test.ts`: the view's `noteAttention` is `true` for a marked
       active or blocked household and `false` for a marked archived one; then implement (design D9)
-- [ ] 1.4 Test-first in the roster's tests: a marked household's `CounterRosterRow.noteAttention` is
+- [x] 1.4 Test-first in the roster's tests: a marked household's `CounterRosterRow.noteAttention` is
       `true`, an unmarked one's `false`; then implement in `read-counter-roster.ts` (through the
       list rows it builds on) and carry the flag in `read-customer.ts`'s view. Gates green:
       `npm run lint && npm run typecheck && npm run test:coverage && npm run build`, 100 % kept
 
 ## 2. Infrastructure — the column and the adapter
 
-- [ ] 2.1 `prisma/schema.prisma`: `Customer.noteAttention Boolean @default(false)` with a one-line
+- [x] 2.1 `prisma/schema.prisma`: `Customer.noteAttention Boolean @default(false)` with a one-line
       doc comment citing US-51; **regenerate** the migration history (pre-release — design
       Migration Plan): delete `prisma/migrations/`, `npx prisma migrate dev --name init`,
       `npm run db:reset`; `schema.test.ts` still green
-- [ ] 2.2 `customer-repository.ts`: map the column onto `RegisteredCustomer`, implement
+- [x] 2.2 `customer-repository.ts`: map the column onto `RegisteredCustomer`, implement
       `setNoteAttention`; integration test in `customer-repository.test.ts` against a throwaway
       SQLite file: a new customer reads `false`, the write round-trips both ways, and a number
       change (US-30) keeps it
-- [ ] 2.3 Wide-change sweep: `npm run typecheck 2>&1 | grep -oE "^[^(]+\.tsx?" | sort -u` (not
+- [x] 2.3 Wide-change sweep: `npm run typecheck 2>&1 | grep -oE "^[^(]+\.tsx?" | sort -u` (not
       filtered on `^src/`, so `prisma/demo-seed.ts` and `tests/` show up), fix every fake and
       fixture that builds a `RegisteredCustomer`; unit suite green
 

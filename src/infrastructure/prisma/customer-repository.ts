@@ -329,6 +329,7 @@ export class PrismaCustomerRepository implements CustomerRepository {
       },
       registeredOn: firstCard.issuedAt,
       previousCustomerId: row.previousCustomerId,
+      noteAttention: row.noteAttention,
       details: {
         firstName: row.firstName,
         lastName: row.lastName,
@@ -424,6 +425,7 @@ export class PrismaCustomerRepository implements CustomerRepository {
         archiveReason: null,
         archivedAt: null,
         registeredOn: customer.card.issuedAt,
+        noteAttention: false,
       };
     } catch (error: unknown) {
       // The register's partial index — the slot was taken while this was in flight.
@@ -517,6 +519,10 @@ export class PrismaCustomerRepository implements CustomerRepository {
    */
   async updateNotes(id: number, notes: string): Promise<void> {
     await this.prisma.customer.update({ where: { id }, data: { notes } });
+  }
+
+  async setNoteAttention(id: number, noteAttention: boolean): Promise<void> {
+    await this.prisma.customer.update({ where: { id }, data: { noteAttention } });
   }
 
   /**

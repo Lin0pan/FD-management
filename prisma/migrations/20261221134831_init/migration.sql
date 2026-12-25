@@ -42,6 +42,7 @@ CREATE TABLE "Customer" (
     "archivedAt" DATETIME,
     "reminderCount" INTEGER NOT NULL DEFAULT 0,
     "notes" TEXT NOT NULL DEFAULT '',
+    "noteAttention" BOOLEAN NOT NULL DEFAULT false,
     "previousCustomerId" INTEGER,
     CONSTRAINT "Customer_previousCustomerId_fkey" FOREIGN KEY ("previousCustomerId") REFERENCES "Customer" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );

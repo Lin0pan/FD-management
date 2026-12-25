@@ -151,3 +151,9 @@ cell, through an optional slot on `CustomerCells` so `/kunden` stays as it is. R
 Pre-release (CLAUDE.md, Database migrations): add the column to `schema.prisma`, delete
 `prisma/migrations/`, regenerate with `npx prisma migrate dev --name init`, then `npm run db:reset`.
 Every existing household starts with the flag off. No rollback beyond reverting the PR.
+
+Revised during apply: the column is folded into the `init` migration's `CREATE TABLE "Customer"`
+in place, as US-47 did, rather than regenerated — regenerating drops the hand-written partial
+indexes at its tail (`prisma/CLAUDE.md`). `prisma migrate diff` from the history to the schema
+reports no difference, so the history is what `migrate dev` would have written. Pre-release
+re-confirmed by the developer on 2026-12-25.
