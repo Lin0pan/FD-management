@@ -6,7 +6,7 @@
 import { CustomerArchived, CustomerNotFound } from "@/domain/errors";
 import type { AuditLog, Clock, CustomerRepository } from "../ports";
 
-/** On and off are separate events: „when was the card handed over?" is the question the log answers. */
+/** On and off are separate events: „when was the note seen?" is the question the log answers (D8). */
 const NOTE_ATTENTION_ON = "customer.noteAttentionOn";
 const NOTE_ATTENTION_OFF = "customer.noteAttentionOff";
 

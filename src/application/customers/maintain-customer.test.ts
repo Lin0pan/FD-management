@@ -1052,7 +1052,7 @@ describe("setNoteAttention", () => {
     ]);
   });
 
-  it("switches the mark off under an event of its own — when the card was handed over", async () => {
+  it("switches the mark off under an event of its own — when the note was seen", async () => {
     customers.holders[0] = { ...customers.holders[0], noteAttention: true };
 
     await setNoteAttention(deps(), { customerId: 1, on: false });
