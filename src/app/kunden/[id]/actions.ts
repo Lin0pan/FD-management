@@ -20,6 +20,7 @@ import { changeCustomerNumber } from "@/application/customers/change-customer-nu
 import { listNumberChoices, type NumberChoice } from "@/application/customers/list-number-choices";
 import { reissueCard } from "@/application/customers/reissue-card";
 import { renewCertificate } from "@/application/customers/renew-certificate";
+import { setNoteAttention } from "@/application/customers/set-note-attention";
 import { updateCustomerDetails } from "@/application/customers/update-customer-details";
 import { updateHousehold } from "@/application/customers/update-household";
 import { updateNotes } from "@/application/customers/update-notes";
@@ -275,6 +276,32 @@ export async function updateNotesAction(
     await updateNotes(customerDeps, {
       customerId: customerId.data,
       notes: String(formData.get("notes") ?? ""),
+    });
+  } catch (error: unknown) {
+    return recordRefusal(error);
+  }
+
+  revalidateRecord(customerId.data);
+  return savedAfter(previous);
+}
+
+/**
+ * Switch „Bei der Ausgabe beachten“ on or off (US-51) — the record's and the counter's switch, and
+ * the banner's „Gesehen“. The box is the value, present in the `FormData` when on.
+ */
+export async function setNoteAttentionAction(
+  previous: RecordFormState,
+  formData: FormData,
+): Promise<RecordFormState> {
+  const customerId = surrogateId.safeParse(String(formData.get("customerId") ?? ""));
+  if (!customerId.success) {
+    return { status: "error", message: de.customers.record.errors.unknown, tier: "error" };
+  }
+
+  try {
+    await setNoteAttention(customerDeps, {
+      customerId: customerId.data,
+      on: formData.has("noteAttention"),
     });
   } catch (error: unknown) {
     return recordRefusal(error);

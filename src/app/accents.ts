@@ -69,6 +69,12 @@ export const ERROR_ACCENT = "border-red-400 bg-red-100 text-red-900";
 export const CAMPAIGN_OUTSTANDING_ACCENT = "border-violet-500 bg-violet-100 text-violet-900";
 
 /**
+ * A household whose note wants attention at the hand-out (US-51). Fuchsia, as the one hue left that
+ * is neither a verdict nor the campaign's violet beside it; it blocks nothing either.
+ */
+export const NOTE_ATTENTION_ACCENT = "border-fuchsia-500 bg-fuchsia-100 text-fuchsia-900";
+
+/**
  * How a hand-out's payment stood against what was asked that day (US-29.8) — **standing state on a
  * row**, as true a year later as on the day, which is why it lives here rather than among `Notice`'s
  * tones.

@@ -12,6 +12,7 @@ import { TableCell, TableHead } from "@/components/ui/table";
 import type { CertificateState } from "@/domain/customer/certificate";
 import { formatEuros } from "@/domain/money";
 import { de } from "@/i18n/de";
+import { cn } from "@/lib/utils";
 import { germanDate } from "@/i18n/format";
 import { GROUP_STYLES } from "../accents";
 import { STATUS_CHROME, StateWord, type Chrome } from "./state-word";
@@ -47,9 +48,12 @@ export interface NameLink {
 export function CustomerCells({
   row,
   link,
+  mark,
 }: {
   row: CustomerListRow;
   link: NameLink;
+  /** A glyph after the name — the counter's roster marks a note to heed (US-51); `/kunden` none. */
+  mark?: React.ReactNode;
 }): React.ReactElement {
   return (
     <>
@@ -64,16 +68,24 @@ export function CustomerCells({
           the cell: in an auto-layout table it is the inner box's max-width that clamps the column's
           min-content contribution. */}
       <TableCell className="min-w-44">
-        {/* Underlined on hover rather than always: 240 permanent underlines is 240 pieces of noise,
-            and the whole row lights up under the cursor anyway. */}
-        <Link
-          href={link.href}
-          data-testid={link.testId}
-          title={`${row.lastName}, ${row.firstName}`}
-          className="block max-w-44 truncate font-semibold underline-offset-4 hover:underline"
-        >
-          {row.lastName}, {row.firstName}
-        </Link>
+        {/* With a mark the name gives up its width (`max-w-36` + the glyph and gap ≈ `44`), so a
+            marked row cannot widen the column past what the 1100px fit allows. */}
+        <span className="flex items-center gap-2">
+          {/* Underlined on hover rather than always: 240 permanent underlines is 240 pieces of
+              noise, and the whole row lights up under the cursor anyway. */}
+          <Link
+            href={link.href}
+            data-testid={link.testId}
+            title={`${row.lastName}, ${row.firstName}`}
+            className={cn(
+              "block truncate font-semibold underline-offset-4 hover:underline",
+              mark === undefined ? "max-w-44" : "max-w-36",
+            )}
+          >
+            {row.lastName}, {row.firstName}
+          </Link>
+          {mark}
+        </span>
       </TableCell>
       <TableCell data-testid="customer-row-card" className="tabular-nums">
         {row.cardNumber}

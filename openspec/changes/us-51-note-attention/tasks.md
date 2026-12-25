@@ -38,26 +38,27 @@ D7); its one rule — no write and no entry for the state it already has — is 
 
 ## 3. App — the switch, the banner and the roster mark
 
-- [ ] 3.1 Strings in `src/i18n/de.ts`: „Bei der Ausgabe beachten", „Bemerkung beachten", „Gesehen",
+- [x] 3.1 Strings in `src/i18n/de.ts`: „Bei der Ausgabe beachten", „Bemerkung beachten", „Gesehen",
       reusing „Keine Bemerkung hinterlegt." and the archived stale-screen message; no German
       literal in a component
-- [ ] 3.2 `src/app/accents.ts`: `NOTE_ATTENTION_ACCENT` (design D3) with its one-line reason, and
+- [x] 3.2 `src/app/accents.ts`: `NOTE_ATTENTION_ACCENT` (design D3) with its one-line reason, and
       its row in `docs/guideline/ui_styling_guide.md` §5; `MessageSquareWarning` registered in §12
       (design D2)
-- [ ] 3.3 A server action `setNoteAttentionAction` in `src/app/kunden/[id]/actions.ts` (Zod →
+- [x] 3.3 A server action `setNoteAttentionAction` in `src/app/kunden/[id]/actions.ts` (Zod →
       `setNoteAttention` → revalidate), used by both screens so they cannot disagree; the switch
       in the record beside „Bemerkung", saving at once, absent on an archived record, a refused
       change showing the stored state again with the archived message (design D10, §8)
-- [ ] 3.4 Counter (`src/app/ausgabe/`): the banner first in the mask while `noteAttention` is on —
+- [x] 3.4 Counter (`src/app/ausgabe/`): the banner first in the mask while `noteAttention` is on —
       accent, `aria-hidden` glyph, „Bemerkung beachten" and no note text, „Gesehen" without a
       glyph, `role="status"`, focus left in the number field; the switch in the note's
       footer row beside „Bemerkung bearbeiten"; the serve button and its enablement untouched
       (design D4, D10)
-- [ ] 3.5 Roster: an optional mark slot on `CustomerCells` (`src/app/kunden/customer-cells.tsx`),
+- [x] 3.5 Roster: an optional mark slot on `CustomerCells` (`src/app/kunden/customer-cells.tsx`),
       filled in `session-households.tsx` with the glyph and an `aria-label` off the banner's
       `de.ts` key; `/kunden` unchanged
-- [ ] 3.6 Playwright, new `tests/e2e/note-attention.spec.ts` on a register of its own
-      (`tests/e2e/registers.ts`, ADR-012): off for a new household; switched on in the record →
+- [x] 3.6 Playwright, new `tests/e2e/note-attention.spec.ts` on the shared register with a band of
+      its own, 381–387 (revised during apply: the flag is per household, so nothing global needs the
+      isolated register, `tests/e2e/registers.ts`): off for a new household; switched on in the record →
       the counter's banner, which does not contain the note's text; switched on with an empty
       note → the same banner; „Gesehen" removes the banner **and** the roster mark in the same
       page load, the note stays; serving with the banner up records as ever and the banner returns
@@ -65,7 +66,7 @@ D7); its one rule — no write and no entry for the state it already has — is 
       shows it on; a blocked household shows the banner beside „Gesperrt"; an archived one shows
       none; the audit log holds one on and one off entry without note text. Green on
       `npm run test:e2e` and `npm run test:e2e:webkit`, every running Next server stopped first
-- [ ] 3.7 Look with `playwright-cli` against `npm run start`: accessibility snapshot names the
+- [x] 3.7 Look with `playwright-cli` against `npm run start`: accessibility snapshot names the
       switch, the banner's status region and the roster mark; screenshots of the mask at 390 px and
       at the counter's target width with a long note and with the campaign checkbox beside it;
       accent contrast 7:1 and distinct from the violet — if not, revise D3 in design.md as

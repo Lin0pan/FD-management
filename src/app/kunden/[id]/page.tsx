@@ -36,6 +36,7 @@ import { de } from "@/i18n/de";
 import { germanDate } from "@/i18n/format";
 import { GROUP_STYLES, PAYMENT_STANDING_STYLES } from "../../accents";
 import { CampaignReminderField } from "../../campaign-reminder-field";
+import { NoteAttentionField } from "../../note-attention";
 import { FoldChevron } from "../../disclosure";
 import { Confirmation } from "../../notice";
 import { NoticeBoard } from "../../notice-board";
@@ -573,7 +574,10 @@ function CustomerRecord({
               {details.notes === "" ? words.notesEmpty : details.notes}
             </p>
           ) : (
-            <NotesEditor customerId={customer.id} notes={details.notes} />
+            <>
+              <NotesEditor customerId={customer.id} notes={details.notes} />
+              <NoteAttentionField customerId={customer.id} on={customer.noteAttention} />
+            </>
           )}
         </Section>
 
