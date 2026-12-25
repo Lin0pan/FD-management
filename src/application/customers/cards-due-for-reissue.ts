@@ -9,7 +9,7 @@
  */
 
 import { formatCardNumber } from "@/domain/card/cardNumber";
-import { staleCardReason, type StaleCardReason } from "@/domain/card/staleCard";
+import { dueForReissue, type StaleCardReason } from "@/domain/card/staleCard";
 import { composition, type HouseholdComposition } from "@/domain/customer/householdComposition";
 import type { Clock, CustomerRepository } from "../ports";
 
@@ -65,7 +65,7 @@ export async function listCardsDueForReissue(
     const countsToday = composition(customer.details.householdMembers, today);
     // Only the counts. A household's current card is always the highest index on the slot they hold,
     // so its group is theirs by construction (ADR-017).
-    const reason = staleCardReason(countsOnCard, countsToday);
+    const reason = dueForReissue(customer.status, countsOnCard, countsToday);
     if (reason === null) {
       continue;
     }

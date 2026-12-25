@@ -14,7 +14,7 @@ No infrastructure group: no port, adapter or schema change (design, Goals), so n
       returns the reason for an `ACTIVE` household whose counts differ, and `null` for one whose
       counts match, for a `BLOCKED` one and for an `ARCHIVED` one whose counts differ — one named
       test per rule, red before green (design D3)
-- [ ] 1.2 Refactor `listCardsDueForReissue` onto `dueForReissue`, its existing tests untouched and
+- [x] 1.2 Refactor `listCardsDueForReissue` onto `dueForReissue`, its existing tests untouched and
       green; committed on its own as `refactor(application): …`
 
 ## 2. Application — `readCard` returns the digital card
