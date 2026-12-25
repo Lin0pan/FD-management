@@ -75,10 +75,10 @@ D7); its one rule — no write and no entry for the state it already has — is 
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/handout/betriebsanleitung.md`: in the counter section, the banner at the top and
+- [x] 4.1 `docs/handout/betriebsanleitung.md`: in the counter section, the banner at the top and
       „Gesehen"; in the record section, „Bei der Ausgabe beachten" — e.g. after printing a new card
       — and to delete a one-off line from the note once it is done
-- [ ] 4.2 arc42 via the `arc42` skill: chapter 8's ER diagram gains `boolean noteAttention` on
+- [x] 4.2 arc42 via the `arc42` skill: chapter 8's ER diagram gains `boolean noteAttention` on
       `Customer`; chapter 5's `CustomerRepository` row gains the flag; `arc42.py check` passes
 
 ## Workflow follow-up

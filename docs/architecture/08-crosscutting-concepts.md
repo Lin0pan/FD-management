@@ -43,6 +43,7 @@ erDiagram
         string lastNameFolded "search key"
         string status "ACTIVE BLOCKED ARCHIVED"
         int reminderCount
+        boolean noteAttention "Bei der Ausgabe beachten (US-51)"
         int previousCustomerId FK "display metadata only"
     }
     Card {

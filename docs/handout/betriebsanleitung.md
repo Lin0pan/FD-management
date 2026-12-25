@@ -204,6 +204,9 @@ es kommt nie ein weiterer Kasten hinzu.
   haben, ist Ausgabe erfassen grau.** So kann nichts beim falschen Haushalt gebucht werden, auch
   wenn noch der vorige zu sehen ist. Eingabetaste drücken, und die Schaltfläche gilt wieder.
 
+- **Bemerkung beachten:** Ist beim Haushalt **Bei der Ausgabe beachten** angehakt, steht direkt
+  unter der Kundennummer ein farbiger Streifen **Bemerkung beachten** — siehe „Bemerkung beachten".
+
 - **Darunter** Name, Karte, Gruppe und Status, und rechts **Zur Kundenübersicht**. Dann die Felder
   **Erwachsene**, **Kinder**, **Eier**, **Gezahlt**, **Saldo** und — solange eine
   Aktionserinnerung läuft — ihr Kästchen.
@@ -212,10 +215,10 @@ es kommt nie ein weiterer Kasten hinzu.
   schon an ihn erinnert wurde. Ist der Nachweis abgelaufen, stehen dort **Erinnerung erfassen** und
   **Neuer Nachweis**; der neue Nachweis wird gleich in dieser Zeile eingetragen.
 
-- **Ganz unten** die Bemerkung mit **Bemerkung bearbeiten** — ebenfalls an Ort und Stelle — und bei
-  einem gesperrten Haushalt darüber der **Sperrgrund**. Rechts, deutlich abgesetzt, die seltenen
-  Schritte: **Eintrag entfernen** (nur wenn heute schon erfasst), **Sperren** bzw. **Sperre
-  aufheben** und **Archivieren**. Jeder fragt vorher nach.
+- **Ganz unten** die Bemerkung mit **Bemerkung bearbeiten** — ebenfalls an Ort und Stelle — und dem
+  Kästchen **Bei der Ausgabe beachten**, bei einem gesperrten Haushalt darüber der **Sperrgrund**.
+  Rechts, deutlich abgesetzt, die seltenen Schritte: **Eintrag entfernen** (nur wenn heute schon
+  erfasst), **Sperren** bzw. **Sperre aufheben** und **Archivieren**. Jeder fragt vorher nach.
 
 **Die Haushalte dieser Ausgabe.** Unter der Maske steht die ganze Gruppe mit denselben Spalten wie
 unter **Kunden verwalten** — nur steht hier **Erinnerungen**, wo dort **Letzte Ausgabe** steht — und
@@ -294,6 +297,22 @@ Wann eine Karte gedruckt wurde, steht in der Kartenansicht des Kunden bei jeder 
 **Abschreiben.** Die Kartenansicht zeigt die Karte so, wie sie ausgestellt wurde — mit den Zahlen
 von damals und ohne Preis. Hat sich der Haushalt seitdem geändert, steht das unter der Karte; die
 neue Karte stellen Sie dann unter **Karten neu ausstellen** aus.
+
+## Bemerkung beachten
+
+Manche Bemerkungen müssen bei der **nächsten** Ausgabe gelesen werden — etwa „neue Karte
+aushändigen", wenn eine Karte gedruckt an der Theke bereitliegt. Dafür gibt es neben der Bemerkung
+das Kästchen **Bei der Ausgabe beachten**, beim Kunden und an der Ausgabe. Ein Klick speichert
+sofort; es geht auch, wenn noch keine Bemerkung dasteht.
+
+**An der Ausgabe.** Solange es angehakt ist, erscheint nach dem Nachschlagen oben ein farbiger
+Streifen **Bemerkung beachten**, und in der Liste der Haushalte steht hinter dem Namen ein Zeichen —
+so sehen Sie vor Beginn, wessen Karte bereitliegen muss. Die Bemerkung selbst lesen Sie unten in der
+Maske. Mit **Gesehen** verschwindet der Streifen.
+
+> **Nur Sie schalten es ab.** Das Erfassen der Ausgabe ändert nichts daran, und der Streifen hält
+> niemanden auf. Eine Zeile, die sich erledigt hat, löschen Sie mit **Bemerkung bearbeiten** gleich
+> mit — sonst steht „neue Karte aushändigen" beim nächsten Mal noch da.
 
 ## Aktionserinnerung
 
