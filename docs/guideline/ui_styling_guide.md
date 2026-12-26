@@ -811,3 +811,12 @@ glyph say that the screen does not already show?_
 - **The backup reminder** on Start and beside the last Ausgabe (US-48.8). Amber standing state, not
   an answer to a button, so `TriangleAlert` would say „refused" — and the sentence and its „Jetzt
   sichern" button already say everything.
+
+### The favicon
+
+DF's horn and apple in the green of their own logo, `#316e1d` — an identity, not a signal, so it
+stays outside §5. `src/app/favicon.ico` holds **two drawings**: `favicon-small.svg` at 16, 32 and
+48 px, where three ribs would blur into one, and `favicon-large.svg` at 64 and 256 px.
+`apple-icon.png` is 180 px and square because Apple rounds the corners itself. The sources are in
+`docs/guideline/icon/`. **Do not add an `icon.svg`**: a browser that prefers it would scale one
+drawing to every size.
