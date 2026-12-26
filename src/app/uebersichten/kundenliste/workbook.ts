@@ -46,6 +46,7 @@ const COLUMNS: ReadonlyArray<SheetColumn> = [
   {
     heading: table.price,
     width: 11,
+    // Cents become a decimal here and nowhere else: Excel can only sum a number (US-52, D8).
     cell: (row) => ({ value: row.priceCents / 100, type: Number, format: EUROS }),
   },
   { heading: table.certificate, width: 16, cell: (row) => day(row.certificateValidUntil) },
