@@ -12,16 +12,16 @@ No domain, application or infrastructure group: `listCustomers`, `readCurrentSet
 
 ## 2. The file
 
-- [ ] 2.1 `src/i18n/de.ts`: `customerList.export` with the five new headings, the row's label
+- [x] 2.1 `src/i18n/de.ts`: `customerList.export` with the five new headings, the row's label
       „Kundenliste als Excel-Datei herunterladen", and the file and sheet names as functions of the
       day; everything else reuses the list's keys (design D8). `npm run typecheck` is green
-- [ ] 2.2 Tests first in `src/app/uebersichten/kundenliste/workbook.test.ts`, reading the finished
-      bytes back through `unzip -p`, with synthetic rows: the twelve headings in order; a price of
+- [x] 2.2 Tests first in `src/app/uebersichten/kundenliste/workbook.test.ts`, reading the finished
+      bytes back with a small `zlib` reader (`unzip` is missing on Windows), with synthetic rows: the twelve headings in order; a price of
       350 cents is the number 3.5 with a euro format; a hand-out at 23:30 UTC gives a whole-day
       serial of the day `germanDate` prints; never served gives no value; a name starting with `=` is
       text and no formula; no rows still gives the header; the sheet name carries the day; header
       frozen, filter range over all columns, landscape. Red before 2.3
-- [ ] 2.3 `src/app/uebersichten/kundenliste/workbook.ts`: rows and day in, bytes out, the only module
+- [x] 2.3 `src/app/uebersichten/kundenliste/workbook.ts`: rows and day in, bytes out, the only module
       importing the library (design D2, D5, D6, D11). 2.2 is green
 
 ## 3. The screen
