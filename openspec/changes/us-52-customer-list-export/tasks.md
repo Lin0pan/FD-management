@@ -26,21 +26,21 @@ No domain, application or infrastructure group: `listCustomers`, `readCurrentSet
 
 ## 3. The screen
 
-- [ ] 3.1 `overviewDeps` gains what `listCustomers` and `readCurrentSettings` need, and its comment
+- [x] 3.1 `overviewDeps` gains what `listCustomers` and `readCurrentSettings` need, and its comment
       still says it only reads. `route.ts` beside the workbook: GET, `listCustomers(deps, {})`, the
       Berlin day off the clock, the headers of design D3, a redirect to `/uebersichten` on
       `NoSettingsInForce`. Verified by 3.3
-- [ ] 3.2 The row on `/uebersichten` as in the mock-up: an `<a>` with the `Download` icon
+- [x] 3.2 The row on `/uebersichten` as in the mock-up: an `<a>` with the `Download` icon
       `aria-hidden`, sharing `ListLink`'s surface; without settings, the message and link instead
       (design D9, D10). In the same commit, styling guide §12's registry gains `Download` and §4 says
       why this row is no `ListLink`
-- [ ] 3.3 Playwright in `tests/e2e/overviews.spec.ts` (it owns a register): with an active, a blocked
+- [x] 3.3 Playwright in `tests/e2e/overviews.spec.ts` (it owns a register): with an active, a blocked
       and an archived household, clicking the row downloads `Kundenliste-<today>.xlsx`, the file holds
       the first two in number order and not the third, the page is still „Übersichten", and the audit
       log has no new entry. Without settings in force, the message and link stand in the row's place
       and the other rows remain. Green on `npm run test:e2e` and `npm run test:e2e:webkit`, against a
       fresh build, servers stopped first
-- [ ] 3.4 Look with `playwright-cli` against `npm run start`: the snapshot names the row by its label
+- [x] 3.4 Look with `playwright-cli` against `npm run start`: the snapshot names the row by its label
       alone; screenshots at 390 px and at the target width match artboard A. Findings fixed before
       the commit
 - [ ] 3.5 Ask the developer to open a file made from `npm run db:demo` data in Excel or Numbers on the

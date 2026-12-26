@@ -4,11 +4,18 @@
  * Which of these lists is also a to-do on Start is `listToDos`'s decision, not this page's.
  */
 
+import { Download } from "lucide-react";
+import Link from "next/link";
 import { readOverviews } from "@/application/overviews/read-overviews";
+import { readCurrentSettings } from "@/application/settings/read-current-settings";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { DomainError } from "@/domain/errors";
 import { de } from "@/i18n/de";
+import { cn } from "@/lib/utils";
 import { H1, SHELL } from "../shell";
 import { overviewDeps } from "./deps";
-import { ListLink } from "./list-link";
+import { LIST_ROW, ListLink } from "./list-link";
 
 /** A birthday overtakes a card at midnight with nothing written, so a cached count would go stale. */
 export const dynamic = "force-dynamic";
@@ -28,8 +35,55 @@ function Area({
   );
 }
 
+/** Whether a household can be priced today, without which there is no customer list to hand out. */
+async function settingsInForce(): Promise<boolean> {
+  try {
+    await readCurrentSettings(overviewDeps);
+    return true;
+  } catch (error) {
+    if (error instanceof DomainError && error.code === "NoSettingsInForce") {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/**
+ * The customer list as a file (US-52). No `ListLink`: it opens nothing, so it has no chevron, and a
+ * count before „Kundenliste" would read as that many lists. A plain `<a>`, because `next/link` would
+ * prefetch the file.
+ */
+function CustomerListDownload(): React.ReactElement {
+  return (
+    <a
+      href="/uebersichten/kundenliste"
+      data-testid="customer-list-download"
+      className={cn(LIST_ROW, "gap-3 text-base")}
+    >
+      <Download aria-hidden="true" className="size-5 shrink-0" />
+      {de.customerList.export.download}
+    </a>
+  );
+}
+
+function NoSettings(): React.ReactElement {
+  return (
+    <div data-testid="customer-list-not-configured" className="flex max-w-xl flex-col gap-2">
+      <Alert>
+        <AlertDescription>{de.settings.errors.noSettings}</AlertDescription>
+      </Alert>
+      <Button className="self-start" asChild>
+        <Link href="/einstellungen">{de.home.settingsLink}</Link>
+      </Button>
+    </div>
+  );
+}
+
 export default async function OverviewsPage(): Promise<React.ReactElement> {
-  const overviews = await readOverviews(overviewDeps);
+  const [overviews, configured] = await Promise.all([
+    readOverviews(overviewDeps),
+    settingsInForce(),
+  ]);
   const areas = de.overviews.areas;
 
   return (
@@ -49,6 +103,7 @@ export default async function OverviewsPage(): Promise<React.ReactElement> {
           linkTestId="overview-cards-to-print-link"
           valueTestId="overview-cards-to-print"
         />
+        {configured ? <CustomerListDownload /> : <NoSettings />}
       </Area>
 
       <Area heading={areas.distribution}>
