@@ -43,9 +43,11 @@ No domain, application or infrastructure group: `listCustomers`, `readCurrentSet
 - [x] 3.4 Look with `playwright-cli` against `npm run start`: the snapshot names the row by its label
       alone; screenshots at 390 px and at the target width match artboard A. Findings fixed before
       the commit
-- [ ] 3.5 Ask the developer to open a file made from `npm run db:demo` data in Excel or Numbers on the
+- [x] 3.5 Ask the developer to open a file made from `npm run db:demo` data in Excel or Numbers on the
       Mac, downloaded with Safari: columns wide enough, `3,50 €`, `TT.MM.JJJJ`, filter buttons,
-      frozen header. Record the answer here
+      frozen header.
+      Answer, 2026-12-26: the developer opened the demo file — „looks perfect". The click in Safari
+      itself was not reported
 
 ## 4. Docs
 
