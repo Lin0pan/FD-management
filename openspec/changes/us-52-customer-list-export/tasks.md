@@ -5,7 +5,7 @@ No domain, application or infrastructure group: `listCustomers`, `readCurrentSet
 
 ## 1. The library
 
-- [ ] 1.1 Add `write-excel-file` `^4.1.23`. With a throwaway route that returns a two-row file, check
+- [x] 1.1 Add `write-excel-file` `^4.1.23`. With a throwaway route that returns a two-row file, check
       that `npm run build` passes and `npm run start` serves a file `unzip -t` accepts; add
       `serverExternalPackages` only if it does not. Remove the route. `npm audit` shows nothing new.
       Commit as `chore(deps): …`
