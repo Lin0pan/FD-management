@@ -247,7 +247,9 @@ test.describe("Übersichten und Zu erledigen", () => {
         "/einstellungen",
       );
       await expect(page.getByTestId("customer-list-download")).toHaveCount(0);
-      await expect(page.getByTestId("overview-cards-due")).toHaveText("0");
+      for (const list of ["cards-due", "cards-to-print", "past-sessions"]) {
+        await expect(page.getByTestId(`overview-${list}`)).toHaveText("0");
+      }
 
       // A page left open from before: the address itself leads back here instead of failing.
       await page.goto("/uebersichten/kundenliste");
