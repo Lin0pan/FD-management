@@ -963,6 +963,18 @@ export const de = {
        */
       none: "–",
     },
+    /** The list as an Excel file (US-52); a heading missing here is the table's own. */
+    export: {
+      download: "Kundenliste als Excel-Datei herunterladen",
+      lastName: "Nachname",
+      firstName: "Vorname",
+      grownUps: "Erwachsene",
+      children: "Kinder",
+      certificateState: "Nachweisstatus",
+      /** Both take the day as `JJJJ-MM-TT`, so files sort by it. */
+      fileName: (day: string): string => `Kundenliste-${day}.xlsx`,
+      sheetName: (day: string): string => `Kundenliste ${day}`,
+    },
     /**
      * The filters in force, one clause each, read by two messages — the empty table's and
      * `filterSummary`. Whether archived households are included is named even at its default:

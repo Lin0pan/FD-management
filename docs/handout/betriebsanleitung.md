@@ -233,6 +233,12 @@ nach Bereichen geordnet, jede mit ihrer Anzahl. Heute sind es drei: **Karten neu
 **Karten drucken** (unter _Kunden_) sowie **Ausgabetermine** (unter _Ausgaben_). Eine **0** heißt:
 die Liste ist leer.
 
+**Kundenliste als Excel-Datei.** Unter _Kunden_ steht auch **Kundenliste als Excel-Datei
+herunterladen**. Ein Klick speichert die Liste mit allen aktiven und gesperrten Haushalten; das Datum
+steht im Dateinamen. Filter unter **Kunden verwalten** wirken sich nicht aus. Die Datei ist eine
+**Kopie**: Was Sie darin ändern, kommt nicht in die Software. Sie enthält Namen von Kunden — bitte
+löschen, wenn sie nicht mehr gebraucht wird.
+
 **Zu erledigen.** Wartet etwas darauf, erledigt zu werden, steht es auf der **Start**-Seite unter
 **Zu erledigen** — die Karten, die neu ausgestellt werden müssen, und die Karten, die noch gedruckt
 werden müssen. Ein Klick führt zur

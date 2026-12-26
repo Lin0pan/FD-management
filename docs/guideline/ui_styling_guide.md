@@ -218,6 +218,9 @@ radio-group select table textarea`. Anything else: `npx shadcn@latest add <name>
   with the chevron that says it opens (§12). It sits on the page, not in a card, so it wears the
   card's surface — white, `--border`, a faint shadow. That edge is a surface's, like a `Card`'s, not
   §6's write border: a grey fill on the grey page is invisible, and these were until they had one.
+- **A row that saves a file is not a `ListLink`** — „Kundenliste als Excel-Datei herunterladen" on
+  Übersichten (US-52). It wears the same surface (`LIST_ROW`), but opens nothing: no chevron, and
+  the `Download` glyph where the count would be, since „238 Kundenliste" reads as 238 lists.
 - Put a promoted pair in the grid that is already there rather than in a parallel `flex` row, so one
   column rhythm runs down the page.
 - Where two values exist **to be compared**, they need a shared baseline, the same offset inside
@@ -752,6 +755,7 @@ The registry, so a second use cannot quietly contradict the first — the same d
 | `Plus` / `X`               | add a row / take a row off an unsaved form                                            | afford.  |
 | `ChevronDown`              | this folds (`FoldChevron`, §6)                                                        | afford.  |
 | `ChevronRight`             | opens the list — a `ListLink` (§4)                                                    | afford.  |
+| `Download`                 | saves a file to this computer — the customer list (US-52)                             | afford.  |
 | `ArrowRight` / `ArrowLeft` | before → after / back to the list                                                     | relation |
 
 `X` is the one glyph with two meanings — a verdict tone on `/ausgabe` and a row control on three
@@ -780,7 +784,9 @@ red. It is what let sixty-odd icons land across nine screens with **no spec edit
 Inside a `<Button>` or `buttonVariants`, an svg with no `size-*` class is sized by the base —
 `size-4`, `size-3.5` at `size="sm"`, `size-3` at `xs` — so **do not set a size**; let the control
 decide. Add `data-icon="inline-start"` or `"inline-end"` and the variant tightens the padding on that
-side. A standalone icon outside a control carries an explicit `size-4` and `shrink-0`.
+side. A standalone icon outside a control carries an explicit `size-4` and `shrink-0`. One that leads a
+row or a banner, where it stands for the whole line, is `size-5` (`note-attention.tsx`, the download
+on Übersichten).
 
 ### Where deliberately no icon
 

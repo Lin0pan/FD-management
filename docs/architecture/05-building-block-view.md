@@ -133,7 +133,7 @@ This table _is_ the boundary between the pure core and everything else.
 `customer-repository.ts` also carries `PrismaCustomerCounter`, and it is the file where the folded
 search keys are written in the same statement as the names they come from.
 
-### `src/app/` — fourteen screens and seven route handlers
+### `src/app/` — fourteen screens and eight route handlers
 
 | Route                                                  | Responsibility                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -146,17 +146,22 @@ search keys are written in the same statement as the names they come from.
 | `/kunden/[id]`                                         | The customer record: seven separate forms, each saving through exactly one use case                                                                                                                                                                                                                                                                                               |
 | `/kunden/[id]/karte`                                   | The digital card — the one screen deliberately not on the shared primitives, because "legible across a desk" is a requirement                                                                                                                                                                                                                                                     |
 | `/warteliste` and `/warteliste/[entryId]/registrieren` | The waiting list and promotion into a registration                                                                                                                                                                                                                                                                                                                                |
-| `/uebersichten`                                        | One entry per list DF look things up in, grouped by area, each with its size — 0 included — and linking to the list; the same `ListLink` the Start screen's „Zu erledigen" rows use. Owns `/ausgabetermine`, `/karten-neuausstellung` and `/karten-drucken` in the nav bar without their URLs moving                                                                              |
+| `/uebersichten`                                        | One entry per list DF look things up in, grouped by area, each with its size — 0 included — and linking to the list; the same `ListLink` the Start screen's „Zu erledigen" rows use. Owns `/ausgabetermine`, `/karten-neuausstellung` and `/karten-drucken` in the nav bar without their URLs moving. Its last customer row downloads the customer list as an Excel file (US-52)  |
 | `/einstellungen`                                       | The policy values and their version history, the list of Nachweis-Arten DF maintain, the campaign reminder (US-40), and the Datensicherung last, under `id="datensicherung"` for the Start screen's link                                                                                                                                                                          |
 | `/karten-neuausstellung`                               | Cards whose printed facts have been overtaken. Its tab is Übersichten; the Kunden hub and the Start screen's „Zu erledigen" link to it as shortcuts                                                                                                                                                                                                                               |
 | `/karten-drucken`                                      | Households whose current card is not yet printed, oldest issue first, each ticked off one at a time, with an undo offered only right after a tick. Its tab is Übersichten; the Start screen's „Zu erledigen" links to it ([ADR-022](adr/022-record-when-a-card-was-printed-on-the-card-row.md))                                                                                   |
 
-**The route handlers, `src/app/einstellungen/datensicherung/`.** The Datensicherung panel talks to
+**The backup's route handlers, `src/app/einstellungen/datensicherung/`.** The Datensicherung panel talks to
 seven handlers rather than server actions — a backup is a file going one way or the other, and a
 restart must not swallow the answer: the folder's own `POST` hands a backup out as a download, `erhalten/` records it once received, `pruefen/` checks an upload
 read from the raw body — the only body allowed up to 200 MB, so no server action's limit is raised
 — `abbrechen/` discards it, `einspielen/` stages it and restarts, `status/` answers the restart
 polling and `verwerfen/` discards a waiting restore. Each calls one use case, like an action.
+
+**The customer list as a file, `src/app/uebersichten/kundenliste/`.** One `GET` handler: it calls
+`listCustomers` unfiltered, as `/kunden` does, and lays the rows out as a workbook instead of a page.
+`workbook.ts` is the only module that knows `write-excel-file`, so replacing the library is
+rewriting that file. It writes nothing and logs nothing.
 
 **The counter, `src/app/ausgabe/`.** The one screen with enough parts to need a map. Its rule is that
 every state swaps content in a fixed place and none adds a card (US-41).

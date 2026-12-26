@@ -1,8 +1,10 @@
-import { rmSync } from "node:fs";
+import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { faker } from "@faker-js/faker";
 import { PrismaClient } from "@prisma/client";
 import { expect, test, type Page } from "@playwright/test";
+import { readXlsx } from "@/app/uebersichten/kundenliste/test-support";
+import { berlinDayKey } from "@/domain/distribution/attendance";
 import { de } from "@/i18n/de";
 import { foldName } from "@/domain/customer/nameSearch";
 import { clearRegister } from "@/infrastructure/prisma/test-support";
@@ -38,17 +40,18 @@ const CUSTOMER_NUMBER = 1;
 /** The isolated server's database, opened a second time (see `session-detail.spec.ts`). */
 const prisma = new PrismaClient({ datasourceUrl: `file:${resolve(ISOLATED.database)}` });
 
-/**
- * Insert a one-person household whose only card printed **two** grown-ups — due for reissue
- * (US-13, „Haushalt geändert") from the moment it exists.
- */
-async function seedHouseholdWithStaleCard(): Promise<void> {
+/** Insert a one-person household whose only card printed `grownUpsAtIssue` grown-ups. */
+async function seedHousehold(
+  customerNumber: number,
+  status: "ACTIVE" | "BLOCKED" | "ARCHIVED",
+  grownUpsAtIssue = 1,
+): Promise<void> {
   const firstName = faker.person.firstName();
   const lastName = faker.person.lastName();
 
   await prisma.customer.create({
     data: {
-      customerNumber: CUSTOMER_NUMBER,
+      customerNumber,
       firstName,
       lastName,
       firstNameFolded: foldName(firstName),
@@ -58,7 +61,7 @@ async function seedHouseholdWithStaleCard(): Promise<void> {
       houseNumber: faker.location.buildingNumber(),
       zip: faker.location.zipCode("#####"),
       city: faker.location.city(),
-      status: "ACTIVE",
+      status,
       reminderCount: 0,
       notes: "",
       householdMembers: { create: [{ firstName, lastName, birthDate: GROWN_UP_BIRTH_DATE }] },
@@ -68,18 +71,23 @@ async function seedHouseholdWithStaleCard(): Promise<void> {
       cards: {
         create: [
           {
-            customerNumber: CUSTOMER_NUMBER,
+            customerNumber,
             index: 1,
             issuedAt: NOW,
             printedAt: NOW,
             reason: "FIRST_ISSUE",
-            grownUpsAtIssue: 2,
+            grownUpsAtIssue,
             childrenAtIssue: 0,
           },
         ],
       },
     },
   });
+}
+
+/** Its card printed two grown-ups, so it is due for reissue (US-13) from the moment it exists. */
+async function seedHouseholdWithStaleCard(): Promise<void> {
+  await seedHousehold(CUSTOMER_NUMBER, "ACTIVE", 2);
 }
 
 /** The two tiles' figures, read off Übersichten. */
@@ -188,5 +196,66 @@ test.describe("Übersichten und Zu erledigen", () => {
     await expectTiles(page, { cardsDue: 0, pastSessions: 2 });
     await page.goto("/ausgabetermine");
     await expect(page.getByTestId("past-session-row")).toHaveCount(2);
+  });
+
+  test("downloads the unfiltered customer list as an Excel file and records nothing", async ({
+    page,
+  }) => {
+    await clearRegister(prisma);
+    await seedHousehold(12, "ACTIVE");
+    await seedHousehold(3, "BLOCKED");
+    await seedHousehold(7, "ARCHIVED");
+    const entriesBefore = await prisma.auditEntry.count();
+
+    await page.goto("/uebersichten");
+    const started = page.waitForEvent("download");
+    await page.getByRole("link", { name: de.customerList.export.download, exact: true }).click();
+    const file = await started;
+
+    expect(file.suggestedFilename()).toBe(`Kundenliste-${berlinDayKey(new Date())}.xlsx`);
+    const { rows } = readXlsx(readFileSync(await file.path()));
+    expect(rows.slice(1).map((row) => [row.A.value, row.F.value])).toEqual([
+      [3, de.customers.status.BLOCKED],
+      [12, de.customers.status.ACTIVE],
+    ]);
+    await expect(page).toHaveURL(/\/uebersichten$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(de.nav.overviews);
+    expect(await prisma.auditEntry.count()).toBe(entriesBefore);
+  });
+
+  test("names the file after the day in Germany, just after midnight", async ({ request }) => {
+    writeFileSync(NOW_FILE, "2026-12-26T23:30:00.000Z", "utf8");
+    try {
+      const response = await request.get("/uebersichten/kundenliste");
+      expect(response.headers()["content-disposition"]).toContain("Kundenliste-2026-12-27.xlsx");
+      expect(readXlsx(await response.body()).name).toBe("Kundenliste 2026-12-27");
+    } finally {
+      rmSync(NOW_FILE, { force: true });
+    }
+  });
+
+  test("offers no file before any settings are in force, and keeps the lists", async ({ page }) => {
+    // The day before the seeded version was recorded, as in `home.spec.ts`.
+    writeFileSync(NOW_FILE, "2025-12-31T09:00:00.000Z", "utf8");
+    try {
+      await clearRegister(prisma);
+      await page.goto("/uebersichten");
+      const message = page.getByTestId("customer-list-not-configured");
+      await expect(message).toContainText(de.settings.errors.noSettings);
+      await expect(message.getByRole("link", { name: de.home.settingsLink })).toHaveAttribute(
+        "href",
+        "/einstellungen",
+      );
+      await expect(page.getByTestId("customer-list-download")).toHaveCount(0);
+      for (const list of ["cards-due", "cards-to-print", "past-sessions"]) {
+        await expect(page.getByTestId(`overview-${list}`)).toHaveText("0");
+      }
+
+      // A page left open from before: the address itself leads back here instead of failing.
+      await page.goto("/uebersichten/kundenliste");
+      await expect(page).toHaveURL(/\/uebersichten$/);
+    } finally {
+      rmSync(NOW_FILE, { force: true });
+    }
   });
 });
