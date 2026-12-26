@@ -46,8 +46,8 @@ No domain, application or infrastructure group: `listCustomers`, `readCurrentSet
 - [x] 3.5 Ask the developer to open a file made from `npm run db:demo` data in Excel or Numbers on the
       Mac, downloaded with Safari: columns wide enough, `3,50 €`, `TT.MM.JJJJ`, filter buttons,
       frozen header.
-      Answer, 2026-12-26: the developer opened the demo file — „looks perfect". The click in Safari
-      itself was not reported
+      Answer, 2026-12-26: the developer opened the demo file („looks perfect") and then used the row
+      in Safari itself: good
 
 ## 4. Docs
 
