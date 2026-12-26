@@ -784,7 +784,9 @@ red. It is what let sixty-odd icons land across nine screens with **no spec edit
 Inside a `<Button>` or `buttonVariants`, an svg with no `size-*` class is sized by the base —
 `size-4`, `size-3.5` at `size="sm"`, `size-3` at `xs` — so **do not set a size**; let the control
 decide. Add `data-icon="inline-start"` or `"inline-end"` and the variant tightens the padding on that
-side. A standalone icon outside a control carries an explicit `size-4` and `shrink-0`.
+side. A standalone icon outside a control carries an explicit `size-4` and `shrink-0`. One that leads a
+row or a banner, where it stands for the whole line, is `size-5` (`note-attention.tsx`, the download
+on Übersichten).
 
 ### Where deliberately no icon
 
