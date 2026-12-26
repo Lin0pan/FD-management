@@ -49,9 +49,8 @@ async function settingsInForce(): Promise<boolean> {
 }
 
 /**
- * The customer list as a file (US-52). No `ListLink`: it opens nothing, so it has no chevron, and a
- * count before „Kundenliste" would read as that many lists. A plain `<a>`, because `next/link` would
- * prefetch the file.
+ * The customer list as a file (US-52) — no `ListLink` (`ui_styling_guide.md` §4). A plain `<a>`,
+ * because `next/link` would prefetch the file.
  */
 function CustomerListDownload(): React.ReactElement {
   return (
