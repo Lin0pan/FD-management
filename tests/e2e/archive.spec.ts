@@ -75,9 +75,8 @@ function pinToday(): void {
 interface Household {
   readonly id: number;
   readonly customerNumber: string;
+  /** As every screen writes it, last name first. */
   readonly name: string;
-  /** The same name as the counter's mask writes it, surname first (US-41.5). */
-  readonly counterName: string;
 }
 
 /**
@@ -133,8 +132,7 @@ async function register(page: Page): Promise<Household> {
   return {
     id,
     customerNumber,
-    name: `${firstName} ${lastName}`,
-    counterName: `${lastName}, ${firstName}`,
+    name: `${lastName}, ${firstName}`,
   };
 }
 
@@ -366,7 +364,7 @@ test.describe("Kunde archivieren", () => {
     // The number now names its new holder — an active holder always wins over an archived one, so
     // the counter cannot serve or refuse the wrong household.
     await lookUp(page, household.customerNumber);
-    await expect(page.getByTestId("counter-name")).toHaveText(successor.counterName);
+    await expect(page.getByTestId("counter-name")).toHaveText(successor.name);
     await expect(page.getByTestId("counter-verdict")).toHaveAttribute(
       "data-verdict",
       "CLEAR_TO_SERVE",

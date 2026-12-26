@@ -18,6 +18,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { de } from "@/i18n/de";
+import { displayName } from "@/i18n/format";
 import { FREE_SLOT_ACCENT } from "../accents";
 
 export function FreeSlotBanner({
@@ -32,7 +33,7 @@ export function FreeSlotBanner({
   /** On the home screen the list is not on view, so the banner offers the way to it as well. */
   showListLink?: boolean;
 }): React.ReactElement {
-  const applicant = `${head.entry.firstName} ${head.entry.lastName}`;
+  const applicant = displayName(head.entry);
 
   return (
     // Emerald, because the hub badge already says "a slot is free" in emerald (US-18.2) and the same

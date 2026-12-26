@@ -12,7 +12,7 @@ import { readCard, type CardView } from "@/application/customers/read-card";
 import { Button } from "@/components/ui/button";
 import { DomainError } from "@/domain/errors";
 import { de } from "@/i18n/de";
-import { germanDate } from "@/i18n/format";
+import { displayName, germanDate } from "@/i18n/format";
 import { customerDeps } from "../../deps";
 import { ReissueControls } from "../reissue-controls";
 
@@ -78,7 +78,7 @@ function Card({ view }: { view: CardView }): React.ReactElement {
       {/* Wrapped, never cut: this is the card the household is handed, and a name it does not
           carry in full is the one thing it may not print. */}
       <p data-testid="card-name" className="text-3xl break-words">
-        {view.firstName} {view.lastName}
+        {displayName(view)}
       </p>
 
       <div className="grid gap-6 sm:grid-cols-2">

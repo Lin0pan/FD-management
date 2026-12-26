@@ -4,7 +4,8 @@
 
 How DF find their way: the navigation bar, the Start screen with what is pushed at them („Zu
 erledigen", a running session, a backup that is due), and „Übersichten", where lists are looked up.
-Every list named here is owned by its own capability; this spec owns where it appears and when.
+Every list named here is owned by its own capability; this spec owns where it appears and when,
+and how a person's name is written on every screen.
 
 ## Requirements
 
@@ -104,3 +105,21 @@ Source: US-17, US-38, US-13
 
 - **WHEN** no card is due for reissue
 - **THEN** the hub's „Karten neu ausstellen" link carries „0 Karten"
+
+### Requirement: A person's name is written last name first
+
+Wherever a screen or a message shows a person's name as one text, it SHALL be written as last name,
+first name, separated by a comma. Forms and member tables keep „Vorname" and „Nachname" as separate
+fields, in the order their own capability states.
+
+Source: DF's request of 2026-12-26; US-15, US-41
+
+#### Scenario: On the record and on the card
+
+- **WHEN** staff open the record or the „Kundenkarte" of Johannes Müller's household
+- **THEN** it is headed „Müller, Johannes" on both
+
+#### Scenario: Inside a sentence
+
+- **WHEN** staff put Maria Schüttelbirne on the waiting list
+- **THEN** „Schüttelbirne, Maria steht jetzt auf der Warteliste." is shown

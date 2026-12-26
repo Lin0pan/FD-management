@@ -33,7 +33,7 @@ import {
 import { DomainError } from "@/domain/errors";
 import { formatEuros } from "@/domain/money";
 import { de } from "@/i18n/de";
-import { germanDate, germanDateTime, germanDayOf } from "@/i18n/format";
+import { displayName, germanDate, germanDateTime, germanDayOf } from "@/i18n/format";
 import { GROUP_STYLES } from "../../accents";
 import { SessionGroupBadges } from "../../ausgabe/session-group-badges";
 import { H1, SHELL } from "../../shell";
@@ -71,10 +71,10 @@ function HouseholdRow({ row }: { row: CollectedHousehold }): React.ReactElement 
         <Link
           href={`/kunden/${row.customerId}`}
           data-testid="session-household-name"
-          title={`${row.lastName}, ${row.firstName}`}
+          title={displayName(row)}
           className="block max-w-64 truncate font-medium underline-offset-4 hover:underline"
         >
-          {row.lastName}, {row.firstName}
+          {displayName(row)}
         </Link>
       </TableCell>
       <TableCell data-testid="session-household-card" className="tabular-nums">

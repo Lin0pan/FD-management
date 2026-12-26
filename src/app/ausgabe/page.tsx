@@ -36,7 +36,7 @@ import type { CertificateTypeList } from "@/domain/policy/certificateTypes";
 import type { Verdict } from "@/domain/distribution/counterVerdict";
 import { DomainError } from "@/domain/errors";
 import { de } from "@/i18n/de";
-import { germanDateTime, germanSessionDay, germanTime } from "@/i18n/format";
+import { displayName, germanDateTime, germanSessionDay, germanTime } from "@/i18n/format";
 import { CertificateProvider } from "./certificate-row";
 import { HouseholdRows, VerdictChip } from "./counter-lookup";
 import { distributionDeps } from "./deps";
@@ -264,7 +264,7 @@ async function recordedHandout(
   }
   return {
     customerNumber: customer.customerNumber,
-    name: `${customer.firstName} ${customer.lastName}`,
+    name: displayName(customer),
     paidCents: sessionRecord.paidCents,
     time: germanTime(sessionRecord.at),
   };

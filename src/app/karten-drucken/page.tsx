@@ -14,7 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { de } from "@/i18n/de";
-import { germanDate } from "@/i18n/format";
+import { displayName, germanDate } from "@/i18n/format";
 import { customerDeps } from "../kunden/deps";
 import { STATUS_CHROME, StateWord } from "../kunden/state-word";
 import { Confirmation } from "../notice";
@@ -45,7 +45,7 @@ function Row({ card }: { card: CardToPrint }): React.ReactElement {
             data-testid="cards-to-print-name"
             className="text-lg break-words hover:underline focus-visible:underline"
           >
-            {card.firstName} {card.lastName}
+            {displayName(card)}
           </Link>
           {card.blocked ? (
             <StateWord
@@ -113,10 +113,7 @@ export default async function CardsToPrintPage({
       {/* Above the list: the row it was ticked from is gone by the time this renders. */}
       {printed === null ? null : (
         <Confirmation
-          text={de.cardsToPrint.done(
-            printed.cardNumber,
-            `${printed.firstName} ${printed.lastName}`,
-          )}
+          text={de.cardsToPrint.done(printed.cardNumber, displayName(printed))}
           testId="cards-to-print-done"
         >
           <UndoPrintedControl customerId={printed.customerId} index={printed.index} />

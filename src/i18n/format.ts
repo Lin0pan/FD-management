@@ -111,3 +111,14 @@ export function germanSessionDay(startedAt: Date): string {
   const words = de.distribution.session;
   return words.day(words.weekdays[day.getUTCDay()], germanDate(day), isoWeek(day).week);
 }
+
+/**
+ * A person as „Müller, Johannes“ — the one order DF read names in, on screens and in sentences
+ * alike. Forms and member tables keep the two in labelled fields of their own.
+ */
+export function displayName(person: {
+  readonly firstName: string;
+  readonly lastName: string;
+}): string {
+  return `${person.lastName}, ${person.firstName}`;
+}

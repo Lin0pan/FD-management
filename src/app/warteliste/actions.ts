@@ -22,7 +22,7 @@ import {
   WaitingListEntryNotFound,
 } from "@/domain/errors";
 import { customerFieldLabel, de } from "@/i18n/de";
-import { germanDate } from "@/i18n/format";
+import { displayName, germanDate } from "@/i18n/format";
 import { certificateTypeMark, resolveCertificateType } from "../certificate-type-resolver";
 import { calendarDay, customerErrorField, fieldRefusals } from "../kunden/neu/registration-input";
 import { tierOf } from "../notice-tier";
@@ -164,7 +164,7 @@ export async function addApplicantAction(
   revalidatePath("/kunden");
   return {
     status: "saved",
-    message: de.waitingList.add.saved(`${form.firstName} ${form.lastName}`),
+    message: de.waitingList.add.saved(displayName(form)),
     savedCount: previous.savedCount + 1,
   };
 }

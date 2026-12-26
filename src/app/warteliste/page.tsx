@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/card";
 import { DomainError } from "@/domain/errors";
 import { de } from "@/i18n/de";
-import { germanDate } from "@/i18n/format";
+import { displayName, germanDate } from "@/i18n/format";
 import { AddApplicantForm } from "./add-applicant-form";
 import { ADD_FORM_ANCHOR } from "./add-form-anchor";
 import { waitingListDeps } from "./deps";
@@ -56,7 +56,7 @@ function Row({
   place: WaitingListPlace;
   headOfList: boolean;
 }): React.ReactElement {
-  const applicant = `${place.entry.firstName} ${place.entry.lastName}`;
+  const applicant = displayName(place.entry);
 
   return (
     <li

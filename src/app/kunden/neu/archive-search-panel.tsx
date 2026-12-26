@@ -27,7 +27,7 @@ import {
 import { DateInput } from "@/components/ui/date-input";
 import { Input } from "@/components/ui/input";
 import { de } from "@/i18n/de";
-import { germanDate } from "@/i18n/format";
+import { displayName, germanDate } from "@/i18n/format";
 import { loadArchivedDraft, searchArchive } from "./archive-search-actions";
 import {
   type ArchiveDraftRefusal,
@@ -104,7 +104,7 @@ function MatchRow({
     >
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <p data-testid="archive-match-name" className="font-semibold break-words">
-          {match.firstName} {match.lastName}
+          {displayName(match)}
         </p>
         <p className="text-sm text-muted-foreground">{germanDate(match.birthDate)}</p>
         <p className="text-sm text-muted-foreground">

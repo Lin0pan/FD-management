@@ -165,7 +165,7 @@ async function seedHousehold(customerNumber: number): Promise<string> {
     },
   });
 
-  return `${firstName} ${lastName}`;
+  return `${lastName}, ${firstName}`;
 }
 
 /** Every distribution record a household holds, found via its surrogate id from the customer number. */

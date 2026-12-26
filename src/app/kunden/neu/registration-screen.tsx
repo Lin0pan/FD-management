@@ -17,7 +17,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import type { CertificateTypeList } from "@/domain/policy/certificateTypes";
 import { de } from "@/i18n/de";
-import { germanDate } from "@/i18n/format";
+import { displayName, germanDate } from "@/i18n/format";
 import { ArchiveSearchPanel, type ArchiveSelection } from "./archive-search-panel";
 import { RegistrationForm } from "./registration-form";
 
@@ -75,7 +75,7 @@ export function RegistrationScreen({
             <h2 className="font-semibold text-foreground">{words.heading}</h2>
             <p data-testid="archive-prefill-detail">
               {words.detail(
-                `${selection.match.firstName} ${selection.match.lastName}`,
+                displayName(selection.match),
                 selection.match.formerCustomerNumber,
                 germanDate(selection.match.archivedAt),
               )}
