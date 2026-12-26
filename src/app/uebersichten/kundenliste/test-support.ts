@@ -10,6 +10,7 @@ export interface ReadCell {
   readonly formula: boolean;
   /** The number format the cell is shown in, or `null` for the default. */
   readonly format: string | null;
+  readonly bold: boolean;
 }
 
 export interface ReadSheet {
@@ -59,18 +60,22 @@ function attribute(tag: string, name: string): string | null {
   return new RegExp(`\\b${name}="([^"]*)"`).exec(tag)?.[1] ?? null;
 }
 
-/** The number format of each cell style, in the order cells refer to them. */
-function formats(styles: string): ReadonlyArray<string | null> {
+/** The number format and weight of each cell style, in the order cells refer to them. */
+function cellStyles(styles: string): ReadonlyArray<Pick<ReadCell, "format" | "bold">> {
   const custom = new Map(
     [...styles.matchAll(/<numFmt [^>]*>/g)].map(([tag]) => [
       attribute(tag, "numFmtId"),
       unescape(attribute(tag, "formatCode") ?? ""),
     ]),
   );
-  const cellStyles = /<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/.exec(styles)?.[1] ?? "";
-  return [...cellStyles.matchAll(/<xf[^>]*>/g)].map(
-    ([tag]) => custom.get(attribute(tag, "numFmtId")) ?? null,
+  const bold = [...styles.matchAll(/<font>([\s\S]*?)<\/font>/g)].map(([, font]) =>
+    font.includes("<b/>"),
   );
+  const listed = /<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/.exec(styles)?.[1] ?? "";
+  return [...listed.matchAll(/<xf[^>]*>/g)].map(([tag]) => ({
+    format: custom.get(attribute(tag, "numFmtId")) ?? null,
+    bold: bold[Number(attribute(tag, "fontId") ?? 0)] ?? false,
+  }));
 }
 
 export function readXlsx(bytes: Uint8Array): ReadSheet {
@@ -79,7 +84,7 @@ export function readXlsx(bytes: Uint8Array): ReadSheet {
   const strings = [...part(parts, "xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map(
     ([, item]) => unescape(item.replace(/<[^>]*>/g, "")),
   );
-  const styles = formats(part(parts, "xl/styles.xml"));
+  const styles = cellStyles(part(parts, "xl/styles.xml"));
   const rows = [...xml.matchAll(/<row [^>]*>([\s\S]*?)<\/row>/g)].map(([, row]) =>
     Object.fromEntries(
       [...row.matchAll(/<c ([^>]*[^/])>([\s\S]*?)<\/c>/g)].map(([, tag, content]) => {
@@ -87,7 +92,7 @@ export function readXlsx(bytes: Uint8Array): ReadSheet {
         const cell: ReadCell = {
           value: attribute(tag, "t") === "s" ? strings[Number(raw)] : Number(raw),
           formula: content.includes("<f"),
-          format: styles[Number(attribute(tag, "s") ?? 0)] ?? null,
+          ...(styles.at(Number(attribute(tag, "s") ?? 0)) ?? { format: null, bold: false }),
         };
         return [(attribute(tag, "r") ?? "").replace(/\d+/, ""), cell];
       }),

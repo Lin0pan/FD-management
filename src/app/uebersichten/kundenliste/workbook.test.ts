@@ -113,6 +113,17 @@ describe("customerListWorkbook", () => {
     expect((await sheetOf(ROW)).name).toBe("Kundenliste 2026-12-26");
   });
 
+  it("sets the header, and only the header, in bold", async () => {
+    const [head, row] = (await sheetOf(ROW)).rows;
+    expect(Object.values(head).every((cell) => cell.bold)).toBe(true);
+    expect(Object.values(row).some((cell) => cell.bold)).toBe(false);
+  });
+
+  it("holds nothing beyond the headed columns, such as the reminder count or the note's flag", async () => {
+    const [head, row] = (await sheetOf(ROW)).rows;
+    expect(Object.keys(row)).toEqual(Object.keys(head));
+  });
+
   it("freezes the header, filters every column and prints landscape", async () => {
     const { xml } = await sheetOf(ROW);
     expect(xml).toMatch(/<pane [^>]*ySplit="1"[^>]*state="frozen"/);
