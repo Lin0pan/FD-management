@@ -95,7 +95,7 @@ test("a registration on an untouched number issues card k1 and the card view sho
   expect(cardNumber).toBe(`${proposedNumber}k1`);
 
   await expect(page.getByTestId("card-name")).toHaveText(
-    `${applicant.firstName} ${applicant.lastName}`,
+    `${applicant.lastName}, ${applicant.firstName}`,
   );
   // The group the card is printed for is the parity of the number above it, never a field that was
   // filled in: the two cannot disagree, because only one of them was ever recorded (US-31).

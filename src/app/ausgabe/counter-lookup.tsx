@@ -17,7 +17,7 @@ import { balanceKind } from "@/domain/distribution/balance";
 import type { Verdict } from "@/domain/distribution/counterVerdict";
 import { de } from "@/i18n/de";
 import type { CertificateTypeList } from "@/domain/policy/certificateTypes";
-import { germanDate, germanDayOf } from "@/i18n/format";
+import { displayName, germanDate, germanDayOf } from "@/i18n/format";
 import { cn } from "@/lib/utils";
 import { BALANCE_STYLES, GROUP_STYLES } from "../accents";
 import { CampaignReminderField } from "../campaign-reminder-field";
@@ -213,7 +213,7 @@ export function HouseholdRows({
               data-testid="counter-name"
               className="text-[28px] leading-tight font-semibold break-words"
             >
-              {customer.lastName}, {customer.firstName}
+              {displayName(customer)}
             </h2>
           </Headline>
           <Headline label={words.card} className="md:col-span-2">

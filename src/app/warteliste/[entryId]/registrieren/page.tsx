@@ -21,7 +21,7 @@ import { Button } from "@/components/ui/button";
 import { NoFreeCustomerNumber, WaitingListEntryNotFound } from "@/domain/errors";
 import { DomainError } from "@/domain/errors";
 import { de } from "@/i18n/de";
-import { germanDate } from "@/i18n/format";
+import { displayName, germanDate } from "@/i18n/format";
 import type { PrefillDraft } from "@/app/kunden/neu/archive-search-state";
 import { toPrefillDraft } from "@/app/kunden/neu/registration-input";
 import { formatCalendarDay } from "@/domain/calendarDay";
@@ -114,7 +114,7 @@ export default async function PromoteApplicantPage({
     certificateValidUntil: formatCalendarDay(promotion.draft.certificate.validUntil),
     notes: promotion.draft.notes,
   };
-  const applicant = `${promotion.draft.firstName} ${promotion.draft.lastName}`;
+  const applicant = displayName(promotion.draft);
 
   return (
     <Frame>

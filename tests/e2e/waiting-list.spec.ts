@@ -85,7 +85,7 @@ function applicant(): Applicant {
 }
 
 function fullName(person: Applicant): string {
-  return `${person.firstName} ${person.lastName}`;
+  return `${person.lastName}, ${person.firstName}`;
 }
 
 /** What this spec's applicants are eligible on — passed to the shared filler on every call. */

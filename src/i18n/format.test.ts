@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { germanDate, germanDateTime, germanDayOf, germanSessionDay } from "./format";
+import { displayName, germanDate, germanDateTime, germanDayOf, germanSessionDay } from "./format";
 
 describe("germanDate", () => {
   it("writes a date the German way, with both parts padded", () => {
@@ -55,5 +55,13 @@ describe("germanSessionDay", () => {
 
   it("gives 1 January 2027 the week of the year that holds its Thursday", () => {
     expect(germanSessionDay(new Date("2027-01-01T12:00:00.000Z"))).toBe("Fr 01.01.2027 · KW 53");
+  });
+});
+
+describe("displayName", () => {
+  it("writes the last name first, then the first name", () => {
+    expect(displayName({ firstName: "Maria", lastName: "Schüttelbirne" })).toBe(
+      "Schüttelbirne, Maria",
+    );
   });
 });

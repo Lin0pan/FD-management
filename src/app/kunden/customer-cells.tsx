@@ -13,7 +13,7 @@ import type { CertificateState } from "@/domain/customer/certificate";
 import { formatEuros } from "@/domain/money";
 import { de } from "@/i18n/de";
 import { cn } from "@/lib/utils";
-import { germanDate } from "@/i18n/format";
+import { displayName, germanDate } from "@/i18n/format";
 import { GROUP_STYLES } from "../accents";
 import { STATUS_CHROME, StateWord, type Chrome } from "./state-word";
 
@@ -76,13 +76,13 @@ export function CustomerCells({
           <Link
             href={link.href}
             data-testid={link.testId}
-            title={`${row.lastName}, ${row.firstName}`}
+            title={displayName(row)}
             className={cn(
               "block truncate font-semibold underline-offset-4 hover:underline",
               mark === undefined ? "max-w-44" : "max-w-36",
             )}
           >
-            {row.lastName}, {row.firstName}
+            {displayName(row)}
           </Link>
           {mark}
         </span>

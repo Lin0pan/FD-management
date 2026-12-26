@@ -33,7 +33,7 @@ import { formatEuros } from "@/domain/money";
 import type { CertificateTypeList } from "@/domain/policy/certificateTypes";
 import type { AllowanceValues, Settings } from "@/domain/policy/settings";
 import { de } from "@/i18n/de";
-import { germanDate } from "@/i18n/format";
+import { displayName, germanDate } from "@/i18n/format";
 import { GROUP_STYLES, PAYMENT_STANDING_STYLES } from "../../accents";
 import { CampaignReminderField } from "../../campaign-reminder-field";
 import { NoteAttentionField } from "../../note-attention";
@@ -372,9 +372,7 @@ function CustomerRecord({
          */}
         <header className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3">
-            <h1 className={`${H1} break-words`}>
-              {details.firstName} {details.lastName}
-            </h1>
+            <h1 className={`${H1} break-words`}>{displayName(details)}</h1>
             {/* The number and the week it collects in, on one badge (US-31.7, R-27). Reading „37“
               and knowing „Rot“ without looking anything up is the whole point of DF's rule, and the
               two are read off each other only where they are shown together — which is how the list

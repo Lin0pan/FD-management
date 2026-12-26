@@ -29,6 +29,7 @@ import {
   NoFreeCustomerNumber,
 } from "@/domain/errors";
 import { customerFieldLabel, customerFormFieldLabel, de } from "@/i18n/de";
+import { displayName } from "@/i18n/format";
 import { cardPrinted, cardPrintedValue } from "../../card-printed";
 import { certificateTypeMark } from "../../certificate-type-resolver";
 import { summarise, type FieldRefusal, type FormRefusal } from "../../field-refusal";
@@ -253,7 +254,7 @@ export function customerErrorMessage(error: unknown): string | null {
     return de.customers.errors.emptyHousehold;
   }
   if (error instanceof CustomerNotInHousehold) {
-    return de.customers.errors.customerNotInHousehold(`${error.firstName} ${error.lastName}`);
+    return de.customers.errors.customerNotInHousehold(displayName(error));
   }
   if (error instanceof BirthDateInFuture) {
     return de.customers.errors.birthDateInFuture;

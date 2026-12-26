@@ -322,7 +322,7 @@ test.describe("Wiederaufnahme aus dem Archiv", () => {
     const row = matchRow(page, returning.id);
     await expect(row).toBeVisible();
     await expect(row.getByTestId("archive-match-name")).toHaveText(
-      `${returning.applicant.firstName} ${returning.applicant.lastName}`,
+      `${returning.applicant.lastName}, ${returning.applicant.firstName}`,
     );
     await expect(row.getByTestId("archive-match-household-size")).toHaveText(
       words.result.householdSize(2),
@@ -381,7 +381,7 @@ test.describe("Wiederaufnahme aus dem Archiv", () => {
     // Read before the form is: this is a new registration, not a reactivation (PRD §6).
     await expect(page.getByTestId("archive-prefill-detail")).toHaveText(
       words.prefilled.detail(
-        `${returning.applicant.firstName} ${returning.applicant.lastName}`,
+        `${returning.applicant.lastName}, ${returning.applicant.firstName}`,
         Number(returning.customerNumber),
         TODAYS_DATE,
       ),
