@@ -49,9 +49,9 @@ No domain, application or infrastructure group: `listCustomers`, `readCurrentSet
 
 ## 4. Docs
 
-- [ ] 4.1 arc42 as design „Architecture record" names it: chapters 1, 3, 5 and 10. `arc42.py check`
+- [x] 4.1 arc42 as design „Architecture record" names it: chapters 1, 3, 5 and 10. `arc42.py check`
       passes
-- [ ] 4.2 `docs/handout/betriebsanleitung.md`, „Übersichten": how to download the list, that it is a
+- [x] 4.2 `docs/handout/betriebsanleitung.md`, „Übersichten": how to download the list, that it is a
       copy whose changes are not taken over, and to delete it when it is no longer needed
 
 ## Workflow follow-up
