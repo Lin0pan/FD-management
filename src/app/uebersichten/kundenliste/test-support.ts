@@ -82,7 +82,8 @@ export function readXlsx(bytes: Uint8Array): ReadSheet {
   const parts = unzip(Buffer.from(bytes));
   const xml = part(parts, "xl/worksheets/sheet1.xml");
   const strings = [...part(parts, "xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map(
-    ([, item]) => unescape(item.replace(/<[^>]*>/g, "")),
+    ([, item]) =>
+      [...item.matchAll(/<t(?: [^>]*)?>([^<]*)<\/t>/g)].map(([, text]) => unescape(text)).join(""),
   );
   const styles = cellStyles(part(parts, "xl/styles.xml"));
   const rows = [...xml.matchAll(/<row [^>]*>([\s\S]*?)<\/row>/g)].map(([, row]) =>
