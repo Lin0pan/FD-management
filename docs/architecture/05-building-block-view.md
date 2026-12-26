@@ -133,7 +133,7 @@ This table _is_ the boundary between the pure core and everything else.
 `customer-repository.ts` also carries `PrismaCustomerCounter`, and it is the file where the folded
 search keys are written in the same statement as the names they come from.
 
-### `src/app/` — fourteen screens and seven route handlers
+### `src/app/` — fourteen screens and eight route handlers
 
 | Route                                                  | Responsibility                                                                                                                                                                                                                                                                                                                                                                    |
 | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -151,7 +151,7 @@ search keys are written in the same statement as the names they come from.
 | `/karten-neuausstellung`                               | Cards whose printed facts have been overtaken. Its tab is Übersichten; the Kunden hub and the Start screen's „Zu erledigen" link to it as shortcuts                                                                                                                                                                                                                               |
 | `/karten-drucken`                                      | Households whose current card is not yet printed, oldest issue first, each ticked off one at a time, with an undo offered only right after a tick. Its tab is Übersichten; the Start screen's „Zu erledigen" links to it ([ADR-022](adr/022-record-when-a-card-was-printed-on-the-card-row.md))                                                                                   |
 
-**The route handlers, `src/app/einstellungen/datensicherung/`.** The Datensicherung panel talks to
+**The backup's route handlers, `src/app/einstellungen/datensicherung/`.** The Datensicherung panel talks to
 seven handlers rather than server actions — a backup is a file going one way or the other, and a
 restart must not swallow the answer: the folder's own `POST` hands a backup out as a download, `erhalten/` records it once received, `pruefen/` checks an upload
 read from the raw body — the only body allowed up to 200 MB, so no server action's limit is raised
