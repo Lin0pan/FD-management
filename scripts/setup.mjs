@@ -90,7 +90,11 @@ try {
   step("Seeding the provisional policy values");
   run(npm, ["run", "db:seed"]);
 
-  console.log("\nSetup complete. Start the app with `npm run dev` (http://localhost:3000).");
+  console.log(
+    "\nSetup complete. The app runs on http://localhost:3000:\n" +
+      "  - as DF run it: `npm run build`, then `npm start`\n" +
+      "  - to develop:   `npm run dev`",
+  );
 } catch (error) {
   console.error(`\nSetup failed at step ${currentStep}/${TOTAL_STEPS}: ${currentLabel}.`);
   console.error(error instanceof Error ? error.message : error);
