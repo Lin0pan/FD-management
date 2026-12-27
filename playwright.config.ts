@@ -5,7 +5,7 @@ import {
   ISOLATED,
   ISOLATED_SPECS,
   ROUND_TRIP,
-  ROUND_TRIP_SPEC,
+  ROUND_TRIP_SPECS,
   SHARED,
   type Register,
 } from "./tests/e2e/registers";
@@ -108,7 +108,7 @@ export default defineConfig({
     {
       // Named for the engine, so a report says which of the two gates it came from.
       name: ENGINE,
-      testIgnore: [...ISOLATED_SPECS, ROUND_TRIP_SPEC],
+      testIgnore: [...ISOLATED_SPECS, ...ROUND_TRIP_SPECS],
       use: { ...devices[DEVICE], baseURL: url(SHARED) },
     },
     {
@@ -118,7 +118,7 @@ export default defineConfig({
     },
     {
       name: `${ENGINE}-round-trip`,
-      testMatch: ROUND_TRIP_SPEC,
+      testMatch: ROUND_TRIP_SPECS,
       use: { ...devices[DEVICE], baseURL: url(ROUND_TRIP) },
     },
   ],

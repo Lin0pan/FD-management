@@ -88,10 +88,10 @@ export const ROUND_TRIP: Register = {
 export const ROUND_TRIP_SAFETY_COPIES = `${ROUND_TRIP_DIRECTORY}/sicherheitskopien`;
 
 /**
- * The one spec that restores a backup, and so the one whose server stops on purpose: it runs
- * against {@link ROUND_TRIP}, under the watchdog, and nothing else does.
+ * The specs that need the watchdog, and so run against {@link ROUND_TRIP}: the one that restores a
+ * backup, whose server stops on purpose, and the one about where `scripts/start.mjs` listens.
  */
-export const ROUND_TRIP_SPEC = "**/backup-round-trip.spec.ts";
+export const ROUND_TRIP_SPECS = ["**/backup-round-trip.spec.ts", "**/localhost-only.spec.ts"];
 
 /**
  * The specs that own their register. Add one only when it must state something the *whole* register
