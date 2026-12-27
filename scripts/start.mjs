@@ -11,7 +11,7 @@
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { addressFrom, startProblem } from "./start-checks.mjs";
-import { afterExit } from "./watchdog.mjs";
+import { STOP_GRACE_MS, afterExit } from "./watchdog.mjs";
 
 const nextBin = findNext();
 // Next listens on every interface unless told otherwise, and with no login a local listener is the
@@ -78,6 +78,9 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
       process.exit(0);
     }
     child.kill(signal);
+    // Whoever stops the watchdog stops only the watchdog: launchd leaves a hung Next running, and
+    // that one would keep the port from the next start. The exit handler ends this process first.
+    setTimeout(() => child?.kill("SIGKILL"), STOP_GRACE_MS);
   });
 }
 

@@ -14,6 +14,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 import { addressFrom } from "./start-checks.mjs";
+import { STOP_GRACE_MS } from "./watchdog.mjs";
 
 /**
  * The real `scripts/start.mjs`, copied into a throwaway project whose „Next" is a few lines that
@@ -70,6 +71,12 @@ function start(folder: string, args: string[] = [], env: Record<string, string> 
     child.on("close", (code) => settle({ code, output }));
   });
   return { child, ended };
+}
+
+async function until(condition: () => boolean): Promise<void> {
+  while (!condition()) {
+    await new Promise((settle) => setTimeout(settle, 20));
+  }
 }
 
 function isAlive(pid: number): boolean {
@@ -137,6 +144,36 @@ describe.concurrent("a start from the terminal", () => {
     expect(code).toBe(0);
     expect(spawned(folder)).toHaveLength(2);
   });
+});
+
+describe.concurrent("the watchdog, told to stop", () => {
+  const running = `setInterval(() => {}, 1000);`;
+
+  it("kills a server that does not react, and leaves none behind", async () => {
+    const folder = project({ next: `process.on("SIGTERM", () => {});${running}` });
+    const { child, ended } = start(folder, ["--port", await freePort()]);
+    await until(() => spawned(folder).length === 1);
+    await new Promise((settle) => setTimeout(settle, 200));
+    const told = performance.now();
+    child.kill("SIGTERM");
+    await ended;
+    const took = performance.now() - told;
+    expect(took).toBeGreaterThanOrEqual(STOP_GRACE_MS - 50);
+    expect(took).toBeLessThan(STOP_GRACE_MS + 3_000);
+    expect(spawned(folder).filter(isAlive)).toEqual([]);
+  }, 15_000);
+
+  it("lets a server that needs a moment finish by itself", async () => {
+    const slow = STOP_GRACE_MS / 2;
+    const folder = project({
+      next: `process.on("SIGTERM", () => setTimeout(() => process.exit(7), ${slow}));${running}`,
+    });
+    const { child, ended } = start(folder, ["--port", await freePort()]);
+    await until(() => spawned(folder).length === 1);
+    await new Promise((settle) => setTimeout(settle, 200));
+    child.kill("SIGTERM");
+    expect((await ended).code).toBe(7);
+  }, 15_000);
 });
 
 describe("the address the software will listen on", () => {
