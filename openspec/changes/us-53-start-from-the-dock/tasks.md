@@ -10,7 +10,7 @@ own: the shared folder holds Linux packages, and one register must never be open
 
 ## 1. Before the icon
 
-- [ ] 1.1 **(Mac)** Try the launchd assumptions of design D2, D6 and D9 with a throwaway definition
+- [x] 1.1 **(Mac)** Try the launchd assumptions of design D2, D6 and D9 with a throwaway definition
       outside `~/Library/LaunchAgents` that runs a small Node server: `bootstrap` and `kickstart`
       work from there; it does not appear under the background items in System Settings; after
       logging out and in it does not run; a second `kickstart` leaves it alone;
@@ -19,21 +19,22 @@ own: the shared folder holds Linux packages, and one register must never be open
       Prepared as `local_only/us-53-launchd-trial/trial.sh` (`run`, `after-login`, `cleanup`).
       Answer, 2026-12-27, macOS 15.7.3: all as assumed, except that launchd ended only the watchdog
       and not a hung child; D9 and task 1.4 are amended, and the repeated trial passed
-- [ ] 1.2 Check that both prerequisites are on this branch, rebased on `main`: `apple-icon.png` shows
+- [x] 1.2 Check that both prerequisites are on this branch, rebased on `main`: `apple-icon.png` shows
       the horn, and a server started with `npm start` refuses a connection to the machine's network
       address. If either is missing, stop and say so
 
-- [ ] 1.3 Tests first for the checks of design D18: no packages, no build and a taken port each give
+- [x] 1.3 Tests first for the checks of design D18: no packages, no build and a taken port each give
       their own sentence and exit code 1 without Next being spawned; the port is read from `-p`,
       `--port` and `PORT`; a restart asked for with exit code 75 does not check again. Red, then
       green. `npm run test:e2e -- --project=chromium-round-trip` still passes
-- [ ] 1.4 Tests first for the watchdog's stop (design D9): a child that ignores the signal is killed
+- [x] 1.4 Tests first for the watchdog's stop (design D9): a child that ignores the signal is killed
       after 3 s and not before, one that ends in time is not, and the watchdog never exits while its
       child lives. One test uses real processes. Red, then green
-- [ ] 1.5 `scripts/setup.mjs` ends by naming both ways on: `npm run build` and `npm start` to run it as
+- [x] 1.5 `scripts/setup.mjs` ends by naming both ways on: `npm run build` and `npm start` to run it as
       DF do, `npm run dev` to develop. Seen by running it
-- [ ] 1.6 Telemetry off in `next.config.ts` (design D19). `NEXT_TELEMETRY_DEBUG=1 npm run build` prints
-      events before the change and none after it, with `NEXT_TELEMETRY_DISABLED` unset in the shell
+- [x] 1.6 Telemetry off in `next.config.ts` (design D19). A build whose
+      `fetch` is intercepted calls `telemetry.nextjs.org` before the change and not after it, with
+      `NEXT_TELEMETRY_DISABLED` unset in the shell (`NEXT_TELEMETRY_DEBUG` prints either way)
 
 ## 2. What a click decides
 
