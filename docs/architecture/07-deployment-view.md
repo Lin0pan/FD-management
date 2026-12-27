@@ -41,7 +41,9 @@ flowchart TB
     browser -- "download / upload" --> backup
 ```
 
-**No listener beyond localhost. No inbound port. No scheduled process. No outbound request.** The
+**No listener beyond localhost. No inbound port. No scheduled process. No outbound request.** Next's
+own default is every interface, so `scripts/start.mjs` names `127.0.0.1`; plain `next start` and
+`npm run dev` do not, and are not for DF's machine. The
 application makes no network call at runtime — the font is self-hosted so that a day without internet
 is an ordinary day.
 
@@ -96,7 +98,7 @@ US-48.10). A restore stops the server on purpose, so it runs under the watchdog 
 `scripts/start.mjs` DF's `npm start` runs — and is the only e2e server that does: the other two stay
 on plain `next start`, where a crash fails a spec instead of being restarted into a flaky one. Its
 register is a folder of its own because the safety copies land in `sicherheitskopien/` beside the
-register file.
+register file. `localhost-only` shares that server, because it asserts where the watchdog listens.
 
 The engine is chosen **per invocation**, not per Playwright project: `npm run test:e2e` drives
 Chromium and `npm run test:e2e:webkit` drives WebKit, each over registers of its own, so neither can

@@ -12,7 +12,9 @@ import { createRequire } from "node:module";
 import { afterExit } from "./watchdog.mjs";
 
 const nextBin = createRequire(import.meta.url).resolve("next/dist/bin/next");
-const args = ["start", ...process.argv.slice(2)];
+// Next listens on every interface unless told otherwise, and with no login a local listener is the
+// access control (ADR-003). First, so that an explicit `-H` on the command line still wins.
+const args = ["start", "--hostname", "127.0.0.1", ...process.argv.slice(2)];
 
 /** Instants of the recent crashes, oldest first. */
 let crashes = [];
