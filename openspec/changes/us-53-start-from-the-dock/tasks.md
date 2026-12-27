@@ -38,43 +38,43 @@ own: the shared folder holds Linux packages, and one register must never be open
 
 ## 2. What a click decides
 
-- [ ] 2.1 Tests first in `scripts/launch/preflight.test.ts`, against throwaway SQLite files: each
+- [x] 2.1 Tests first in `scripts/launch/preflight.test.ts`, against throwaway SQLite files: each
       check of design D7 fails on its own, and the first failure is the one reported; packages of another
       system or another processor are refused, those of this one accepted; a migration
       missing in the register, one unknown to the software and one unfinished are each refused; a
       missing register is refused and **not created**; it is accepted while a restore is staged; a
       register in WAL mode is read and its content unchanged. Red, then `preflight.mjs`, then green
-- [ ] 2.2 Tests first in `scripts/launch/launcher.test.ts`, with a fake service, probe and clock: one
+- [x] 2.2 Tests first in `scripts/launch/launcher.test.ts`, with a fake service, probe and clock: one
       test per row of the table in design D6; an answer without a `bootId` is not ours; an answer
       after 29 s opens the browser and none after 30 s does not; a service that stops while waiting is
       reported at once; `--restart` restarts and then waits; the checks run before a start and not
       when the software runs. Red, then `launcher.mjs` and `messages.mjs`, then green
-- [ ] 2.3 Tests first for the log (design D10): above 5 MB it is renamed and replaces the older one,
+- [x] 2.3 Tests first for the log (design D10): above 5 MB it is renamed and replaces the older one,
       below it stays, a missing file is no error. Red, then green
-- [ ] 2.4 `scripts/launch/open.mjs` wires the parts together and prints the outcome of design D5. Run
+- [x] 2.4 `scripts/launch/open.mjs` wires the parts together and prints the outcome of design D5. Run
       by hand in the sandbox with a stand-in service: `opened` against a running server, `refused`
       with a German text for a missing `.next/BUILD_ID`
 
 ## 3. The Mac part
 
-- [ ] 3.1 Tests first for the texts and rules in `scripts/launch/mac/`: the service definition has the
+- [x] 3.1 Tests first for the texts and rules in `scripts/launch/mac/`: the service definition has the
       working directory, the log path, the 10 s and neither `RunAtLoad` nor `KeepAlive`; a folder with
       a space, an umlaut, a quote and `&` is escaped in the definition and in the applet; the folders
       and Node paths of design D11 are refused with their reason, `--node` is accepted. Red, then
       green
-- [ ] 3.2 The `launchctl` service (`isRunning`, `start` with registration on first use, `restart`) and
+- [x] 3.2 The `launchctl` service (`isRunning`, `start` with registration on first use, `restart`) and
       the applet source with its two dialogs. Tests with a fake command runner cover registered, not
       registered, running, and still stopping after `bootout`
-- [ ] 3.3 `scripts/launch/mac/install.mjs` and the npm script `install:mac`: compiles the applet, sets
+- [x] 3.3 `scripts/launch/mac/install.mjs` and the npm script `install:mac`: compiles the applet, sets
       its icon from the horn, writes the definition, ends with the checks and the hint to drag the
       app into the Dock. In the sandbox it refuses with the message for other systems and writes
       nothing
 
-- [ ] 3.4 Tests first for `install.mjs --check` (design D17), on throwaway folders and SQLite files:
+- [x] 3.4 Tests first for `install.mjs --check` (design D17), on throwaway folders and SQLite files:
       foreign packages, a register with a missing migration, one with an unknown migration and a
       running software are each refused and leave every file unchanged; no packages at all, no register,
       and a register that fits are accepted. Red, then green
-- [ ] 3.5 `scripts/install-mac.sh` (design D16). Tests first in `scripts/install-mac.test.ts`, which run
+- [x] 3.5 `scripts/install-mac.sh` (design D16). Tests first in `scripts/install-mac.test.ts`, which run
       it with stand-ins for `uname`, `node`, `npm`, `curl`, `shasum`, `pkgutil` and `open` on the
       `PATH`: Node present goes straight on; a wrong major counts as missing; declined, a wrong
       checksum and a wrong signature each stop without `open` being called; a refused `--check` stops

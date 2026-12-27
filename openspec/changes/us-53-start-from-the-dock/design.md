@@ -56,7 +56,10 @@ arguments, so its tests use fakes. Another system brings its own service and ico
 
 **D4 — The icon is an AppleScript applet, compiled on the Mac by the installer.** `osacompile` ships
 with macOS, the result carries the horn icon and can show native dialogs. Compiled locally, it has no
-quarantine mark, so Gatekeeper does not block it. _Instead of_ a downloaded app, which would need
+quarantine mark, so Gatekeeper does not block it. The picture is `scripts/launch/mac/icon.png`,
+rendered at 1024 pixels from the horn's SVG with the margin macOS icons have: `apple-icon.png` has
+180 pixels and would be blurred. Replacing it breaks the app's seal, so the app is signed again,
+locally and without a certificate. _Instead of_ a downloaded app, which would need
 signing, and a `.command` file, which opens a Terminal window.
 
 **D5 — The applet shows dialogs, Node decides.** The applet runs `open.mjs` and reads its output: the
@@ -81,7 +84,7 @@ launcher waits, it reports at once rather than after 30 s.
 
 **D7 — The checks**, in this order, the first failure being the one reported: Node's major is the one
 in `.nvmrc`; the packages are there and built for this system; `.env` exists; `.next/BUILD_ID` exists; the register exists; its migrations are exactly
-those in `prisma/migrations`, all finished. They run only before a start, never when the software
+those in `prisma/migrations`, all finished. A register that cannot be read at all has a message of its own. They run only before a start, never when the software
 already runs. A missing register is accepted while a restore is staged beside it, because the start
 then puts one there (ADR-026).
 
@@ -167,7 +170,9 @@ Node alone and before any package is installed. It applies the refusals of D11 a
 - **packages built for another system** (D7), since replacing them would break the sandbox;
 - **a register whose migrations are not those of the software**: `npm run setup` would migrate it
   without a backup. That is the update, a story of its own;
-- **the software is running**, since a build would replace files under it.
+- **the software is running**, since a build would replace files under it. Only `--check` refuses
+  this: `npm run install:mac` alone builds nothing and ends the software itself (D11). The message
+  names the command that ends it, since the icon cannot.
 
 A missing register is fine here, unlike at a start: `npm run setup` creates it. `npm run setup`
 itself is unchanged and still migrates, as development relies on.
