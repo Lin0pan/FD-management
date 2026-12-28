@@ -277,10 +277,16 @@ test.describe("Bemerkung beachten", () => {
   }) => {
     await endSessionInHook({ browser, baseURL });
 
-    await page.goto("/kunden?archiv=1");
+    await page.goto("/kunden");
+    await page.getByTestId("archived-toggle").check();
+    await page.getByRole("button", { name: de.customerList.filters.submit, exact: true }).click();
+    await expect(page).toHaveURL(/archiv=1/);
 
     await expect(mark(listed(page, NUMBERS.atCounter))).toBeVisible();
     await expect(mark(listed(page, NUMBERS.blocked))).toBeVisible();
+    await expect(listed(page, NUMBERS.blocked).getByTestId("customer-row-status")).toHaveText(
+      de.customers.status.BLOCKED,
+    );
     await expect(listed(page, NUMBERS.archived)).toBeVisible();
     await expect(mark(listed(page, NUMBERS.archived))).toHaveCount(0);
     // A note alone is no mark: this one has been switched off again.
@@ -303,8 +309,15 @@ test.describe("Bemerkung beachten", () => {
     await recordSwitch.check();
     await expect(mark(section)).toBeVisible();
     // The frame is the glyph's own colour, whatever shade that is.
-    expect(await edgeColour(section)).toBe(await edgeColour(mark(section)));
-    expect(await edgeColour(section)).not.toBe(plain);
+    const framed = await edgeColour(section);
+    expect(framed).toBe(await edgeColour(mark(section)));
+    expect(framed).not.toBe(plain);
+    // This section and no other.
+    await expect(mark(page.locator("main"))).toHaveCount(1);
+    const edges = await page
+      .locator('main [data-slot="card"]')
+      .evaluateAll((cards) => cards.map((card) => getComputedStyle(card).borderTopColor));
+    expect(edges.filter((edge) => edge === framed)).toHaveLength(1);
     await expect(
       section.getByRole("heading", { name: de.customers.record.notesHeading, exact: true }),
     ).toBeVisible();
