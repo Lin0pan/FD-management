@@ -36,7 +36,7 @@ export function keptPool({ freeSlots }: RegisterCustomerState): PoolPatch {
  * refusals before any re-read, which is what `RegisterCustomerState` documents and what lets the
  * form tell "no fresh pool" from "an empty one".
  */
-export async function freshPoolAfterRace(
+export async function freshPoolAfterRefusal(
   deps: ProposeRegistrationDeps,
   error: unknown,
   previous: RegisterCustomerState,

@@ -353,7 +353,7 @@ function campaignReminderMessage(error: unknown): string {
 }
 
 /**
- * The numbers a refusal carries back, as a patch to spread into the error state — `freshPoolAfterRace`'s
+ * The numbers a refusal carries back, as a patch to spread into the error state — `freshPoolAfterRefusal`'s
  * shape (US-24). A patch rather than an optional array, so the field stays *absent* where nothing was
  * re-read and the control can tell "no fresh list" from "an empty one".
  *

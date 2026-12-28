@@ -12,7 +12,7 @@ import { registerCustomer } from "@/application/customers/register-customer";
 import { resolveCertificateType } from "../../certificate-type-resolver";
 import { revalidateCardsToPrint } from "../../karten-drucken/revalidate";
 import { customerDeps } from "../deps";
-import { freshPoolAfterRace, keptPool } from "./fresh-pool";
+import { freshPoolAfterRefusal, keptPool } from "./fresh-pool";
 import type { RegisterCustomerState } from "./register-customer-state";
 import {
   fieldRefusals,
@@ -67,7 +67,7 @@ export async function submitRegistration(
     return {
       status: "error",
       ...germanRefusal(error, form.certificateType),
-      ...(await freshPoolAfterRace(customerDeps, error, previous)),
+      ...(await freshPoolAfterRefusal(customerDeps, error, previous)),
     };
   }
 

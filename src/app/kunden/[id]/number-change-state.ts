@@ -25,7 +25,7 @@ export type NumberChangeState =
       readonly tier: NoticeTier;
       /**
        * The numbers on offer as the register stands *now*, set only when the refusal was a lost race
-       * (US-24's `freshPoolAfterRace`) — without it the control goes on offering a number that
+       * (US-24's `freshPoolAfterRefusal`) — without it the control goes on offering a number that
        * provably cannot be saved.
        *
        * Absent on every other refusal, which is what lets the control tell "no fresh list" from "an

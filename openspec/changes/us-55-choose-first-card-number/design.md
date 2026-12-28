@@ -8,7 +8,7 @@ See proposal.md for the motivation. The store already allows this: a card row ca
 nothing from either. Only `registerCustomer` insists on the next index, and only the form is missing
 the control.
 
-Both registration screens share `RegistrationForm`, `registration-input.ts` and `freshPoolAfterRace`;
+Both registration screens share `RegistrationForm`, `registration-input.ts` and `freshPoolAfterRefusal`;
 the promotion calls `registerCustomer` through `registerFromWaitingList`.
 
 ## Goals / Non-Goals
@@ -86,7 +86,7 @@ above it.
   „Kartennummer 33k100 ist nicht möglich. Möglich ist 33k1 bis 33k99.", or „Möglich ist nur
   33k104." as its second sentence where both limits are the same.
 
-`freshPoolAfterRace` re-reads the slots for `CardIndexNotChoosable` as well, or the form would go on
+`freshPoolAfterRefusal` re-reads the slots for `CardIndexNotChoosable` as well, or the form would go on
 suggesting an index that cannot be saved. `CardNumberTaken`, the race between that check and the
 insert, keeps its sentence and tier.
 

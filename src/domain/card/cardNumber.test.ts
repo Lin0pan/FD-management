@@ -259,8 +259,8 @@ describe("choosableCardIndexes", () => {
 
 describe("assertChoosableCardIndex", () => {
   it("accepts the lowest and the highest index on offer", () => {
-    expect(assertChoosableCardIndex(4, 33, 3)).toBe(4);
-    expect(assertChoosableCardIndex(99, 33, 3)).toBe(99);
+    expect(assertChoosableCardIndex({ customerNumber: 33, index: 4 }, 3)).toBe(4);
+    expect(assertChoosableCardIndex({ customerNumber: 33, index: 99 }, 3)).toBe(99);
   });
 
   it.each([
@@ -271,7 +271,7 @@ describe("assertChoosableCardIndex", () => {
   ])("refuses %s, naming the card and what is possible", (_case, chosen) => {
     let failure: unknown;
     try {
-      assertChoosableCardIndex(chosen, 33, 3);
+      assertChoosableCardIndex({ customerNumber: 33, index: chosen }, 3);
     } catch (error: unknown) {
       failure = error;
     }

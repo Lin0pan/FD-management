@@ -151,21 +151,20 @@ export function choosableCardIndexes(highestIssuedOnSlot: number): CardIndexRang
 }
 
 /**
- * The chosen index, if it is on offer.
+ * The index of the chosen card, if it is on offer.
  *
  * @throws {CardIndexNotChoosable} for anything but a whole number within
  *   {@link choosableCardIndexes}.
  */
 export function assertChoosableCardIndex(
-  chosen: number,
-  customerNumber: number,
+  { customerNumber, index }: CardNumber,
   highestIssuedOnSlot: number,
 ): number {
   const { lowest, highest } = choosableCardIndexes(highestIssuedOnSlot);
-  if (!Number.isInteger(chosen) || chosen < lowest || chosen > highest) {
-    throw new CardIndexNotChoosable(customerNumber, chosen, lowest, highest);
+  if (!Number.isInteger(index) || index < lowest || index > highest) {
+    throw new CardIndexNotChoosable(customerNumber, index, lowest, highest);
   }
-  return chosen;
+  return index;
 }
 
 /**

@@ -34,7 +34,7 @@ No infrastructure group: the columns, both unique indexes and `highestIndexByNum
 - [x] 3.1 `registration-input.ts` reads `cardIndex`, test-first in `registration-input.test.ts`: blank
       is „Pflichtfeld.", `k4` is „Bitte nur die Zahl nach dem k eingeben.", `CardIndexNotChoosable`
       marks `cardIndex` with both forms of the sentence. Strings in `src/i18n/de.ts`; both actions
-      pass the index on; `freshPoolAfterRace` re-reads for the new error (design D7)
+      pass the index on; `freshPoolAfterRefusal` re-reads for the new error (design D7)
 - [x] 3.2 The field in `registration-form.tsx` (design D5, D6; `ui_styling_guide.md` §3, §7, §8, §9).
       Verified by 3.3
 - [x] 3.3 Playwright, in `tests/e2e/card-number.spec.ts` on numbers no other spec uses

@@ -199,7 +199,7 @@ export async function registerCustomer(
     const index =
       input.cardIndex === undefined
         ? suggested
-        : assertChoosableCardIndex(input.cardIndex, customerNumber, highestIssued);
+        : assertChoosableCardIndex({ customerNumber, index: input.cardIndex }, highestIssued);
 
     try {
       const customer = await deps.customers.create({

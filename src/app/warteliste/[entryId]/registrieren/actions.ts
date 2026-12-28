@@ -15,7 +15,7 @@ import { WaitingListEntryNotFound } from "@/domain/errors";
 import { de } from "@/i18n/de";
 import { resolveCertificateType } from "@/app/certificate-type-resolver";
 import { revalidateCardsToPrint } from "@/app/karten-drucken/revalidate";
-import { freshPoolAfterRace, keptPool } from "@/app/kunden/neu/fresh-pool";
+import { freshPoolAfterRefusal, keptPool } from "@/app/kunden/neu/fresh-pool";
 import type { RegisterCustomerState } from "@/app/kunden/neu/register-customer-state";
 import {
   fieldRefusals,
@@ -87,7 +87,7 @@ export async function submitPromotedRegistration(
     return {
       status: "error",
       ...germanRefusal(error, form.certificateType),
-      ...(await freshPoolAfterRace(waitingListDeps, error, previous)),
+      ...(await freshPoolAfterRefusal(waitingListDeps, error, previous)),
     };
   }
 
