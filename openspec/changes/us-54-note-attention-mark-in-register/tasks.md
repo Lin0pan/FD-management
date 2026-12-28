@@ -10,7 +10,7 @@ No infrastructure group: the column, its adapter and its write exist since US-51
 
 ## 2. Application — list, record and lookup answer through it
 
-- [ ] 2.1 Refactor `lookup-customer.ts` onto `noteAttentionOf`, a commit of its own; its existing
+- [x] 2.1 Refactor `lookup-customer.ts` onto `noteAttentionOf`, a commit of its own; its existing
       tests stay green unchanged
 - [ ] 2.2 Test-first in `list-customers.test.ts`: a marked active and a marked blocked household's
       rows carry the mark, an archived one listed with `includeArchived` does not; the archived case

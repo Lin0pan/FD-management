@@ -19,7 +19,7 @@
 import { formatCardNumber, parseCounterQuery } from "@/domain/card/cardNumber";
 import { staleCardReason, type StaleCardReason } from "@/domain/card/staleCard";
 import { certificateState, type CertificateState } from "@/domain/customer/certificate";
-import type { CustomerStatus } from "@/domain/customer/customer";
+import { noteAttentionOf, type CustomerStatus } from "@/domain/customer/customer";
 import { groupOf, type Group } from "@/domain/customer/group";
 import type { HouseholdComposition } from "@/domain/customer/householdComposition";
 import { lastHandoutAt, recordForSession } from "@/domain/distribution/attendance";
@@ -302,7 +302,7 @@ export async function lookupCustomer(
       // Off the afternoons and the hand-outs already loaded above — never a second query (US-04.3).
       consecutiveNoShows: countNoShows(customer, endedSessions, recordsForCustomer),
       notes: customer.details.notes,
-      noteAttention: customer.status === "ARCHIVED" ? null : customer.noteAttention,
+      noteAttention: noteAttentionOf(customer),
       cardNumber: formatCardNumber(customer.card.customerNumber, customer.card.index),
       countsOnCard: customer.card.countsAtIssue,
       // Off the card's **own** slot, so a superseded card names the week it was printed for rather
