@@ -14,7 +14,7 @@ No infrastructure group: the columns, both unique indexes and `highestIndexByNum
 
 ## 2. Application — propose and register
 
-- [ ] 2.1 Refactor, a commit of its own: `RegistrationProposal.freeNumbers` becomes `freeSlots` with
+- [x] 2.1 Refactor, a commit of its own: `RegistrationProposal.freeNumbers` becomes `freeSlots` with
       `number` only, through the form, `RegisterCustomerState` and `fresh-pool.ts`; the existing
       tests stay green with the new shape (design D4)
 - [ ] 2.2 Test-first in `customers.test.ts` (`proposeRegistration`): a slot nobody has held carries

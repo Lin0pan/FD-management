@@ -1694,7 +1694,7 @@ describe("proposeRegistration", () => {
 
     // Both groups' numbers, so the form re-filters in the browser rather than going back for a list
     // it already holds.
-    expect(proposal.freeNumbers).toEqual([1, 3, 4, 6, 8]);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toEqual([1, 3, 4, 6, 8]);
   });
 
   it("reads the register once", async () => {
@@ -1723,7 +1723,7 @@ describe("proposeRegistration", () => {
 
     const proposal = await proposeRegistration(deps());
 
-    expect(proposal.freeNumbers).toEqual([3, 5]);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toEqual([3, 5]);
   });
 
   it("offers the number an archived household released", async () => {
@@ -1734,7 +1734,7 @@ describe("proposeRegistration", () => {
 
     const proposal = await proposeRegistration(deps());
 
-    expect(proposal.freeNumbers).toEqual([2, 3]);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toEqual([2, 3]);
   });
 
   it("bounds the offer by the quota in force, not by the highest number in the register", async () => {
@@ -1743,7 +1743,7 @@ describe("proposeRegistration", () => {
 
     const proposal = await proposeRegistration(deps());
 
-    expect(proposal.freeNumbers).toEqual([2, 3]);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toEqual([2, 3]);
   });
 
   it("offers nothing when the register is full, alongside the null proposal", async () => {
@@ -1752,7 +1752,7 @@ describe("proposeRegistration", () => {
 
     const proposal = await proposeRegistration(deps());
 
-    expect(proposal.freeNumbers).toEqual([]);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toEqual([]);
     expect(proposal.customerNumber).toBeNull();
   });
 
@@ -1762,7 +1762,7 @@ describe("proposeRegistration", () => {
 
     const proposal = await proposeRegistration(deps());
 
-    expect(proposal.freeNumbers).toContain(proposal.customerNumber);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toContain(proposal.customerNumber);
   });
 });
 

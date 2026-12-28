@@ -23,11 +23,16 @@ export interface ProposeRegistrationDeps {
   readonly clock: Clock;
 }
 
+/** One free customer number as the form offers it. */
+export interface FreeSlot {
+  readonly number: number;
+}
+
 export interface RegistrationProposal {
   /**
    * The lowest free slot **of the recommended group**, or `null` when the register is full.
    *
-   * One of {@link freeNumbers}, from the same reading, so the dropdown's opening value cannot
+   * One of {@link freeSlots}, from the same reading, so the dropdown's opening value cannot
    * disagree with what it offers — but not necessarily the *first* of them: the number decides the
    * group (ADR-017), so this is the slot that puts the household in the recommended week.
    */
@@ -37,7 +42,7 @@ export interface RegistrationProposal {
    * re-filters it in the browser when staff pick the other group, and a round trip to change a radio
    * would fetch a list the screen is already holding.
    */
-  readonly freeNumbers: ReadonlyArray<number>;
+  readonly freeSlots: ReadonlyArray<FreeSlot>;
   /**
    * The group the balance recommends, `null` **exactly** when {@link customerNumber} is — a group with
    * no free number is not a recommendation.
@@ -73,7 +78,7 @@ export async function proposeRegistration(
     // `suggestGroup` never names an empty group, so this is non-empty wherever there is a
     // recommendation at all — and absent with it.
     customerNumber: suggestedGroup === null ? null : inGroup(free, suggestedGroup)[0],
-    freeNumbers: free,
+    freeSlots: free.map((number) => ({ number })),
     suggestedGroup,
     groupCounts,
     quotaN: settings.quotaN,

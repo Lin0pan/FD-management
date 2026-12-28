@@ -20,20 +20,20 @@ import { CustomerNumberTaken } from "@/domain/errors";
 import type { RegisterCustomerState } from "./register-customer-state";
 
 /**
- * The `freeNumbers` a refusal should carry back, as a patch to spread into the error state: the
+ * The `freeSlots` a refusal should carry back, as a patch to spread into the error state: the
  * register as it stands now if `error` is a lost race, and nothing at all otherwise.
  *
- * A patch rather than a `ReadonlyArray<number> | undefined` so the field stays *absent* on the
+ * A patch rather than a `ReadonlyArray<FreeSlot> | undefined` so the field stays *absent* on the
  * refusals that did not re-read, which is what `RegisterCustomerState` documents and what lets the
  * form tell "no fresh pool" from "an empty one".
  */
 export async function freshPoolAfterRace(
   deps: ProposeRegistrationDeps,
   error: unknown,
-): Promise<Pick<RegisterCustomerState, "freeNumbers">> {
+): Promise<Pick<RegisterCustomerState, "freeSlots">> {
   if (!(error instanceof CustomerNumberTaken)) {
     return {};
   }
   const proposal = await proposeRegistration(deps);
-  return { freeNumbers: proposal.freeNumbers };
+  return { freeSlots: proposal.freeSlots };
 }

@@ -374,7 +374,8 @@ export function RegistrationForm({
   // The register as the action re-read it after a lost race, otherwise the reading the page was
   // rendered with. Preferring the fresh list is what stops the form offering a number that provably
   // cannot be saved (US-24).
-  const freeNumbers = state.freeNumbers ?? proposal.freeNumbers;
+  const freeSlots = state.freeSlots ?? proposal.freeSlots;
+  const freeNumbers = freeSlots.map((slot) => slot.number);
 
   // The one derivation the whole assignment block reads from — the radios, the select and the hint
   // beneath — so the three cannot disagree about what „frei“ means.

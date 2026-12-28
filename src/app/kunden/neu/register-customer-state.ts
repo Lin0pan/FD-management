@@ -6,6 +6,7 @@
  * the only thing the form ever gets back is a rejection.
  */
 
+import type { FreeSlot } from "@/application/customers/propose-registration";
 import type { FieldRefusal } from "../../field-refusal";
 import type { NoticeTier } from "../../notice-tier";
 
@@ -34,7 +35,7 @@ export interface RegisterCustomerState {
    * — without it the form goes on offering a number that provably cannot be saved, and the obvious
    * next move fails identically. Absent otherwise: a re-read is noise when a birthdate was blank.
    */
-  readonly freeNumbers?: ReadonlyArray<number>;
+  readonly freeSlots?: ReadonlyArray<FreeSlot>;
 }
 
 export const initialRegisterCustomerState: RegisterCustomerState = { status: "idle" };
