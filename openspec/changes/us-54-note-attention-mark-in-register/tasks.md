@@ -48,10 +48,10 @@ No infrastructure group: the column, its adapter and its write exist since US-51
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/handout/betriebsanleitung.md`, „Bemerkung beachten": the sign also stands in the list
+- [x] 4.1 `docs/handout/betriebsanleitung.md`, „Bemerkung beachten": the sign also stands in the list
       under **Kunden verwalten**, at any time, and in the record the note is framed in the same
       colour; read through against the finished screens
-- [ ] 4.2 `docs/architecture/12-glossary.md`, „Note attention": the customer list marks the household
+- [x] 4.2 `docs/architecture/12-glossary.md`, „Note attention": the customer list marks the household
       and the record's note stands out, through the `arc42` skill; `arc42.py check` passes
 
 ## Workflow follow-up
