@@ -44,4 +44,14 @@ describe("the applet", () => {
     const source = appletSource({ node: "/usr/local/bin/node", root: `${ODD}\\x` });
     expect(source).toContain(`"/Users/df/Füll \\"horn\\" & Söhne\\\\x/scripts/launch/open.mjs"`);
   });
+
+  it("names nothing with a single word, which AppleScript may have reserved", () => {
+    // `ask` was one, and only `osacompile` on a Mac says so.
+    const source = appletSource({ node: "/usr/local/bin/node", root: "/Users/df/FD-Management" });
+    const names = [...source.matchAll(/^\s*(?:property|on|set) (\w+)(?: :|\(| to )/gm)].map(
+      (match) => match.at(1) ?? "",
+    );
+    expect(names.length).toBeGreaterThan(3);
+    expect(names.filter((name) => !/[a-z][A-Z]/.test(name))).toEqual([]);
+  });
 });

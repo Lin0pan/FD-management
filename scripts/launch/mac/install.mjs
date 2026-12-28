@@ -51,15 +51,17 @@ function buildApp() {
   try {
     const source = join(work, "applet.applescript");
     writeFileSync(source, appletSource({ node, root }));
+    // Built aside and put in place whole, so a failure leaves the icon that was there.
+    const app = join(work, "FD-Management.app");
+    call("osacompile", ["-o", app, source]);
+    call("cp", [icon(work), join(app, "Contents/Resources/applet.icns")]);
+    // Newer systems prefer a compiled picture over the one just replaced.
+    rmSync(join(app, "Contents/Resources/Assets.car"), { force: true });
+    // The new picture breaks the seal osacompile put on the app, and macOS calls that „damaged".
+    call("codesign", ["--force", "--deep", "--sign", "-", app]);
     mkdirSync(dirname(files.app), { recursive: true });
     rmSync(files.app, { recursive: true, force: true });
-    call("osacompile", ["-o", files.app, source]);
-    call("cp", [icon(work), join(files.app, "Contents/Resources/applet.icns")]);
-    // Newer systems prefer a compiled picture over the one just replaced.
-    rmSync(join(files.app, "Contents/Resources/Assets.car"), { force: true });
-    // The new picture breaks the seal osacompile put on the app, and macOS calls that „damaged".
-    call("codesign", ["--force", "--deep", "--sign", "-", files.app]);
-    call("touch", [files.app]);
+    call("ditto", [app, files.app]);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -75,8 +77,8 @@ async function install() {
   call("plutil", ["-lint", files.definition]);
   prepareLog(files.logFile);
   buildApp();
-  console.log(`\nCreated ${files.app}. Drag it into the Dock:`);
-  console.log(`  open "${dirname(files.app)}"`);
+  console.log(`\nCreated ${files.app}. Drag it from the Finder window into the Dock.`);
+  call("open", ["-R", files.app]);
   const missing = await preflight(root, thisMachine());
   if (missing !== null) {
     console.log(

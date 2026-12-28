@@ -69,28 +69,28 @@ export function appletSource({ node, root }) {
 property openScript : ${appleScript(join(root, "scripts/launch/open.mjs"))}
 
 on run
-	set reply to my ask("")
-	if reply starts with "ask-restart" then
+	set launcherReply to my askLauncher("")
+	if launcherReply starts with "ask-restart" then
 		activate
 		-- The cancel button ends the applet here.
 		display dialog ${appleScript(askRestart)} with title "FD-Management" buttons {${appleScript(buttons.cancel)}, ${appleScript(buttons.restart)}} default button 2 cancel button 1 with icon caution
-		set reply to my ask(" --restart")
+		set launcherReply to my askLauncher(" --restart")
 	end if
-	if reply starts with "opened" then return
+	if launcherReply starts with "opened" then return
 	activate
-	display dialog my textOf(reply) with title "FD-Management" buttons {${appleScript(buttons.close)}} default button 1 with icon stop
+	display dialog my dialogText(launcherReply) with title "FD-Management" buttons {${appleScript(buttons.close)}} default button 1 with icon stop
 end run
 
-on ask(flag)
+on askLauncher(launcherFlag)
 	try
-		return do shell script quoted form of nodePath & " " & quoted form of openScript & flag without altering line endings
+		return do shell script quoted form of nodePath & " " & quoted form of openScript & launcherFlag without altering line endings
 	on error
 		return "refused" & linefeed & ${appleScript(notFound)}
 	end try
-end ask
+end askLauncher
 
-on textOf(reply)
-	return text ((offset of linefeed in reply) + 1) thru -1 of reply
-end textOf
+on dialogText(launcherReply)
+	return text ((offset of linefeed in launcherReply) + 1) thru -1 of launcherReply
+end dialogText
 `;
 }
