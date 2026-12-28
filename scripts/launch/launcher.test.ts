@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ANSWER_LIMIT_MS, click } from "./launcher.mjs";
+import type { Reason } from "./messages.mjs";
 
 type Address = "ours" | "occupied" | "free";
 
@@ -12,7 +13,7 @@ function machine({
   address = "free" as Address,
   answersAt = Infinity,
   diesAt = Infinity,
-  problem = null as string | null,
+  problem = null as Reason | null,
   registerLost = false,
 } = {}) {
   let now = 0;

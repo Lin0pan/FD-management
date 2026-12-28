@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * What a click on the icon does (US-53): decided from what the address answers and whether the
  * service runs. Everything that differs between systems comes in as an argument.
@@ -7,6 +8,8 @@ export const ANSWER_LIMIT_MS = 15_000;
 const POLL_MS = 500;
 
 /**
+ * @typedef {import("./messages.mjs").Reason} Reason
+ *
  * @typedef {object} Service The software as the system runs it in the background.
  * @property {() => Promise<boolean>} isRunning
  * @property {() => Promise<void>} start Leaves a running one alone.
@@ -16,13 +19,13 @@ const POLL_MS = 500;
  * @property {Service} service
  * @property {() => Promise<"ours" | "occupied" | "free">} probe
  * @property {{ now: () => number, sleep: (ms: number) => Promise<void> }} clock
- * @property {() => Promise<string | null>} preflight
+ * @property {() => Promise<Reason | null>} preflight
  * @property {() => boolean} isRegisterLost
  * @property {() => void} prepareLog
  * @property {() => Promise<void>} openBrowser
  *
  * @typedef {{ outcome: "opened" } | { outcome: "ask-restart" }
- *   | { outcome: "refused", reason: string }} Outcome
+ *   | { outcome: "refused", reason: Reason }} Outcome
  */
 
 /** @param {LauncherDeps} deps @returns {Promise<"answered" | "stopped" | "silent">} */

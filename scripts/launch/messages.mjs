@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * What the icon says, in German. Not in `src/i18n/de.ts`: that is the dictionary of the built
  * application, and these are needed when there is no build.
@@ -5,7 +6,13 @@
 
 const REPORT = "Bitte machen Sie ein Bildschirmfoto von dieser Meldung und melden Sie sich.";
 
-/** @type {Readonly<Record<string, string>>} */
+/**
+ * Everything a click can be refused for.
+ *
+ * @typedef {import("./preflight.mjs").Problem | "PORT_TAKEN" | "REGISTER_LOST" | "START_FAILED"} Reason
+ */
+
+/** @type {Readonly<Record<Exclude<Reason, "REGISTER_LOST" | "START_FAILED">, string>>} */
 const REASONS = {
   NODE_VERSION: "Die benötigte Version von Node fehlt auf diesem Rechner.",
   PACKAGES_MISSING: "Die Software ist nicht vollständig installiert: Die Programmpakete fehlen.",
@@ -24,7 +31,7 @@ const REASONS = {
   PORT_TAKEN: "Ein anderes Programm benutzt den Anschluss, den die Software braucht.",
 };
 
-/** @param {string} reason @param {string} logFile @returns {string} */
+/** @param {Reason} reason @param {string} logFile @returns {string} */
 export function refusal(reason, logFile) {
   if (reason === "START_FAILED") {
     return (
@@ -38,7 +45,7 @@ export function refusal(reason, logFile) {
       `Bitte geben Sie nichts mehr ein.\n\n${REPORT}`
     );
   }
-  return `FD-Management wurde nicht gestartet.\n\n${REASONS[reason] ?? reason}\n\n${REPORT}`;
+  return `FD-Management wurde nicht gestartet.\n\n${REASONS[reason]}\n\n${REPORT}`;
 }
 
 export const askRestart =
@@ -47,6 +54,6 @@ export const askRestart =
 /** The applet's own, for when Node or the project folder is gone and nothing here can run. */
 export const notFound =
   "FD-Management wurde auf diesem Rechner nicht gefunden. Vielleicht wurde der Programmordner " +
-  `verschoben.\n\n${REPORT}`;
+  `verschoben, oder das Hilfsprogramm Node wurde entfernt.\n\n${REPORT}`;
 
 export const buttons = { restart: "Neu starten", cancel: "Abbrechen", close: "OK" };

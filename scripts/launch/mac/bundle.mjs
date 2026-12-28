@@ -9,8 +9,7 @@ import { askRestart, buttons, notFound } from "../messages.mjs";
 export const LABEL = "de.fuellhorn.fd-management";
 
 /**
- * The definition is deliberately not in `Library/LaunchAgents`: launchd would load it at login, and
- * macOS would list it as a background item somebody can switch off (ADR-028).
+ * The definition is deliberately not in `Library/LaunchAgents` (ADR-028).
  *
  * @param {string} home
  */
