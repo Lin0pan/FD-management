@@ -584,14 +584,14 @@ function CustomerRecord({
             ) : undefined
           }
         >
-          {archived ? (
+          {view.noteAttention === null ? (
             <p data-testid="notes-text" className="max-w-prose whitespace-pre-line">
               {details.notes === "" ? words.notesEmpty : details.notes}
             </p>
           ) : (
             <>
               <NotesEditor customerId={customer.id} notes={details.notes} />
-              <NoteAttentionField customerId={customer.id} on={customer.noteAttention} />
+              <NoteAttentionField customerId={customer.id} on={view.noteAttention} />
             </>
           )}
         </Section>
