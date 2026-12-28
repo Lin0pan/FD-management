@@ -322,6 +322,10 @@ Streifen **Bemerkung beachten**, und in der Liste der Haushalte steht hinter dem
 so sehen Sie vor Beginn, wessen Karte bereitliegen muss. Die Bemerkung selbst lesen Sie unten in der
 Maske. Mit **Gesehen** verschwindet der Streifen.
 
+**Zwischen den Ausgaben.** Dasselbe Zeichen steht jederzeit unter **Kunden verwalten** hinter dem
+Namen, auch wenn keine Ausgabe läuft. Ein Klick auf den Namen öffnet den Kunden; dort ist die
+**Bemerkung** in derselben Farbe umrandet. Archivierte Haushalte tragen kein Zeichen.
+
 > **Nur Sie schalten es ab.** Das Erfassen der Ausgabe ändert nichts daran, und der Streifen hält
 > niemanden auf. Eine Zeile, die sich erledigt hat, löschen Sie mit **Bemerkung bearbeiten** gleich
 > mit — sonst steht „neue Karte aushändigen" beim nächsten Mal noch da.

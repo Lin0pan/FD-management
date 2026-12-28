@@ -301,6 +301,7 @@ interface CustomerOverrides {
   readonly certificateValidUntil?: string;
   readonly reminderCount?: number;
   readonly householdMembers?: ReadonlyArray<HouseholdMemberDetails>;
+  readonly noteAttention?: boolean;
 }
 
 /** A customer as the register already holds them — built directly, so the status is the test's to set. */
@@ -335,7 +336,7 @@ function customerRecord(overrides: CustomerOverrides = {}): RegisteredCustomer {
       printedAt: null,
     },
     registeredOn: new Date(TODAY),
-    noteAttention: false,
+    noteAttention: overrides.noteAttention ?? false,
     previousCustomerId: null,
     details,
   };
@@ -971,6 +972,19 @@ describe("listCustomers", () => {
       lastHandoutAt: null,
       noteAttention: false,
     });
+  });
+
+  it("marks a household whose note wants attention, a blocked one included, never an archived one", async () => {
+    customers.holders.push(
+      customerRecord({ id: 1, customerNumber: 7, noteAttention: true }),
+      customerRecord({ id: 2, customerNumber: 8, noteAttention: true, status: "BLOCKED" }),
+      customerRecord({ id: 3, customerNumber: 9, noteAttention: true, status: "ARCHIVED" }),
+      customerRecord({ id: 4, customerNumber: 10 }),
+    );
+
+    const { rows } = await listCustomers(deps(), { includeArchived: true });
+
+    expect(rows.map((row) => row.noteAttention)).toEqual([true, true, false, false]);
   });
 
   it("states each household's latest hand-out, not its first", async () => {

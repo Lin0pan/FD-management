@@ -52,7 +52,7 @@ export function CustomerCells({
 }: {
   row: CustomerListRow;
   link: NameLink;
-  /** A glyph after the name — the counter's roster marks a note to heed (US-51); `/kunden` none. */
+  /** A glyph after the name: both lists mark a note to heed (US-51, US-54). */
   mark?: React.ReactNode;
 }): React.ReactElement {
   return (

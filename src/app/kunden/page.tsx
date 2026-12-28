@@ -44,6 +44,7 @@ import { FREE_SLOT_ACCENT } from "../accents";
 import { FoldChevron } from "../disclosure";
 import { FieldRejection } from "../field-mark";
 import { marking } from "../field-refusal";
+import { NoteAttentionMark } from "../note-attention";
 import { selectClass } from "../select";
 import { waitingListDeps } from "../warteliste/deps";
 import {
@@ -209,6 +210,9 @@ function CustomerRow({ row }: { row: CustomerListRow }): React.ReactElement {
       <CustomerCells
         row={row}
         link={{ href: `/kunden/${row.customerId}`, testId: "customer-row-link" }}
+        mark={
+          row.noteAttention ? <NoteAttentionMark customerNumber={row.customerNumber} /> : undefined
+        }
       />
       <LastHandoutCell row={row} />
     </TableRow>

@@ -167,6 +167,16 @@ export interface RegisteredCustomer extends NewCustomer {
 }
 
 /**
+ * Whether the household's note wants attention, or `null` for an archived one: the stored switch
+ * outlives archiving, but nobody serves that household and its record offers no way to clear it.
+ */
+export function noteAttentionOf(
+  customer: Pick<RegisteredCustomer, "status" | "noteAttention">,
+): boolean | null {
+  return customer.status === "ARCHIVED" ? null : customer.noteAttention;
+}
+
+/**
  * The trimmed value of a field that must carry one.
  *
  * @throws {MissingRequiredField} naming the field, so the form can mark the input.

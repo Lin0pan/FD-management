@@ -4,7 +4,7 @@
  */
 
 import { formatCardNumber, nextCardNumber } from "@/domain/card/cardNumber";
-import type { RegisteredCustomer } from "@/domain/customer/customer";
+import { noteAttentionOf, type RegisteredCustomer } from "@/domain/customer/customer";
 import { countByGroup, groupOf, type Group, type GroupCounts } from "@/domain/customer/group";
 import { ageInYears, type HouseholdComposition } from "@/domain/customer/householdComposition";
 import { balanceOf, replayPayments, type Settlement } from "@/domain/distribution/balance";
@@ -121,6 +121,8 @@ export interface CustomerCardView {
    * household — through the read the counter uses, so the two screens cannot disagree.
    */
   readonly campaignReminder: CampaignReminderCheckbox | null;
+  /** Whether the note stands out (US-54), or `null` for an archived household. */
+  readonly noteAttention: boolean | null;
   /**
    * The day every figure above was worked out as of, and the day the household editor judges its rows
    * against while they are typed (US-16.5). Handed out rather than read in the browser, whose clock is
@@ -184,6 +186,7 @@ export async function readCustomer(deps: ReadCustomerDeps, id: number): Promise<
     groupCounts,
     numberChoices,
     campaignReminder,
+    noteAttention: noteAttentionOf(customer),
     today,
   };
 }

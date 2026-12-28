@@ -34,9 +34,9 @@ import type { CertificateTypeList } from "@/domain/policy/certificateTypes";
 import type { AllowanceValues, Settings } from "@/domain/policy/settings";
 import { de } from "@/i18n/de";
 import { displayName, germanDate } from "@/i18n/format";
-import { GROUP_STYLES, PAYMENT_STANDING_STYLES } from "../../accents";
+import { GROUP_STYLES, NOTE_ATTENTION_EDGE, PAYMENT_STANDING_STYLES } from "../../accents";
 import { CampaignReminderField } from "../../campaign-reminder-field";
-import { NoteAttentionField } from "../../note-attention";
+import { NoteAttentionField, NoteAttentionMark } from "../../note-attention";
 import { FoldChevron } from "../../disclosure";
 import { Confirmation } from "../../notice";
 import { NoticeBoard } from "../../notice-board";
@@ -94,16 +94,24 @@ function Field({
  */
 function Section({
   heading,
+  mark,
+  className,
+  testId,
   children,
 }: {
   heading: string;
+  /** A glyph beside the heading, outside the `h2` so its accessible name stays the heading's. */
+  mark?: React.ReactNode;
+  className?: string;
+  testId?: string;
   children: React.ReactNode;
 }): React.ReactElement {
   return (
-    <Card>
+    <Card data-testid={testId} className={className}>
       <CardHeader>
-        <CardTitle>
+        <CardTitle className="flex items-center gap-2">
           <h2>{heading}</h2>
+          {mark}
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">{children}</CardContent>
@@ -566,15 +574,24 @@ function CustomerRecord({
           )}
         </Section>
 
-        <Section heading={words.notesHeading}>
-          {archived ? (
+        <Section
+          heading={words.notesHeading}
+          testId="notes-section"
+          className={view.noteAttention === true ? NOTE_ATTENTION_EDGE : undefined}
+          mark={
+            view.noteAttention === true ? (
+              <NoteAttentionMark customerNumber={customer.customerNumber} />
+            ) : undefined
+          }
+        >
+          {view.noteAttention === null ? (
             <p data-testid="notes-text" className="max-w-prose whitespace-pre-line">
               {details.notes === "" ? words.notesEmpty : details.notes}
             </p>
           ) : (
             <>
               <NotesEditor customerId={customer.id} notes={details.notes} />
-              <NoteAttentionField customerId={customer.id} on={customer.noteAttention} />
+              <NoteAttentionField customerId={customer.id} on={view.noteAttention} />
             </>
           )}
         </Section>

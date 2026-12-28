@@ -2,7 +2,7 @@ import { rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { faker } from "@faker-js/faker";
 import { PrismaClient } from "@prisma/client";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { de } from "@/i18n/de";
 import { foldName } from "@/domain/customer/nameSearch";
 import { hydrated } from "./day";
@@ -105,6 +105,17 @@ async function storedAttention(id: number): Promise<boolean | undefined> {
 
 const banner = (page: Page) => page.getByTestId("note-attention-banner");
 const words = de.distribution.counter.noteAttention;
+
+/** A household's row in „Kunden verwalten“ (US-54). */
+const listed = (page: Page, customerNumber: number): Locator =>
+  page.locator(`[data-testid="customer-row"][data-customer-number="${customerNumber}"]`);
+
+/** The glyph as a screen reader meets it. */
+const mark = (within: Locator): Locator =>
+  within.getByRole("img", { name: words.heading, exact: true });
+
+const edgeColour = (target: Locator): Promise<string> =>
+  target.evaluate((element: Element) => getComputedStyle(element).borderTopColor);
 
 test.describe.configure({ mode: "serial" });
 
@@ -257,5 +268,83 @@ test.describe("Bemerkung beachten", () => {
     await page.goto(`/kunden/${ids.archived}`);
     await expect(page.getByTestId("notes-text")).toBeVisible();
     await expect(page.getByTestId("note-attention-switch")).toHaveCount(0);
+  });
+
+  test("with no session running, „Kunden verwalten“ marks active and blocked households, never an archived one", async ({
+    page,
+    browser,
+    baseURL,
+  }) => {
+    await endSessionInHook({ browser, baseURL });
+
+    await page.goto("/kunden");
+    await page.getByTestId("archived-toggle").check();
+    await page.getByRole("button", { name: de.customerList.filters.submit, exact: true }).click();
+    await expect(page).toHaveURL(/archiv=1/);
+
+    await expect(mark(listed(page, NUMBERS.atCounter))).toBeVisible();
+    await expect(mark(listed(page, NUMBERS.blocked))).toBeVisible();
+    await expect(listed(page, NUMBERS.blocked).getByTestId("customer-row-status")).toHaveText(
+      de.customers.status.BLOCKED,
+    );
+    await expect(listed(page, NUMBERS.archived)).toBeVisible();
+    await expect(mark(listed(page, NUMBERS.archived))).toHaveCount(0);
+    // A note alone is no mark: this one has been switched off again.
+    await expect(listed(page, NUMBERS.inRecord)).toBeVisible();
+    await expect(mark(listed(page, NUMBERS.inRecord))).toHaveCount(0);
+  });
+
+  test("the record's note is framed and unframed with the switch, and the list follows", async ({
+    page,
+  }) => {
+    await page.goto("/kunden");
+    await listed(page, NUMBERS.inRecord).getByTestId("customer-row-link").click();
+    const section = page.getByTestId("notes-section");
+    const recordSwitch = page.getByTestId("note-attention-switch");
+    await expect(section).toBeVisible();
+    await expect(mark(section)).toHaveCount(0);
+    const plain = await edgeColour(section);
+
+    await hydrated(recordSwitch);
+    await recordSwitch.check();
+    await expect(mark(section)).toBeVisible();
+    // The frame is the glyph's own colour, whatever shade that is.
+    const framed = await edgeColour(section);
+    expect(framed).toBe(await edgeColour(mark(section)));
+    expect(framed).not.toBe(plain);
+    // This section and no other.
+    await expect(mark(page.locator("main"))).toHaveCount(1);
+    const edges = await page
+      .locator('main [data-slot="card"]')
+      .evaluateAll((cards) => cards.map((card) => getComputedStyle(card).borderTopColor));
+    expect(edges.filter((edge) => edge === framed)).toHaveLength(1);
+    await expect(
+      section.getByRole("heading", { name: de.customers.record.notesHeading, exact: true }),
+    ).toBeVisible();
+
+    await page.getByTestId("nav-customers").click();
+    await expect(mark(listed(page, NUMBERS.inRecord))).toBeVisible();
+
+    await listed(page, NUMBERS.inRecord).getByTestId("customer-row-link").click();
+    await hydrated(recordSwitch);
+    await recordSwitch.uncheck();
+    await expect(mark(section)).toHaveCount(0);
+    expect(await edgeColour(section)).toBe(plain);
+
+    await page.getByTestId("nav-customers").click();
+    await expect(listed(page, NUMBERS.inRecord)).toBeVisible();
+    await expect(mark(listed(page, NUMBERS.inRecord))).toHaveCount(0);
+  });
+
+  test("a blocked household's note is framed, an archived one's is not", async ({ page }) => {
+    await page.goto(`/kunden/${ids.blocked}`);
+    const section = page.getByTestId("notes-section");
+    await expect(mark(section)).toBeVisible();
+    const framed = await edgeColour(section);
+
+    await page.goto(`/kunden/${ids.archived}`);
+    await expect(section).toBeVisible();
+    await expect(mark(section)).toHaveCount(0);
+    expect(await edgeColour(section)).not.toBe(framed);
   });
 });

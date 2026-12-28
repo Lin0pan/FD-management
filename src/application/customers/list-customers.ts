@@ -19,7 +19,11 @@ import {
   type CertificateState,
   type ValidUntilRange,
 } from "@/domain/customer/certificate";
-import type { CustomerStatus, RegisteredCustomer } from "@/domain/customer/customer";
+import {
+  noteAttentionOf,
+  type CustomerStatus,
+  type RegisteredCustomer,
+} from "@/domain/customer/customer";
 import { countByGroup, groupOf, type Group, type GroupCounts } from "@/domain/customer/group";
 import { composition } from "@/domain/customer/householdComposition";
 import type { Cents } from "@/domain/money";
@@ -117,7 +121,7 @@ export interface CustomerListRow {
   readonly cardNumber: string;
   /** The household's latest hand-out, the running session's included, or `null` before their first. */
   readonly lastHandoutAt: Date | null;
-  /** „Bei der Ausgabe beachten" (US-51) — marked in the counter's roster, not in „Kunden verwalten". */
+  /** Whether the row is marked „Bemerkung beachten" (US-51, US-54) — never for an archived one. */
   readonly noteAttention: boolean;
 }
 
@@ -305,6 +309,6 @@ function toRow(
     reminderCount: customer.reminderCount,
     cardNumber: formatCardNumber(customer.card.customerNumber, customer.card.index),
     lastHandoutAt,
-    noteAttention: customer.noteAttention,
+    noteAttention: noteAttentionOf(customer) === true,
   };
 }

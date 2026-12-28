@@ -1090,6 +1090,11 @@ test.describe("Kundenliste durchsuchen und filtern", () => {
   test.describe("ein Name, der länger ist als seine Spalte", () => {
     test.beforeAll(async () => {
       await seedHousehold(LONG_NAME_SEED);
+      // Marked, the widest a row gets: the name has to give up the glyph's width (US-54).
+      await prisma.customer.updateMany({
+        where: { customerNumber: LONG_NAME_SEED.customerNumber },
+        data: { noteAttention: true },
+      });
     });
 
     test.afterAll(async () => {
@@ -1107,6 +1112,36 @@ test.describe("Kundenliste durchsuchen und filtern", () => {
         container,
         "die Spalte „Letzte Ausgabe“",
       );
+    });
+
+    test("das Zeichen steht ganz neben dem gekürzten Namen, ohne die Spalte zu verbreitern", async ({
+      page,
+    }) => {
+      await page.setViewportSize(BELOW_BREAKPOINT);
+      await page.goto("/kunden");
+      const marked = row(page, LONG_NAME_SEED.customerNumber);
+      const mark = page.getByTestId(`note-attention-mark-${LONG_NAME_SEED.customerNumber}`);
+      const nameCell = marked.getByRole("cell").nth(1);
+      await expectWithin(mark, nameCell, "das Zeichen");
+      await expectTruncated(marked.getByTestId("customer-row-link"), "der lange Name");
+      const width = (await nameCell.boundingBox())?.width ?? 0;
+
+      await prisma.customer.updateMany({
+        where: { customerNumber: LONG_NAME_SEED.customerNumber },
+        data: { noteAttention: false },
+      });
+      try {
+        await page.reload();
+        await expect(mark).toHaveCount(0);
+        const unmarked = (await nameCell.boundingBox())?.width ?? 0;
+        expect(width).toBeLessThanOrEqual(unmarked + 1);
+      } finally {
+        // The tests after this one measure a marked row.
+        await prisma.customer.updateMany({
+          where: { customerNumber: LONG_NAME_SEED.customerNumber },
+          data: { noteAttention: true },
+        });
+      }
     });
 
     test("auf der Zielbreite bleibt die Tabelle in ihrer Karte", async ({ page }) => {
