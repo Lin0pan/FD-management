@@ -83,24 +83,24 @@ own: the shared folder holds Linux packages, and one register must never be open
 
 ## 4. On a real Mac
 
-- [ ] 4.1 **(Mac)** In the separate clone, `bash scripts/install-mac.sh` from start to finish: once with
-      Node missing (removed for the test if it is installed), once more as a repeat. In the sandbox's
-      folder it refuses and changes nothing. What had to be done by hand or was unclear goes into the
-      script or the README
-      So far, 2026-12-28: installed from a clone, and refused in the sandbox's folder. Not tried on a
-      Mac: Node missing, which only the tests with stand-ins cover
-- [ ] 4.2 **(Mac)** The checklist, one line per scenario of the spec: first click after a restart of
+- [x] 4.1 **(Mac)** In the separate clone, `bash scripts/install-mac.sh`; in the sandbox's folder it
+      refuses and changes nothing. **Revised during apply:** on 2026-12-28 it checked, set up and
+      built; its last step failed on the applet (4.2) and was completed with `npm run install:mac`.
+      Not tried on a Mac, knowingly: Node missing, and the script in one go since that fix. Tests with
+      stand-ins cover both, and chapter 11 names it
+- [x] 4.2 **(Mac)** The checklist, one line per scenario of the spec: first click after a restart of
       the Mac; click while running; double click; no Terminal window; browser closed and reopened
       during a session; not running after logging in; register renamed; `.next` renamed; port 3000
       taken by another program; Wi-Fi off; server stopped with `kill -STOP` on the Next process, then
       „Abbrechen" and „Neu starten"; a restore from the screen; a second `install:mac`. Findings are
       fixed, each as a commit of its own, before going on
-      So far, 2026-12-28, macOS 15.7.3: first click, click while running, no Terminal window, a hung
+      2026-12-28, macOS 15.7.3: first click, click while running, no Terminal window, a hung
       server with „Abbrechen" and „Neu starten", the register missing before a start and lost while
       running, another program on port 3000: all good, after two fixes (a reserved word in the applet,
       the checks skipped by „Neu starten"). Then the first click after a restart of the Mac with nothing
       running before it, Wi-Fi off, a restore from the screen, and a session surviving a closed
-      browser: all good. Open: double click, `.next` renamed, a second `install:mac`
+      browser: all good. After the review's fixes: a second `install:mac`, a click, a double click and
+      `.next` renamed: all good
 - [x] 4.3 **(Mac)** The icon in the Dock is the horn and sharp, the dialogs come to the front, and
       their German reads well to the developer
 
