@@ -93,19 +93,25 @@ own: the shared folder holds Linux packages, and one register must never be open
       taken by another program; Wi-Fi off; server stopped with `kill -STOP` on the Next process, then
       „Abbrechen" and „Neu starten"; a restore from the screen; a second `install:mac`. Findings are
       fixed, each as a commit of its own, before going on
+      So far, 2026-12-28, macOS 15.7.3: first click, click while running, no Terminal window, a hung
+      server with „Abbrechen" and „Neu starten", the register missing before a start and lost while
+      running, another program on port 3000: all good, after two fixes (a reserved word in the applet,
+      the checks skipped by „Neu starten"). Open: the first click after a restart of the Mac with
+      nothing running before it, Wi-Fi off, `.next` renamed, a restore from the screen, a session
+      surviving a closed browser
 - [ ] 4.3 **(Mac)** The icon in the Dock is the horn and sharp, the dialogs come to the front, and
       their German reads well to the developer
 
 ## 5. Docs
 
-- [ ] 5.1 The ADR with the `record-adr` skill, and the arc42 chapters named under „Architecture
+- [x] 5.1 The ADR with the `record-adr` skill, and the arc42 chapters named under „Architecture
       record" in the design with the `arc42` skill, the open point on updating in chapter 11 among
       them. `npm run arc42:check` passes
-- [ ] 5.2 `docs/handout/betriebsanleitung.md`: „Starten und beenden" rewritten around the icon, with
+- [x] 5.2 `docs/handout/betriebsanleitung.md`: „Starten und beenden" rewritten around the icon, with
       no Terminal, no bookmark and no step for quitting; the two rows of „Wenn etwas nicht
       funktioniert" that name the Terminal window; restarting the Mac as the last resort; the log file
       goes to the maintainer only. No „Terminal" is left in the file
-- [ ] 5.3 README: installing on a new Mac, from `git clone` over `bash scripts/install-mac.sh` to the
+- [x] 5.3 README: installing on a new Mac, from `git clone` over `bash scripts/install-mac.sh` to the
       Dock, what it refuses and how to undo it; `npm run install:mac` for the icon alone.
       CONTRIBUTING's table of commands gains both
 
