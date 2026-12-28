@@ -75,6 +75,12 @@ export const CAMPAIGN_OUTSTANDING_ACCENT = "border-violet-500 bg-violet-100 text
 export const NOTE_ATTENTION_ACCENT = "border-fuchsia-500 bg-fuchsia-100 text-fuchsia-900";
 
 /**
+ * The same meaning as the edge of the card that holds the note (US-54), without the fill: staff type
+ * in it. The ring makes it two pixels, one being too faint, and moves nothing when it appears.
+ */
+export const NOTE_ATTENTION_EDGE = "border-fuchsia-500 ring-1 ring-fuchsia-500";
+
+/**
  * How a hand-out's payment stood against what was asked that day (US-29.8) — **standing state on a
  * row**, as true a year later as on the day, which is why it lives here rather than among `Notice`'s
  * tones.

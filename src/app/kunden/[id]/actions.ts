@@ -308,6 +308,7 @@ export async function setNoteAttentionAction(
   }
 
   revalidateRecord(customerId.data);
+  revalidatePath("/kunden");
   return savedAfter(previous);
 }
 

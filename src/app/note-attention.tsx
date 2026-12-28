@@ -145,7 +145,7 @@ export function NoteAttentionBanner({
   );
 }
 
-/** The roster's mark beside a name: the glyph in place of the words, which it keeps as its name. */
+/** The mark beside a name or the note's heading: the glyph in place of the words, kept as its name. */
 export function NoteAttentionMark({
   customerNumber,
 }: {

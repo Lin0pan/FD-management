@@ -23,15 +23,15 @@ No infrastructure group: the column, its adapter and its write exist since US-51
 
 ## 3. App — the list and the record
 
-- [ ] 3.1 `src/app/kunden/page.tsx`: fill `CustomerCells`' `mark` as `session-households.tsx` does;
+- [x] 3.1 `src/app/kunden/page.tsx`: fill `CustomerCells`' `mark` as `session-households.tsx` does;
       correct the slot's comment in `customer-cells.tsx`, which says `/kunden` has none, and the
       „roster's mark" comment in `note-attention.tsx` (design D1). `setNoteAttentionAction` also
       revalidates `/kunden` (design D8). Verified by 3.3
-- [ ] 3.2 `NOTE_ATTENTION_EDGE` in `src/app/accents.ts` with its row in `ui_styling_guide.md` §5; the
+- [x] 3.2 `NOTE_ATTENTION_EDGE` in `src/app/accents.ts` with its row in `ui_styling_guide.md` §5; the
       record's „Bemerkung" `Section` takes the edge and the glyph beside its `h2` while
       `view.noteAttention` is `true` (design D6, D7); §12's `MessageSquareWarning` row names the
       three places. No new string: the glyph's label is the banner's `de.ts` key. Verified by 3.3
-- [ ] 3.3 Playwright, in `tests/e2e/note-attention.spec.ts` with its band 381–387: with no session
+- [x] 3.3 Playwright, in `tests/e2e/note-attention.spec.ts` with its band 381–387: with no session
       running, `/kunden` marks the switched-on household and not the switched-off one; a blocked one
       is marked; the archived one is listed unmarked with „Archivierte Haushalte anzeigen"; in the
       record, switching on and off adds and removes glyph and edge in the same page load; after
@@ -40,7 +40,7 @@ No infrastructure group: the column, its adapter and its write exist since US-51
       long name keeps the table within `BELOW_BREAKPOINT`, the name truncated and the glyph whole.
       Green on `npm run test:e2e` and `npm run test:e2e:webkit`, on a fresh build with no other Next
       server running
-- [ ] 3.4 Look with `playwright-cli` against `npm run start`, beside the mock-up: the snapshot reads
+- [x] 3.4 Look with `playwright-cli` against `npm run start`, beside the mock-up: the snapshot reads
       the heading as „Bemerkung" and the glyph as „Bemerkung beachten"; screenshots of the list at
       1280px and 1100px and of the record at 1280px and 390px, with the campaign checkbox on the
       page; the edge reaches 3:1 against card and page and is distinct from the violet. Findings
