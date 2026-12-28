@@ -22,7 +22,8 @@ export function folderProblem(root, home) {
 export function nodeProblem(node) {
   return /\/(\.nvm|fnm|Cellar)\/|\/v?\d+\.\d+\.\d+\//.test(node)
     ? `Node is at ${node}, a path that changes with every version, and the icon would then stop ` +
-        "working. Install it from https://nodejs.org (the .pkg), or name another with --node <path>."
+        "working. Install it from https://nodejs.org (the .pkg) and run bash scripts/install-mac.sh, " +
+        "which prefers that one, or name another with --node <path>."
     : null;
 }
 

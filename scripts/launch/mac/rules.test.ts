@@ -29,6 +29,7 @@ describe("the Node the icon will use", () => {
     "/opt/homebrew/Cellar/node/26.15.1/bin/node",
   ])("is refused at %s, a path that goes with its version", (path) => {
     expect(nodeProblem(path)).toContain("nodejs.org");
+    expect(nodeProblem(path)).toContain("bash scripts/install-mac.sh");
   });
 
   it("is accepted where the official installer puts it", () => {

@@ -29,8 +29,9 @@ fits() {
   [ -n "$1" ] && [ -x "$1" ] && [ "$("$1" -p process.versions.node 2>/dev/null | awk -F. '{print $1}')" = "$MAJOR" ]
 }
 
+# The official one first: its path lasts, while the check refuses that of a version manager.
 find_node() {
-  for candidate in "$(command -v node)" "$OFFICIAL_NODE"; do
+  for candidate in "$OFFICIAL_NODE" "$(command -v node)"; do
     if fits "$candidate"; then
       echo "$candidate"
       return

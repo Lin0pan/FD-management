@@ -100,7 +100,7 @@ function install({
   );
   const log = join(folder, "calls");
   const calls = existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : [];
-  const did = calls.filter((call) => !/^(uname|node -p)/.test(call));
+  const did = calls.filter((call) => !/^(uname|\S*node -p)/.test(call));
   return { status, output: stdout + stderr, did };
 }
 
@@ -132,6 +132,16 @@ describe("installing on a Mac that has Node", () => {
     expect(output).toContain("npm run build");
     expect(output).toContain("run this command again");
     expect(status).toBe(1);
+  });
+
+  it("prefers the official Node to one of a version manager, or its own advice would lead nowhere", () => {
+    const official = join(folder, "official/node");
+    mkdirSync(join(folder, "official"));
+    writeFileSync(official, script("official-node", nodeBody("26.15.1")));
+    chmodSync(official, 0o755);
+    const { status, did } = install();
+    expect(did.at(0)).toBe("official-node scripts/launch/mac/install.mjs --check");
+    expect(status).toBe(0);
   });
 
   it("uses the Node it is given, and passes it on", () => {
