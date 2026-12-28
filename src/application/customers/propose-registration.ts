@@ -6,6 +6,7 @@
  * unique index is the authority on a free slot (`tasks/prd-us-01-register-customer.md` §7).
  */
 
+import { nextCardIndex } from "@/domain/card/cardNumber";
 import { freeNumbers } from "@/domain/customer/customerNumber";
 import {
   countByGroup,
@@ -14,11 +15,12 @@ import {
   type Group,
   type GroupCounts,
 } from "@/domain/customer/group";
-import type { Clock, CustomerRepository, SettingsRepository } from "../ports";
+import type { CardRepository, Clock, CustomerRepository, SettingsRepository } from "../ports";
 import { readCurrentSettings } from "../settings/read-current-settings";
 
 export interface ProposeRegistrationDeps {
   readonly customers: CustomerRepository;
+  readonly cards: CardRepository;
   readonly settings: SettingsRepository;
   readonly clock: Clock;
 }
@@ -26,6 +28,8 @@ export interface ProposeRegistrationDeps {
 /** One free customer number as the form offers it. */
 export interface FreeSlot {
   readonly number: number;
+  /** The index a first card on it carries unless staff choose a higher one (US-55). */
+  readonly nextCardIndex: number;
 }
 
 export interface RegistrationProposal {
@@ -67,9 +71,12 @@ export async function proposeRegistration(
 ): Promise<RegistrationProposal> {
   const today = deps.clock.now();
   const settings = await readCurrentSettings({ settings: deps.settings, clock: deps.clock });
-  // **One** reading, and the pool, the balance and the opening number all derived from it. A second
-  // query would be a second instant, and the three could then disagree.
-  const takenNumbers = await deps.customers.takenActiveNumbers();
+  // **One** reading of the numbers, and the pool, the balance and the opening number all derived
+  // from it. A second one would be a second instant, and the three could then disagree.
+  const [takenNumbers, highestByNumber] = await Promise.all([
+    deps.customers.takenActiveNumbers(),
+    deps.cards.highestIndexByNumber(),
+  ]);
   const free = freeNumbers(takenNumbers, settings.quotaN);
   const groupCounts = countByGroup(takenNumbers);
   const suggestedGroup = suggestGroup(free, groupCounts);
@@ -78,7 +85,10 @@ export async function proposeRegistration(
     // `suggestGroup` never names an empty group, so this is non-empty wherever there is a
     // recommendation at all — and absent with it.
     customerNumber: suggestedGroup === null ? null : inGroup(free, suggestedGroup)[0],
-    freeSlots: free.map((number) => ({ number })),
+    freeSlots: free.map((number) => ({
+      number,
+      nextCardIndex: nextCardIndex(highestByNumber.get(number) ?? 0),
+    })),
     suggestedGroup,
     groupCounts,
     quotaN: settings.quotaN,

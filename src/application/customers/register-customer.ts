@@ -7,7 +7,11 @@
  * a matter of where the form's values came from rather than of different code.
  */
 
-import { nextCardIndex } from "@/domain/card/cardNumber";
+import {
+  assertChoosableCardIndex,
+  formatCardNumber,
+  nextCardIndex,
+} from "@/domain/card/cardNumber";
 import { CustomerNumberTaken } from "@/domain/errors";
 import {
   createCustomerDetails,
@@ -105,6 +109,12 @@ export interface RegisterCustomerInput extends CustomerDetailsInput {
    */
   readonly customerNumber?: number;
   /**
+   * The index of the first card, as the screen showed it (US-55); left out, the slot's next one is
+   * printed. Used **as given**, like the number above: a suggestion that went stale is refused rather
+   * than replaced, since staff may already have copied it.
+   */
+  readonly cardIndex?: number;
+  /**
    * The archived record this form was pre-filled from (US-11.3), left out for a walk-in.
    *
    * It changes **nothing** about the registration and is branched on nowhere — a re-registration
@@ -129,6 +139,8 @@ export interface RegisterCustomerInput extends CustomerDetailsInput {
  *   kept winning the allocated one.
  * @throws {CustomerNumberOutOfRange} if the slot staff chose is not a whole number within the quota
  *   in force — a form that was open while the quota was lowered (US-14) can produce one.
+ * @throws {CardIndexNotChoosable} if the index staff chose was issued on the slot before, or lies
+ *   above the limit.
  * @throws {CardNumberTaken} if the card number this registration was about to print was issued
  *   between the read of the slot's run and the write. It is **not** retried: the retry below moves
  *   to another slot, and this slot is already won — what went stale is the run on it, which the
@@ -182,7 +194,12 @@ export async function registerCustomer(
     // Read after the number is settled and inside the loop, because the run belongs to the *slot*:
     // an allocated number can move on a retry, and an index read earlier would print the previous
     // slot's next card under the new slot's number.
-    const index = nextCardIndex(await deps.cards.highestIndexForNumber(customerNumber));
+    const highestIssued = await deps.cards.highestIndexForNumber(customerNumber);
+    const suggested = nextCardIndex(highestIssued);
+    const index =
+      input.cardIndex === undefined
+        ? suggested
+        : assertChoosableCardIndex(input.cardIndex, customerNumber, highestIssued);
 
     try {
       const customer = await deps.customers.create({
@@ -203,7 +220,8 @@ export async function registerCustomer(
         what: CUSTOMER_REGISTERED,
         changedFields,
         when: now,
-        why: "",
+        // Only a deviation is worth stating; machine-written, as ADR-006 allows (US-55).
+        why: index === suggested ? "" : `cardNumber=${formatCardNumber(customerNumber, index)}`,
       });
       return customer;
     } catch (error: unknown) {

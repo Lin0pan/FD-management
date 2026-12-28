@@ -17,15 +17,15 @@ No infrastructure group: the columns, both unique indexes and `highestIndexByNum
 - [x] 2.1 Refactor, a commit of its own: `RegistrationProposal.freeNumbers` becomes `freeSlots` with
       `number` only, through the form, `RegisterCustomerState` and `fresh-pool.ts`; the existing
       tests stay green with the new shape (design D4)
-- [ ] 2.2 Test-first in `customers.test.ts` (`proposeRegistration`): a slot nobody has held carries
+- [x] 2.2 Test-first in `customers.test.ts` (`proposeRegistration`): a slot nobody has held carries
       next index 1, one left by an archived household at `k3` carries 4; red, then add
       `nextCardIndex` from `highestIndexByNumber()` and `cards` to the deps
-- [ ] 2.3 Test-first in `customers.test.ts` (`registerCustomer`): a chosen 4 on a fresh slot issues
+- [x] 2.3 Test-first in `customers.test.ts` (`registerCustomer`): a chosen 4 on a fresh slot issues
       `k4`, and `issueCard` then issues `k5`; no index given issues the next one; an index already
       issued on the slot, and 100, are refused with nothing written to register or log; a suggestion
       gone stale is refused rather than replaced; the entry's `why` is `cardNumber=33k4` for a chosen
       index and empty for the suggested one. Red, then implement (design D3, D8)
-- [ ] 2.4 Test in `waiting-list.test.ts`: a promotion with a chosen index issues that card, and one
+- [x] 2.4 Test in `waiting-list.test.ts`: a promotion with a chosen index issues that card, and one
       refused for its index leaves the entry waiting. Extend the `@throws` lists of both use cases.
       Gates green: `npm run lint && npm run typecheck && npm run test:coverage && npm run build`
 
