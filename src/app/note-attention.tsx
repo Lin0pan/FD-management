@@ -2,8 +2,8 @@
 
 /**
  * „Bei der Ausgabe beachten“ (US-51): the switch beside the note, the counter's banner and the
- * roster's mark. One file, so the three cannot drift apart in glyph or tint (`ui_styling_guide.md`
- * §12). Nothing here blocks serving — the banner is a pointer to the note, not a verdict.
+ * mark in the lists and the record (US-54). One file, so the three cannot drift apart in glyph or
+ * tint (`ui_styling_guide.md` §12). Nothing here blocks serving — the banner is a pointer to the note, not a verdict.
  */
 
 import { useActionState, useEffect, useId, useOptimistic, useState } from "react";
