@@ -4,7 +4,7 @@ No infrastructure group: the column, its adapter and its write exist since US-51
 
 ## 1. Domain — one rule for the mark
 
-- [ ] 1.1 Test-first in `src/domain/customer/customer.test.ts`: `noteAttentionOf` answers the flag for
+- [x] 1.1 Test-first in `src/domain/customer/customer.test.ts`: `noteAttentionOf` answers the flag for
       an active and for a blocked household, on and off, and `null` for an archived one whose flag is
       on; red, then implement in `customer.ts` (design D3)
 

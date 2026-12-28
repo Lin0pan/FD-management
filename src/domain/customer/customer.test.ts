@@ -13,6 +13,7 @@ import {
   createHouseholdMembers,
   createNotes,
   createPersonalDetails,
+  noteAttentionOf,
   NOTES_MAX_LENGTH,
   parseCustomerStatus,
   replaceHouseholdMember,
@@ -497,5 +498,17 @@ describe("NewCustomer", () => {
 
     expect(Object.keys(customer)).not.toContain("group");
     expect(groupOf(customer.customerNumber)).toBe("RED");
+  });
+});
+
+describe("noteAttentionOf", () => {
+  it.each(["ACTIVE", "BLOCKED"] as const)("answers the switch for an %s household", (status) => {
+    expect(noteAttentionOf({ status, noteAttention: true })).toBe(true);
+    expect(noteAttentionOf({ status, noteAttention: false })).toBe(false);
+  });
+
+  it("an archived household has no switch, whatever it was left at", () => {
+    expect(noteAttentionOf({ status: "ARCHIVED", noteAttention: true })).toBeNull();
+    expect(noteAttentionOf({ status: "ARCHIVED", noteAttention: false })).toBeNull();
   });
 });
