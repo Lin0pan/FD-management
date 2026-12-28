@@ -453,5 +453,11 @@ test.describe("Die Kartennummer lässt sich bei der Aufnahme wählen (US-55)", (
       ),
     );
     await expect(page.locator("#cardIndex")).toHaveValue("2");
+
+    // Pressed again with nothing touched in between: React resets a form after its action, and a
+    // select rewound to the group's lowest number would register the household there.
+    await expect(page.getByTestId("customer-number-select")).toHaveValue(String(BLUE_SLOT));
+    const saved = await submit(page, BLUE_SLOT);
+    expect(saved.cardNumber).toBe(`${BLUE_SLOT}k2`);
   });
 });

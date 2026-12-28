@@ -838,7 +838,17 @@ export function RegistrationForm({
               {...marking("customerNumber", "customerNumber", numberProblem)}
             >
               {offered.map((number) => (
-                <option key={number} value={number}>
+                <option
+                  key={number}
+                  value={number}
+                  // For the radios' reason above: the reset after a refusal would rewind the select to
+                  // the group's lowest number, and a second „Aufnehmen“ would register on that one.
+                  ref={(node) => {
+                    if (node !== null) {
+                      node.defaultSelected = number === chosen;
+                    }
+                  }}
+                >
                   {number}
                 </option>
               ))}
