@@ -72,6 +72,9 @@ border plus a 1px ring, since the mock-up showed one pixel to be too faint, and 
 when it appears. A second weight of a meaning belongs there (§5); the guide's table gains the row.
 Fuchsia, not the violet of the campaign reminder, which can stand on the same page.
 
+Revised during apply: the ring departs from §5's „only its colour changes" (two-axis review), so the
+guide gains the exception.
+
 ### D8 — The edge follows the save, not the click
 
 **Chosen:** the page reads the view, and `setNoteAttentionAction` already revalidates the record, so

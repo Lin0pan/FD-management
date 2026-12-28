@@ -295,7 +295,8 @@ radio-group select table textarea`. Anything else: `npx shadcn@latest add <name>
 - Never nest a translucent tint inside a tinted container — the two composite into a third colour
   that means neither. Let the inner element keep the opaque fill and carry its colour in the border.
 - To give one `Card` a coloured edge: `<Card className="border-…">`. `Card` already brings a
-  `border`, so only its colour changes.
+  `border`, so only its colour changes. **One card is excepted**: `NOTE_ATTENTION_EDGE` adds a 1px
+  ring, because a single pixel around a white card of that size was too faint to lead the eye (US-54).
 - `Badge` `variant="outline"` when layering an accent on it; `default` paints the text white.
 - **A filter that is set wears the `--primary` edge** — `border-primary` plus an inset 1px ring, and
   its choice in semibold — on `/kunden`'s count dropdowns (US-46.4). A theme token rather than an
