@@ -43,7 +43,7 @@ own: the shared folder holds Linux packages, and one register must never be open
       system or another processor are refused, those of this one accepted; a migration
       missing in the register, one unknown to the software and one unfinished are each refused; a
       missing register is refused and **not created**; it is accepted while a restore is staged; a
-      register in WAL mode is read and its content unchanged. Red, then `preflight.mjs`, then green
+      register is read and its content unchanged. Red, then `preflight.mjs`, then green
 - [x] 2.2 Tests first in `scripts/launch/launcher.test.ts`, with a fake service, probe and clock: one
       test per row of the table in design D6; an answer without a `bootId` is not ours; an answer
       after 14 s opens the browser and none after 15 s does not; a service that stops while waiting is

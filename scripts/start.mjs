@@ -78,8 +78,7 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
       process.exit(0);
     }
     child.kill(signal);
-    // Whoever stops the watchdog stops only the watchdog: launchd leaves a hung Next running, and
-    // that one would keep the port from the next start. The exit handler ends this process first.
+    // launchd would leave a hung Next running (ADR-028). The exit handler ends this process first.
     setTimeout(() => child?.kill("SIGKILL"), STOP_GRACE_MS);
   });
 }

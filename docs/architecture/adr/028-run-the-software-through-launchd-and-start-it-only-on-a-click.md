@@ -50,7 +50,7 @@ what is missing, and never installs, builds or migrates.
 - **An update stays manual work** — backup, build, migrations, restart — because the start refuses a
   register that does not fit instead of migrating it ([chapter 11](../11-risks-and-technical-debt.md)).
 - **CI cannot prove the macOS part.** It runs on Ubuntu, so launchd, the applet and the Dock are
-  checked by hand on a Mac. Everything that decides something is plain Node and unit-tested.
+  checked by hand on a Mac. What a click does in which state is plain Node and unit-tested.
 - Windows and Linux would each bring their own service and icon and share the rest. Neither is built,
   because DF have neither.
 - Revisit if DF want the software up without a click, which is one key in the definition, or if a

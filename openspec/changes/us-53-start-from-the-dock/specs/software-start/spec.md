@@ -61,15 +61,26 @@ Source: US-53
 
 Before a start the software SHALL check what it needs. If a check fails, a German dialog SHALL say
 what is wrong and that the maintainer has to be told, and nothing SHALL be started. The checks SHALL
-NOT change the register, install anything or need the internet.
+NOT change what the register holds, install anything or need the internet.
 
 Source: US-53
 
 #### Scenario: The register is missing
 
-- **WHEN** the register file is not where it should be and DF click the icon
+- **WHEN** the register file is not where it should be or is empty, no restore is waiting to become
+  it, and DF click the icon
 - **THEN** a dialog says that the register was not found, the software does not start, and no empty
   register is created
+
+#### Scenario: A restore is waiting
+
+- **WHEN** the register file is missing, a backup is waiting to be swapped in and DF click the icon
+- **THEN** the software starts with the register from that backup
+
+#### Scenario: The power went out in the middle of a save
+
+- **WHEN** the machine went off while the register was being written, and DF click the icon later
+- **THEN** the software starts, everything saved before is there, and the unfinished save is not
 
 #### Scenario: The register does not fit the software
 
@@ -80,7 +91,8 @@ Source: US-53
 #### Scenario: The software is not completely installed
 
 - **WHEN** the built software, its packages, its configuration or the required Node version is missing
-- **THEN** a dialog names what is missing, and the software does not start
+- **THEN** a dialog names what is missing, or without any Node that the project folder or Node is
+  gone, and the software does not start
 
 #### Scenario: Another program is in the way
 
@@ -106,7 +118,7 @@ Source: US-53
 
 ### Requirement: A software that does not answer can be restarted
 
-If the software is running but has not answered 15 seconds after the click, a dialog SHALL offer
+If the software is running but has not answered about 15 seconds after the click, a dialog SHALL offer
 „Neu starten" and „Abbrechen", and say that saved data is kept. It SHALL only be restarted when DF
 choose so.
 
@@ -137,7 +149,7 @@ Source: US-53
 ### Requirement: A failed start names the log file
 
 What the software reports while it runs SHALL be written to a log file on the same machine. If the
-software was started or restarted and does not answer within 15 seconds, a German dialog SHALL say so
+software was started or restarted and does not answer within about 15 seconds, a German dialog SHALL say so
 and name that file. The log SHALL NOT grow without limit over repeated starts.
 
 Source: US-53
@@ -150,7 +162,7 @@ Source: US-53
 
 #### Scenario: A large log
 
-- **WHEN** the log file has passed its size limit and the software is started
+- **WHEN** the log file has passed its size limit, the software is not running and DF click the icon
 - **THEN** a new log file is begun, and only the previous one is kept beside it
 
 ### Requirement: Only this machine can open the software
@@ -185,7 +197,8 @@ Source: US-53
 
 #### Scenario: A Node installation that moves
 
-- **WHEN** Node was installed by a tool whose path changes with every version
+- **WHEN** the only Node was installed by a tool whose path changes with every version, and the
+  maintainer has not named it to the command
 - **THEN** the command sets nothing up and says which installation is needed
 
 #### Scenario: Not a Mac
@@ -235,7 +248,8 @@ Source: US-53, ADR-011
 
 ### Requirement: The installation does not touch what is already in use
 
-The command SHALL stop before changing anything, and say why, if the project folder holds packages
+Apart from installing a missing Node, the command SHALL stop before changing anything, and say why,
+if the project folder holds packages
 built for another system, if its register needs a migration, or if the software is running.
 
 Source: US-53, ADR-026

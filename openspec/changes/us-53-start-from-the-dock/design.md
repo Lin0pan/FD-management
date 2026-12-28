@@ -45,11 +45,11 @@ a reason nobody at DF could find. Tried on 2026-12-27 on macOS 15.7.3: no entry 
 
 **D3 — Three parts, split by what can be tested.**
 
-| Part                                                           | Holds                                                                          | Tested                                          |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
-| `scripts/launch/launcher.mjs`, `preflight.mjs`, `messages.mjs` | What to do in which state, the checks, the German texts                        | Vitest, on Linux                                |
-| `scripts/launch/open.mjs`                                      | The entry point the icon calls: wires the above to HTTP, files and the service | By hand                                         |
-| `scripts/launch/mac/`                                          | `launchctl` calls, the service definition, the applet, the installer           | Text and path rules in Vitest, the rest by hand |
+| Part                                                           | Holds                                                                          | Tested                                               |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `scripts/launch/launcher.mjs`, `preflight.mjs`, `messages.mjs` | What to do in which state, the checks, the German texts                        | Vitest, on Linux                                     |
+| `scripts/launch/open.mjs`                                      | The entry point the icon calls: wires the above to HTTP, files and the service | A failing system command in Vitest, the rest by hand |
+| `scripts/launch/mac/`                                          | `launchctl` calls, the service definition, the applet, the installer           | Text and path rules in Vitest, the rest by hand      |
 
 The launcher takes the service (`isRunning`, `start`, `restart`), the probe and the clock as
 arguments, so its tests use fakes. Another system brings its own service and icon.
@@ -93,16 +93,21 @@ own means a foreign folder. Without this check the start would fail in the datab
 message that names neither cause nor cure.
 
 The migrations are read with `node:sqlite`, compared by name. _Instead of_ `prisma migrate status`,
-which starts a second process and answers in English prose. The register is opened read-only, which
-also means a missing file is an error and never created. Tried in explore: closing a read-only
-connection leaves empty `-wal` and `-shm` files behind. They are harmless, and the restore swap
-removes them.
+which starts a second process and answers in English prose. The register is opened only if it
+exists and is not empty, since SQLite would create it.
 
 **Revised during apply:** on 2026-12-28 the trial on a Mac ended with an empty register of 0 bytes
 beside the one moved away, because Prisma makes a file where there is none. „Neu starten" had skipped
 the checks and no longer does. And before the browser opens, the launcher looks whether the register
 of the running software is there and not empty, and otherwise says that nothing more may be entered.
 It looks at the file only and does not open it: a register busy for a moment must not lock DF out.
+
+**Revised after review:** the register was opened read-only at first. After a power cut in the middle
+of a save SQLite repairs a register when it is opened for writing, and refuses to read it before, so
+every click would have been refused. It is opened for writing now, and still only read. A register
+that stays locked for a second is no refusal either: a hung software holds it, and „Neu starten" is
+there to end that. An empty file counts as a missing one. Because the scripts repeat the register's
+path, the waiting restore's name and the status route from `src/`, tests compare them.
 
 **D8 — The launcher never installs, builds or migrates.** A start has to be quick, work offline and
 be the same every time. A mismatch is reported and is the maintainer's to solve. _Instead of_
@@ -118,11 +123,12 @@ is not recognised. The handout names restarting the Mac for that case.
 
 **Revised during apply:** the wait is 15 s, not 30 s. The developer found 30 s without a sign confusing
 on the Mac. A start took about half a second when measured, so 15 s still leaves room for a Mac that
-was just switched on and for the restart after a restore.
+was just switched on and for the restart after a restore. It is measured between questions, each of which
+may take 2 s, so a hung server is reported after up to 19 s; the developer is content with that.
 
 **D10 — The log is `~/Library/Logs/FD-Management/fd-management.log`.** launchd appends to it and
 never cuts it. Before a start, a file above 5 MB is renamed to `.1`, replacing the previous one. It
-is not renamed while the software runs, because launchd keeps writing to the open file. The log stays
+is not renamed while the software runs, because launchd keeps writing to the open file, and so not at „Neu starten" either. The log stays
 on the machine, but an error in it may quote register data, so the handout asks DF to hand it only to
 the maintainer.
 
@@ -152,8 +158,8 @@ build is missing. The watchdog's messages set the precedent.
 writing to it would be a second writer beside the application. It is not a further „deliberate gap",
 since those are about state changes.
 
-**D15 — The browser is opened with `open http://localhost:3000`:** the default browser, a new tab
-each time. Finding an open tab would need the macOS permission to control Safari. A Safari web app
+**D15 — The browser is opened with `open http://127.0.0.1:3000`:** the default browser, a new tab
+each time. Not `localhost`, which may lead to `::1`, where another program can hold the same port. Finding an open tab would need the macOS permission to control Safari. A Safari web app
 („Zum Dock hinzufügen") is not offered: it would be a second icon that shows a dead page whenever the
 software is not running.
 
@@ -162,7 +168,9 @@ first step, because npm comes with Node. So this is a shell script that needs no
 order: Node; the refusals of D17; `npm run setup`; `npm run build`; `npm run install:mac`. It holds no
 rules of its own beyond finding Node, passes `--node` on, and names the step that failed.
 
-It accepts the `node` on the `PATH` or `/usr/local/bin/node` if one has the major of `.nvmrc`.
+It accepts `/usr/local/bin/node` or the `node` on the `PATH`, in this order, if one has the major of
+`.nvmrc`. The other way round, a version manager's Node would be refused (D11) even after the official
+one had been installed as advised.
 Otherwise it asks, then downloads the `.pkg` named in `SHASUMS256.txt` under
 `https://nodejs.org/dist/latest-v<major>.x/`, compares the checksum, checks Apple's signature with
 `pkgutil --check-signature`, opens it, and goes on once Node is there. The signature is what counts:
