@@ -374,7 +374,7 @@ export function RegistrationForm({
   const counts = derivedCounts(members, proposal.today);
   const full = proposal.customerNumber === null;
 
-  // The register as the action re-read it after a lost race, otherwise the reading the page was
+  // The register as the action last re-read it (`fresh-pool.ts`), otherwise the reading the page was
   // rendered with. Preferring the fresh list is what stops the form offering a number that provably
   // cannot be saved (US-24).
   const freeSlots = state.freeSlots ?? proposal.freeSlots;

@@ -15,7 +15,7 @@ import { WaitingListEntryNotFound } from "@/domain/errors";
 import { de } from "@/i18n/de";
 import { resolveCertificateType } from "@/app/certificate-type-resolver";
 import { revalidateCardsToPrint } from "@/app/karten-drucken/revalidate";
-import { freshPoolAfterRace } from "@/app/kunden/neu/fresh-pool";
+import { freshPoolAfterRace, keptPool } from "@/app/kunden/neu/fresh-pool";
 import type { RegisterCustomerState } from "@/app/kunden/neu/register-customer-state";
 import {
   fieldRefusals,
@@ -37,7 +37,7 @@ const entryId = z
  * and go to the record. A rejection leaves both the register and the list exactly as they were.
  */
 export async function submitPromotedRegistration(
-  _previous: RegisterCustomerState,
+  previous: RegisterCustomerState,
   formData: FormData,
 ): Promise<RegisterCustomerState> {
   const entry = entryId.safeParse(String(formData.get("entryId") ?? ""));
@@ -47,7 +47,7 @@ export async function submitPromotedRegistration(
 
   const parsed = registrationForm.safeParse(registrationValues(formData));
   if (!parsed.success) {
-    return { status: "error", ...fieldRefusals(parsed.error) };
+    return { status: "error", ...fieldRefusals(parsed.error), ...keptPool(previous) };
   }
   const form = parsed.data;
   // `certificateType` stays `z.string()` in `registrationForm` (the wire's shape is unchanged), but
@@ -87,7 +87,7 @@ export async function submitPromotedRegistration(
     return {
       status: "error",
       ...germanRefusal(error, form.certificateType),
-      ...(await freshPoolAfterRace(waitingListDeps, error)),
+      ...(await freshPoolAfterRace(waitingListDeps, error, previous)),
     };
   }
 

@@ -45,7 +45,8 @@ const NOW_FILE = SHARED.now;
 const TODAY = "2026-01-08T09:00:00.000Z";
 
 /**
- * The one customer number this spec owns — the slot both households sit on, one after the other.
+ * The slot both households sit on, one after the other. The block at the end of this file has three
+ * more of its own.
  *
  * It has to be **inside the quota of 240**, unlike the bands the seeding specs took (241 upwards):
  * the control offers `1..quotaN`, and a number nobody may pick could not be chosen twice. It is
@@ -114,8 +115,8 @@ async function fillIntake(page: Page, slot: number): Promise<void> {
 
   await page.goto("/kunden/neu");
 
-  // The week first, because the list beneath it is that week's numbers (US-31). Waited for, since a click before React owns the radio moves the dot
-  // without moving the list.
+  // The week first, because the list beneath it is that week's numbers (US-31). Waited for, since a
+  // click before React owns the radio moves the dot without moving the list.
   const group = page.locator(slot % 2 === 0 ? "#group-BLUE" : "#group-RED");
   await hydrated(group);
   await group.check();
@@ -343,8 +344,8 @@ test.describe("Kartennummern werden nie doppelt vergeben", () => {
 
 /** The slots of the block below, clear of every other spec's: one RED, two BLUE. */
 const TAKEN_OVER = 235;
-const BLUE_SLOT = 208;
-const OTHER_BLUE_SLOT = 210;
+const BLUE_SLOT = 210;
+const OTHER_BLUE_SLOT = 212;
 
 test.describe("Die Kartennummer lässt sich bei der Aufnahme wählen (US-55)", () => {
   let household: Household;
@@ -385,9 +386,13 @@ test.describe("Die Kartennummer lässt sich bei der Aufnahme wählen (US-55)", (
     await select.selectOption(String(BLUE_SLOT));
     await expect(index).toHaveValue("1");
 
+    // RED's own suggestion, read before anything was typed, is what a change of group returns to.
+    await page.locator("#group-RED").check();
+    const suggestedInRed = await index.inputValue();
+    await page.locator("#group-BLUE").check();
     await index.fill("77");
     await page.locator("#group-RED").check();
-    await expect(index).not.toHaveValue("77");
+    await expect(index).toHaveValue(suggestedInRed);
   });
 
   test("an index is kept through a refusal, and one not on offer is refused", async ({ page }) => {
@@ -457,6 +462,15 @@ test.describe("Die Kartennummer lässt sich bei der Aufnahme wählen (US-55)", (
     // Pressed again with nothing touched in between: React resets a form after its action, and a
     // select rewound to the group's lowest number would register the household there.
     await expect(page.getByTestId("customer-number-select")).toHaveValue(String(BLUE_SLOT));
+
+    // And refused once more for another reason: the suggestion stays the new one.
+    await page.locator("#street").fill("");
+    await page.getByRole("button", { name: de.customers.new.submit, exact: true }).click();
+    await expect(page.locator("#street-error")).toBeVisible();
+    await expect(page.locator("#cardIndex")).toHaveValue("2");
+    await expect(page.getByTestId("customer-number-select")).toHaveValue(String(BLUE_SLOT));
+
+    await page.locator("#street").fill(faker.location.street());
     const saved = await submit(page, BLUE_SLOT);
     expect(saved.cardNumber).toBe(`${BLUE_SLOT}k2`);
   });

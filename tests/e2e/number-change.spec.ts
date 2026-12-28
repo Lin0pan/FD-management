@@ -58,9 +58,12 @@ const STALE = 225;
 const STALE_TARGET = 227;
 /** The slot a second registration takes while the record's control stands open on it. */
 const RACE = 229;
+/** The household archived elsewhere while its move is open, and the number picked for it. */
+const LEAVING = 220;
+const LEAVING_TARGET = 222;
 
 /** Every number this spec writes to, so a retry can start from an empty band. */
-const OWNED = [START, TARGET, STALE, STALE_TARGET, RACE] as const;
+const OWNED = [START, TARGET, STALE, STALE_TARGET, RACE, LEAVING, LEAVING_TARGET] as const;
 
 /** A card number as both the screens and the register spell it, e.g. `221k4`. */
 function card(customerNumber: number, index: number): string {
@@ -619,5 +622,30 @@ test.describe("Kundennummer eines Haushalts ändern", () => {
 
     // And the register is byte-for-byte as it was: a refused move writes neither half of itself.
     expect(await snapshotHousehold(moverId)).toBe(before);
+  });
+
+  test("a refused move leaves the number picked on screen", async ({ page }) => {
+    const id = await seedHousehold({
+      customerNumber: LEAVING,
+      status: "ACTIVE",
+      childBirthDate: CHILD_BIRTH_DATE,
+      cards: [{ index: 1, issuedAt: "2025-04-04", reason: "FIRST_ISSUE" }],
+    });
+    await page.goto(`/kunden/${id}`);
+    await pickNumber(page, LEAVING_TARGET);
+    await page.getByTestId("number-change-open").click();
+
+    // Refused for a reason that leaves the number on offer: the household left in the meantime.
+    const other = await page.context().newPage();
+    await other.goto(`/kunden/${id}`);
+    await other.getByTestId("archive-open").click();
+    await other.getByTestId("archive-reason").fill(ARCHIVE_REASON);
+    await other.getByTestId("archive-submit").click();
+    await expect(other.getByTestId("archive-saved")).toBeVisible();
+    await other.close();
+
+    await page.getByTestId("number-change-submit").click();
+    await expect(page.getByTestId("number-change-error")).toBeVisible();
+    await expect(page.getByTestId("number-change-select")).toHaveValue(String(LEAVING_TARGET));
   });
 });

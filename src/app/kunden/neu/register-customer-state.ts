@@ -31,10 +31,10 @@ export interface RegisterCustomerState {
    */
   readonly fields?: ReadonlyArray<FieldRefusal>;
   /**
-   * The free numbers as the register stands *now*, set only when the refusal was a lost race (US-24)
-   * or a card index not on offer (US-55)
-   * — without it the form goes on offering a number that provably cannot be saved, and the obvious
-   * next move fails identically. Absent otherwise: a re-read is noise when a birthdate was blank.
+   * The free numbers as last re-read, which happens when a refusal was a lost race (US-24) or a card
+   * index not on offer (US-55) — without it the form goes on offering a number that provably cannot
+   * be saved, and the obvious next move fails identically. Later refusals hand it on; absent until
+   * the first re-read, since one is noise when a birthdate was blank.
    */
   readonly freeSlots?: ReadonlyArray<FreeSlot>;
 }

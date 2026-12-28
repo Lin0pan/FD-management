@@ -12,7 +12,7 @@ import { registerCustomer } from "@/application/customers/register-customer";
 import { resolveCertificateType } from "../../certificate-type-resolver";
 import { revalidateCardsToPrint } from "../../karten-drucken/revalidate";
 import { customerDeps } from "../deps";
-import { freshPoolAfterRace } from "./fresh-pool";
+import { freshPoolAfterRace, keptPool } from "./fresh-pool";
 import type { RegisterCustomerState } from "./register-customer-state";
 import {
   fieldRefusals,
@@ -26,12 +26,12 @@ import {
  * On any failure nothing is written, the use case allocating and persisting in one transaction.
  */
 export async function submitRegistration(
-  _previous: RegisterCustomerState,
+  previous: RegisterCustomerState,
   formData: FormData,
 ): Promise<RegisterCustomerState> {
   const parsed = registrationForm.safeParse(registrationValues(formData));
   if (!parsed.success) {
-    return { status: "error", ...fieldRefusals(parsed.error) };
+    return { status: "error", ...fieldRefusals(parsed.error), ...keptPool(previous) };
   }
   const form = parsed.data;
   // `certificateType` stays `z.string()` in `registrationForm` (the wire's shape is unchanged), but
@@ -67,7 +67,7 @@ export async function submitRegistration(
     return {
       status: "error",
       ...germanRefusal(error, form.certificateType),
-      ...(await freshPoolAfterRace(customerDeps, error)),
+      ...(await freshPoolAfterRace(customerDeps, error, previous)),
     };
   }
 
