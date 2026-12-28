@@ -1130,15 +1130,18 @@ test.describe("Kundenliste durchsuchen und filtern", () => {
         where: { customerNumber: LONG_NAME_SEED.customerNumber },
         data: { noteAttention: false },
       });
-      await page.reload();
-      await expect(mark).toHaveCount(0);
-      const unmarked = (await nameCell.boundingBox())?.width ?? 0;
-      await prisma.customer.updateMany({
-        where: { customerNumber: LONG_NAME_SEED.customerNumber },
-        data: { noteAttention: true },
-      });
-
-      expect(width).toBeLessThanOrEqual(unmarked + 1);
+      try {
+        await page.reload();
+        await expect(mark).toHaveCount(0);
+        const unmarked = (await nameCell.boundingBox())?.width ?? 0;
+        expect(width).toBeLessThanOrEqual(unmarked + 1);
+      } finally {
+        // The tests after this one measure a marked row.
+        await prisma.customer.updateMany({
+          where: { customerNumber: LONG_NAME_SEED.customerNumber },
+          data: { noteAttention: true },
+        });
+      }
     });
 
     test("auf der Zielbreite bleibt die Tabelle in ihrer Karte", async ({ page }) => {
