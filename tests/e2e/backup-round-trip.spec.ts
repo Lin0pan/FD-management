@@ -80,16 +80,23 @@ function nothingWaits(): void {
 const safetyCopies = (): string[] =>
   existsSync(ROUND_TRIP_SAFETY_COPIES) ? readdirSync(ROUND_TRIP_SAFETY_COPIES) : [];
 
-async function openPanel(page: Page): Promise<void> {
-  // Without the `#datensicherung` the link uses: from that very URL, a `goto` to it only scrolls.
-  // A `goto` that aborts the `router.refresh()` after „Jetzt sichern" is interrupted by Next
-  // reloading this same URL — which lands where the `goto` was going, so it is waited out.
-  await page.goto("/einstellungen").catch(async (error: unknown) => {
+/**
+ * A `goto` that aborts the `router.refresh()` after „Jetzt sichern" is interrupted by Next reloading
+ * the page it was on. That reload is waited out, and the `goto` made again.
+ */
+async function goTo(page: Page, url: string): Promise<void> {
+  await page.goto(url).catch(async (error: unknown) => {
     if (!(error instanceof Error && error.message.includes("interrupted by another navigation"))) {
       throw error;
     }
     await page.waitForLoadState();
+    await page.goto(url);
   });
+}
+
+async function openPanel(page: Page): Promise<void> {
+  // Without the `#datensicherung` the link uses: from that very URL, a `goto` to it only scrolls.
+  await goTo(page, "/einstellungen");
   await hydrated(page.getByTestId("backup-create"));
 }
 
@@ -119,7 +126,7 @@ async function check(page: Page, file: Parameters<Page["setInputFiles"]>[1]): Pr
 }
 
 async function registerHousehold(page: Page, lastName: string): Promise<void> {
-  await page.goto("/kunden/neu");
+  await goTo(page, "/kunden/neu");
   await fillSticky(page.locator("#firstName"), faker.person.firstName());
   await fillSticky(page.locator("#lastName"), lastName);
   await fillDay(page.locator("#birthDate"), GROWN_UP_BIRTH_DATE);
