@@ -1,7 +1,8 @@
 import { createServer, type RequestListener } from "node:http";
+import { existsSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import { describe, expect, it } from "vitest";
-import { probe } from "./probe.mjs";
+import { STATUS_PATH, probe } from "./probe.mjs";
 
 async function asked(listener: RequestListener): Promise<string> {
   const server = createServer(listener);
@@ -13,6 +14,10 @@ async function asked(listener: RequestListener): Promise<string> {
     server.close();
   }
 }
+
+it("asks a route the application has", () => {
+  expect(existsSync(`src/app${STATUS_PATH}/route.ts`)).toBe(true);
+});
 
 describe("what answers on the software's address", () => {
   it("is the software when it says which start it is", async () => {

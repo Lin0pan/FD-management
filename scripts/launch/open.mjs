@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * What the icon calls (US-53): `node scripts/launch/open.mjs [--restart]`. The first line it prints
  * is the outcome — `opened`, `refused` or `ask-restart` — and the rest the text to show.
@@ -18,6 +19,12 @@ import { isRegisterLost, preflight, thisMachine } from "./preflight.mjs";
 import { probe } from "./probe.mjs";
 
 export const PORT = 3000;
+/**
+ * Not `localhost`: that may lead to `::1`, where another program can listen on the same port.
+ *
+ * @param {number} port
+ */
+export const address = (port) => `http://127.0.0.1:${port}`;
 export const projectRoot = dirname(dirname(dirname(fileURLToPath(import.meta.url))));
 
 /**
@@ -74,7 +81,7 @@ export async function answerClick({ service, openBrowser, root, logFile, port, r
 if (import.meta.main) {
   const answer = await answerClick({
     service: serviceOfThisMac(),
-    openBrowser: async () => void (await run("open", [`http://localhost:${PORT}`])),
+    openBrowser: async () => void (await run("open", [address(PORT)])),
     root: projectRoot,
     logFile: filesFor(homedir()).logFile,
     port: PORT,

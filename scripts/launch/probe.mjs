@@ -1,7 +1,7 @@
 import { connect } from "node:net";
 
 /** The restore screen's own question. It answers without opening the register, and names the start. */
-const STATUS_PATH = "/einstellungen/datensicherung/status";
+export const STATUS_PATH = "/einstellungen/datensicherung/status";
 
 /** @param {number} port @param {number} limitMs @returns {Promise<boolean>} */
 function somebodyListens(port, limitMs) {
