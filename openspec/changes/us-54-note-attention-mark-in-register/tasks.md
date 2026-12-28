@@ -12,11 +12,11 @@ No infrastructure group: the column, its adapter and its write exist since US-51
 
 - [x] 2.1 Refactor `lookup-customer.ts` onto `noteAttentionOf`, a commit of its own; its existing
       tests stay green unchanged
-- [ ] 2.2 Test-first in `list-customers.test.ts`: a marked active and a marked blocked household's
+- [x] 2.2 Test-first in `list-customers.test.ts`: a marked active and a marked blocked household's
       rows carry the mark, an archived one listed with `includeArchived` does not; the archived case
       is the red one. Implement in `toRow` and correct the doc comment on
       `CustomerListRow.noteAttention`
-- [ ] 2.3 Test-first in `customers.test.ts` (`readCustomer`): the view's `noteAttention` is `true` for
+- [x] 2.3 Test-first in `customers.test.ts` (`readCustomer`): the view's `noteAttention` is `true` for
       a marked blocked household and `null` for a marked archived one; then implement in
       `read-customer.ts`. Gates green:
       `npm run lint && npm run typecheck && npm run test:coverage && npm run build`

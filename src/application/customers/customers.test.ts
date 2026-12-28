@@ -1870,6 +1870,19 @@ describe("readCustomer", () => {
     expect(view.campaignReminder).toBeNull();
   });
 
+  it.each([
+    ["BLOCKED", true],
+    ["ARCHIVED", null],
+  ] as const)("a marked %s household's record answers %s for its note", async (status, shown) => {
+    const stored = await customers.create(storedCustomer(status));
+    const at = customers.created.findIndex((customer) => customer.id === stored.id);
+    customers.created[at] = { ...customers.created[at], noteAttention: true };
+
+    const view = await readCustomer(deps(), stored.id);
+
+    expect(view.noteAttention).toBe(shown);
+  });
+
   it("derives the card number from the slot and the card index", async () => {
     const registered = await registerCustomer(deps(), registerInput());
 
