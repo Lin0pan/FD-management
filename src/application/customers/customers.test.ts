@@ -25,6 +25,7 @@ import {
 import {
   BirthDateInFuture,
   CardAlreadyPrinted,
+  CardIndexNotChoosable,
   CardNotPrinted,
   CardNumberTaken,
   CardSuperseded,
@@ -1071,6 +1072,50 @@ describe("registerCustomer", () => {
     expect(customer.card.index).toBe(4);
   });
 
+  it("prints the index staff chose, and counts on from it", async () => {
+    const customer = await registerCustomer(
+      deps(),
+      registerInput({ customerNumber: 33, cardIndex: 4 }),
+    );
+    cards.place(customer.id, customer.card.index);
+
+    const next = await issueCard(deps(), {
+      customerId: customer.id,
+      reason: "LOST",
+      printed: false,
+    });
+
+    expect(customer.card.index).toBe(4);
+    expect(next.index).toBe(5);
+  });
+
+  it.each([
+    ["already issued on the slot, as a suggestion gone stale is", 3],
+    ["above the limit", 100],
+  ])("refuses a chosen index %s, writing nothing", async (_case, cardIndex) => {
+    await archivedHolder(33, 1, 2, 3);
+    const before = customers.created.length;
+
+    await expect(
+      registerCustomer(deps(), registerInput({ customerNumber: 33, cardIndex })),
+    ).rejects.toThrow(CardIndexNotChoosable);
+
+    expect(customers.created).toHaveLength(before);
+    expect(audit.entries).toHaveLength(0);
+  });
+
+  it("states a chosen card number in the audit entry", async () => {
+    await registerCustomer(deps(), registerInput({ customerNumber: 33, cardIndex: 4 }));
+
+    expect(audit.entries[0].why).toBe("cardNumber=33k4");
+  });
+
+  it("states no card number when the suggested index was kept", async () => {
+    await registerCustomer(deps(), registerInput({ customerNumber: 33, cardIndex: 1 }));
+
+    expect(audit.entries[0].why).toBe("");
+  });
+
   it("does not retry a card number taken between the read and the write", async () => {
     // A retry moves to another slot, which is the wrong answer here: the number is already this
     // registration's, and what was read stale is the run of cards printed on it.
@@ -1612,14 +1657,16 @@ describe("ticking a card off as printed, and taking it back", () => {
 
 describe("proposeRegistration", () => {
   let customers: FakeCustomerRepository;
+  let cards: FakeCardRepository;
   let settings: FakeSettingsRepository;
 
   function deps(today = TODAY) {
-    return { customers, settings, clock: fakeClock(today) };
+    return { customers, cards, settings, clock: fakeClock(today) };
   }
 
   beforeEach(() => {
     customers = new FakeCustomerRepository();
+    cards = new FakeCardRepository(customers);
     settings = new FakeSettingsRepository(version());
   });
 
@@ -1694,7 +1741,7 @@ describe("proposeRegistration", () => {
 
     // Both groups' numbers, so the form re-filters in the browser rather than going back for a list
     // it already holds.
-    expect(proposal.freeNumbers).toEqual([1, 3, 4, 6, 8]);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toEqual([1, 3, 4, 6, 8]);
   });
 
   it("reads the register once", async () => {
@@ -1723,7 +1770,7 @@ describe("proposeRegistration", () => {
 
     const proposal = await proposeRegistration(deps());
 
-    expect(proposal.freeNumbers).toEqual([3, 5]);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toEqual([3, 5]);
   });
 
   it("offers the number an archived household released", async () => {
@@ -1734,7 +1781,7 @@ describe("proposeRegistration", () => {
 
     const proposal = await proposeRegistration(deps());
 
-    expect(proposal.freeNumbers).toEqual([2, 3]);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toEqual([2, 3]);
   });
 
   it("bounds the offer by the quota in force, not by the highest number in the register", async () => {
@@ -1743,7 +1790,7 @@ describe("proposeRegistration", () => {
 
     const proposal = await proposeRegistration(deps());
 
-    expect(proposal.freeNumbers).toEqual([2, 3]);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toEqual([2, 3]);
   });
 
   it("offers nothing when the register is full, alongside the null proposal", async () => {
@@ -1752,7 +1799,7 @@ describe("proposeRegistration", () => {
 
     const proposal = await proposeRegistration(deps());
 
-    expect(proposal.freeNumbers).toEqual([]);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toEqual([]);
     expect(proposal.customerNumber).toBeNull();
   });
 
@@ -1762,7 +1809,21 @@ describe("proposeRegistration", () => {
 
     const proposal = await proposeRegistration(deps());
 
-    expect(proposal.freeNumbers).toContain(proposal.customerNumber);
+    expect(proposal.freeSlots.map((slot) => slot.number)).toContain(proposal.customerNumber);
+  });
+
+  it("offers each number with the card index it would print, archived holders counted", async () => {
+    settings = new FakeSettingsRepository(version({ quotaN: 2 }));
+    const held = await customers.create({ ...storedCustomer("ACTIVE"), customerNumber: 2 });
+    cards.place(held.id, 1, 2, 3);
+    await customers.archive(held.id, "MOVED_AWAY", new Date(TODAY));
+
+    const proposal = await proposeRegistration(deps());
+
+    expect(proposal.freeSlots).toEqual([
+      { number: 1, cardIndexes: { lowest: 1, highest: 99 } },
+      { number: 2, cardIndexes: { lowest: 4, highest: 99 } },
+    ]);
   });
 });
 

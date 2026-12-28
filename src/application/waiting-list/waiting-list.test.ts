@@ -10,6 +10,7 @@ import type {
 import type { WaitingListDetails } from "@/domain/customer/waitingList";
 import {
   CertificateExpired,
+  CardIndexNotChoosable,
   CustomerNumberTaken,
   EmptyHousehold,
   MissingAuditReason,
@@ -682,6 +683,47 @@ describe("registerFromWaitingList", () => {
     expect(waitingList.waiting).toEqual([waiting]);
     expect(waitingList.removals).toEqual([]);
     expect(customers.customers).toHaveLength(1);
+  });
+
+  it("prints the card index staff chose for the applicant", async () => {
+    const waitingList = new FakeWaitingList(entry(4, at("2026-05-04")));
+
+    const customer = await registerFromWaitingList(
+      {
+        waitingList,
+        customers: new FakeCustomerRepository(),
+        cards: new FakeCardRepository(),
+        settings: new FakeSettingsRepository(240),
+        clock,
+        audit,
+      },
+      registerInput({ customerNumber: 17, cardIndex: 4 }),
+    );
+
+    expect(customer.card.index).toBe(4);
+    expect(waitingList.waiting).toEqual([]);
+  });
+
+  it("leaves the applicant on the list when the chosen card index is not on offer", async () => {
+    const waiting = entry(4, at("2026-05-04"));
+    const waitingList = new FakeWaitingList(waiting);
+    const customers = new FakeCustomerRepository();
+
+    await expect(
+      registerFromWaitingList(
+        {
+          waitingList,
+          customers,
+          cards: new FakeCardRepository(new Map([[17, 2]])),
+          settings: new FakeSettingsRepository(240),
+          clock,
+          audit,
+        },
+        registerInput({ customerNumber: 17, cardIndex: 2 }),
+      ),
+    ).rejects.toThrow(CardIndexNotChoosable);
+    expect(waitingList.waiting).toEqual([waiting]);
+    expect(customers.customers).toEqual([]);
   });
 
   it("records the promotion, naming the number the applicant received", async () => {

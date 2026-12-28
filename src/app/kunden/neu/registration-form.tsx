@@ -7,7 +7,7 @@
  * save derives.
  *
  * The form holds **no rules**. The group radios in `Zuordnung` submit nothing at all: they filter
- * the number list in the browser, and the form posts the number alone, which carries the group
+ * the number list in the browser, and the form posts the number, which carries the group
  * (ADR-017).
  *
  * A pre-fill (US-11.4, US-12.4) is read once, as each field's initial value — the screen remounts the
@@ -42,6 +42,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { type CardIndexRange, type CardNumber, formatCardNumber } from "@/domain/card/cardNumber";
 import { composition } from "@/domain/customer/householdComposition";
 import { GROUPS, inGroup, type Group } from "@/domain/customer/group";
 import type { CertificateTypeList } from "@/domain/policy/certificateTypes";
@@ -297,6 +298,13 @@ const GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12";
 
 const SELECT = selectClass();
 
+/** Every index of a range, lowest first; none where no number is chosen. */
+function indexesFrom(range: CardIndexRange | undefined): ReadonlyArray<number> {
+  return range === undefined
+    ? []
+    : Array.from({ length: range.highest - range.lowest + 1 }, (_, step) => range.lowest + step);
+}
+
 /** The household as the form starts out: the archived one if there is a draft, otherwise one blank row. */
 function initialRows(draft: PrefillDraft | null): ReadonlyArray<MemberRow> {
   return draft === null ? [EMPTY_ROW] : draft.householdMembers.map((member) => ({ ...member }));
@@ -367,14 +375,18 @@ export function RegistrationForm({
   // nothing about it comes back from the server, so somebody who picked BLUE and lost the race for a
   // number has to come back to BLUE's remaining slots rather than to the proposal's.
   const [chosenGroup, setChosenGroup] = useState<Group>(proposal.suggestedGroup ?? "RED");
+  // Kept with the number it was picked for (US-55): a k4 meant for 33 says nothing about 35, and a
+  // lost race can move the number without any handler running.
+  const [pickedCard, setPickedCard] = useState<CardNumber | null>(null);
 
   const counts = derivedCounts(members, proposal.today);
   const full = proposal.customerNumber === null;
 
-  // The register as the action re-read it after a lost race, otherwise the reading the page was
+  // The register as the action last re-read it (`fresh-pool.ts`), otherwise the reading the page was
   // rendered with. Preferring the fresh list is what stops the form offering a number that provably
   // cannot be saved (US-24).
-  const freeNumbers = state.freeNumbers ?? proposal.freeNumbers;
+  const freeSlots = state.freeSlots ?? proposal.freeSlots;
+  const freeNumbers = freeSlots.map((slot) => slot.number);
 
   // The one derivation the whole assignment block reads from — the radios, the select and the hint
   // beneath — so the three cannot disagree about what „frei“ means.
@@ -400,6 +412,16 @@ export function RegistrationForm({
   // happens in the same render the fresh pool arrives in rather than a frame later.
   const chosen = picked !== null && offered.includes(picked) ? picked : (offered[0] ?? "");
 
+  // The card numbers on offer under it, and the pick among them by the same derivation: a pick that a
+  // re-read list no longer holds gives way to the suggestion.
+  const cardIndexes = indexesFrom(freeSlots.find((slot) => slot.number === chosen)?.cardIndexes);
+  const cardIndex =
+    pickedCard !== null &&
+    pickedCard.customerNumber === chosen &&
+    cardIndexes.includes(pickedCard.index)
+      ? pickedCard.index
+      : (cardIndexes[0] ?? "");
+
   // One form on this screen, so the whole document is the right place to look for the refused
   // control — `useFocusFirstRefusal` covers the screens where it is not.
   useFocusFirstRefusal(state.fields);
@@ -408,6 +430,7 @@ export function RegistrationForm({
   // Read once rather than three times: the number's control, label and mark are written out by hand,
   // being a `<select>` in a two-row subgrid rather than one of `Field`'s boxes.
   const numberProblem = problem("customerNumber");
+  const indexProblem = problem("cardIndex");
 
   function updateRow(index: number, patch: Partial<MemberRow>): void {
     setRows(
@@ -746,6 +769,7 @@ export function RegistrationForm({
                           // Back to the group's own lowest, rather than keeping a number that
                           // belongs to the group they just left — it is not on the list any more.
                           setPicked(null);
+                          setPickedCard(null);
                         }}
                         className="accent-current"
                       />
@@ -803,34 +827,91 @@ export function RegistrationForm({
            * is still free in the group they are standing in.
            */}
           <div className="flex flex-col gap-1.5">
-            <Label
-              htmlFor="customerNumber"
-              className={numberProblem === null ? undefined : "text-destructive"}
-            >
-              {de.customers.fields.customerNumber}
-            </Label>
-            {/* A box holding at most three digits, at the width the record's control has for the
-                same list (`kunden/[id]/number-control.tsx`) — the two are one decision made in two
-                places, and R-11 asks them to look it. */}
-            <select
-              className={`${SELECT} sm:w-32`}
-              name="customerNumber"
-              id="customerNumber"
-              data-testid="customer-number-select"
-              value={chosen}
-              onChange={(event) => setPicked(Number(event.target.value))}
-              disabled={full}
-              {...marking("customerNumber", "customerNumber", numberProblem)}
-            >
-              {offered.map((number) => (
-                <option key={number} value={number}>
-                  {number}
-                </option>
-              ))}
-            </select>
-            {numberProblem === null ? null : (
-              <Rejection id="customerNumber" problem={numberProblem} />
-            )}
+            <div className="flex gap-4">
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-none">
+                <Label
+                  htmlFor="customerNumber"
+                  className={numberProblem === null ? undefined : "text-destructive"}
+                >
+                  {de.customers.fields.customerNumber}
+                </Label>
+                {/* A box holding at most three digits, at the width the record's control has for the
+                    same list (`kunden/[id]/number-control.tsx`) — the two are one decision made in
+                    two places, and R-11 asks them to look it. */}
+                <select
+                  className={`${SELECT} sm:w-32`}
+                  name="customerNumber"
+                  id="customerNumber"
+                  data-testid="customer-number-select"
+                  value={chosen}
+                  onChange={(event) => {
+                    setPicked(Number(event.target.value));
+                    setPickedCard(null);
+                  }}
+                  disabled={full}
+                  {...marking("customerNumber", "customerNumber", numberProblem)}
+                >
+                  {offered.map((number) => (
+                    <option
+                      key={number}
+                      value={number}
+                      // For the radios' reason above: the reset after a refusal would rewind the
+                      // select to the group's lowest number, and a second „Aufnehmen“ would register
+                      // on that one.
+                      ref={(node) => {
+                        if (node !== null) {
+                          node.defaultSelected = number === chosen;
+                        }
+                      }}
+                    >
+                      {number}
+                    </option>
+                  ))}
+                </select>
+                {numberProblem === null ? null : (
+                  <Rejection id="customerNumber" problem={numberProblem} />
+                )}
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:flex-none">
+                <Label
+                  htmlFor="cardIndex"
+                  className={indexProblem === null ? undefined : "text-destructive"}
+                >
+                  {de.customers.fields.cardIndex}
+                </Label>
+                {/* The whole card number in each entry, as it is printed; the index alone is posted. */}
+                <select
+                  className={`${SELECT} sm:w-32`}
+                  name="cardIndex"
+                  id="cardIndex"
+                  value={cardIndex}
+                  onChange={(event) =>
+                    setPickedCard({
+                      customerNumber: Number(chosen),
+                      index: Number(event.target.value),
+                    })
+                  }
+                  disabled={full}
+                  {...marking("cardIndex", "cardIndex", indexProblem)}
+                >
+                  {cardIndexes.map((index) => (
+                    <option
+                      key={index}
+                      value={index}
+                      // As on the numbers beside it: the reset after a refusal must be a no-op.
+                      ref={(node) => {
+                        if (node !== null) {
+                          node.defaultSelected = index === cardIndex;
+                        }
+                      }}
+                    >
+                      {formatCardNumber(Number(chosen), index)}
+                    </option>
+                  ))}
+                </select>
+                {indexProblem === null ? null : <Rejection id="cardIndex" problem={indexProblem} />}
+              </div>
+            </div>
             {/* Two figures rather than one total, because a group can be full while the register is
                 not — this is the only place on the screen that fact is a number. No hint at all on
                 a full register: „Noch frei — Rot: 0, Blau: 0“ would be a shortage stated twice, and

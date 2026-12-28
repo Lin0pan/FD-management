@@ -44,6 +44,7 @@ export interface RegisterFromWaitingListInput extends RegisterCustomerInput {
  * @throws {CustomerNumberTaken} if the chosen slot is held, or a concurrent registration kept winning
  *   the allocated one. The entry is still waiting either way.
  * @throws {CustomerNumberOutOfRange} if the chosen slot is outside the quota in force.
+ * @throws {CardIndexNotChoosable} if the chosen card index is not on offer for the slot.
  */
 export async function registerFromWaitingList(
   deps: RegisterFromWaitingListDeps,

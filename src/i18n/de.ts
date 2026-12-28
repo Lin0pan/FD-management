@@ -313,6 +313,8 @@ export const de = {
       group: "Gruppe",
       customerNumber: "Kundennummer",
       cardNumber: "Kartennummer",
+      /** The part after the `k`, the only one staff type at registration (US-55). */
+      cardIndex: "Kartennummer",
       status: "Status",
     },
     derived: {
@@ -423,6 +425,7 @@ export const de = {
       fieldRequired: "Pflichtfeld.",
       valueTooLong: "Zu lang.",
       numberUnavailable: "Nicht mehr verfügbar.",
+      cardIndexNotPossible: "Nicht möglich.",
       /** The mark for a `gültig bis` that has already passed — {@link fieldRequired}'s register. */
       dateInPast: "Liegt in der Vergangenheit.",
       notesTooLong: (maxLength: number, length: number): string =>
@@ -446,6 +449,11 @@ export const de = {
        */
       cardNumberTaken: (cardNumber: string): string =>
         `Kartennummer ${cardNumber} ist bereits vergeben. Bitte die Seite neu laden.`,
+      /** All three arrive formatted; the limits are the same once a run has passed k99 (US-55). */
+      cardIndexNotChoosable: (chosen: string, lowest: string, highest: string): string =>
+        `Kartennummer ${chosen} ist nicht möglich. Möglich ist ${
+          lowest === highest ? `nur ${lowest}` : `${lowest} bis ${highest}`
+        }.`,
       /**
        * `cardIndexTaken` is the *record's* run read stale: the household was issued another card
        * while this one was being decided — a second tab, or the colleague at the next chair, since

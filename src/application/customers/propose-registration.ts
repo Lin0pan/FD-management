@@ -6,6 +6,7 @@
  * unique index is the authority on a free slot (`tasks/prd-us-01-register-customer.md` §7).
  */
 
+import { choosableCardIndexes, type CardIndexRange } from "@/domain/card/cardNumber";
 import { freeNumbers } from "@/domain/customer/customerNumber";
 import {
   countByGroup,
@@ -14,20 +15,28 @@ import {
   type Group,
   type GroupCounts,
 } from "@/domain/customer/group";
-import type { Clock, CustomerRepository, SettingsRepository } from "../ports";
+import type { CardRepository, Clock, CustomerRepository, SettingsRepository } from "../ports";
 import { readCurrentSettings } from "../settings/read-current-settings";
 
 export interface ProposeRegistrationDeps {
   readonly customers: CustomerRepository;
+  readonly cards: CardRepository;
   readonly settings: SettingsRepository;
   readonly clock: Clock;
+}
+
+/** One free customer number as the form offers it. */
+export interface FreeSlot {
+  readonly number: number;
+  /** What a first card on it may carry; the lowest is the suggestion (US-55). */
+  readonly cardIndexes: CardIndexRange;
 }
 
 export interface RegistrationProposal {
   /**
    * The lowest free slot **of the recommended group**, or `null` when the register is full.
    *
-   * One of {@link freeNumbers}, from the same reading, so the dropdown's opening value cannot
+   * One of {@link freeSlots}, from the same reading, so the dropdown's opening value cannot
    * disagree with what it offers — but not necessarily the *first* of them: the number decides the
    * group (ADR-017), so this is the slot that puts the household in the recommended week.
    */
@@ -37,7 +46,7 @@ export interface RegistrationProposal {
    * re-filters it in the browser when staff pick the other group, and a round trip to change a radio
    * would fetch a list the screen is already holding.
    */
-  readonly freeNumbers: ReadonlyArray<number>;
+  readonly freeSlots: ReadonlyArray<FreeSlot>;
   /**
    * The group the balance recommends, `null` **exactly** when {@link customerNumber} is — a group with
    * no free number is not a recommendation.
@@ -62,9 +71,12 @@ export async function proposeRegistration(
 ): Promise<RegistrationProposal> {
   const today = deps.clock.now();
   const settings = await readCurrentSettings({ settings: deps.settings, clock: deps.clock });
-  // **One** reading, and the pool, the balance and the opening number all derived from it. A second
-  // query would be a second instant, and the three could then disagree.
-  const takenNumbers = await deps.customers.takenActiveNumbers();
+  // **One** reading of the numbers, and the pool, the balance and the opening number all derived
+  // from it. A second one would be a second instant, and the three could then disagree.
+  const [takenNumbers, highestByNumber] = await Promise.all([
+    deps.customers.takenActiveNumbers(),
+    deps.cards.highestIndexByNumber(),
+  ]);
   const free = freeNumbers(takenNumbers, settings.quotaN);
   const groupCounts = countByGroup(takenNumbers);
   const suggestedGroup = suggestGroup(free, groupCounts);
@@ -73,7 +85,10 @@ export async function proposeRegistration(
     // `suggestGroup` never names an empty group, so this is non-empty wherever there is a
     // recommendation at all — and absent with it.
     customerNumber: suggestedGroup === null ? null : inGroup(free, suggestedGroup)[0],
-    freeNumbers: free,
+    freeSlots: free.map((number) => ({
+      number,
+      cardIndexes: choosableCardIndexes(highestByNumber.get(number) ?? 0),
+    })),
     suggestedGroup,
     groupCounts,
     quotaN: settings.quotaN,

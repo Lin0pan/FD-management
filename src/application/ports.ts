@@ -588,7 +588,7 @@ export interface AuditEntry {
   /**
    * The reason a human gave, or `""` where none was required — and the one machine-written value, for
    * changes that ask for no reason but must still tell their own story: `reminderCount=2` (US-06.2),
-   * `customerNumber=5→23` (US-30).
+   * `customerNumber=5→23` (US-30), `cardNumber=33k4` (US-55).
    */
   readonly why: string;
 }

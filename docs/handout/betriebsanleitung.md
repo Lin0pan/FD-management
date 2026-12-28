@@ -310,6 +310,30 @@ Wann eine Karte gedruckt wurde, steht in der Kartenansicht des Kunden bei jeder 
 von damals und ohne Preis. Hat sich der Haushalt seitdem geändert, steht das unter der Karte; die
 neue Karte stellen Sie dann unter **Karten neu ausstellen** aus.
 
+## Bestehende Karten übernehmen
+
+Viele Haushalte haben schon eine Karte, etwa die `33k4`. Damit sie gültig bleibt, wählen Sie bei der
+Aufnahme ihre Nummer aus: Im Abschnitt **Zuordnung** steht neben der Kundennummer die
+**Kartennummer**. Die Software schlägt die nächste freie vor. Wählen Sie stattdessen die Nummer, die
+auf der Karte steht — hier also `33k4`. Die nächste Karte dieses Haushalts ist dann die `33k5`.
+
+- **Karte ist bereits gedruckt** anhaken. Vergessen? Dann steht die Karte unter **Karten drucken**
+  und lässt sich dort mit **Gedruckt** abhaken.
+- **Vorher prüfen, ob die Karte noch stimmt.** Die Software merkt sich zu ihr die heutigen Zahlen der
+  Erwachsenen und Kinder. Steht auf dem Papier etwas anderes, fällt ihr das nicht auf.
+- **Kleiner als vorgeschlagen geht nicht**, und die Liste endet bei `k99`.
+
+> **Nach der Aufnahme lässt sich die Kartennummer nicht mehr ändern.** Vergleichen Sie deshalb beim
+> ersten Besuch jedes Haushalts die Karte mit der Nummer auf dem Bildschirm. Ist die Zahl auf der
+> Karte **höher**, meldet die Software das nicht.
+
+**Zu niedrig gewählt?** Beim Kunden **Karte neu ausstellen (Verlust)** — so oft, bis die Nummer
+stimmt; beim letzten Mal **Karte ist bereits gedruckt** anhaken. Diese Karten zählen bei dem Haushalt
+unter **davon nach Verlust** mit.
+
+**Zu hoch gewählt?** Dann gilt die Karte des Haushalts als ungültig, und er braucht eine neue mit
+der gewählten Nummer.
+
 ## Bemerkung beachten
 
 Manche Bemerkungen müssen bei der **nächsten** Ausgabe gelesen werden — etwa „neue Karte

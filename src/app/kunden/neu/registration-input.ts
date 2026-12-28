@@ -17,6 +17,7 @@ import { formatCalendarDay, isBlankDay, parseCalendarDay } from "@/domain/calend
 import { formatCardNumber } from "@/domain/card/cardNumber";
 import {
   BirthDateInFuture,
+  CardIndexNotChoosable,
   CardIndexTaken,
   CardNumberTaken,
   CertificateValidUntilInPast,
@@ -75,23 +76,28 @@ const previousCustomerId = z.string().transform((value, ctx): number | undefined
   return Number(value);
 });
 
-/**
- * The slot staff picked (US-24), and with it the group it belongs to (ADR-017).
- *
- * It **must never fall through to `undefined`**, which the use case reads as "the software picks one":
- * the number on screen when `Aufnehmen` was pressed is the number that gets saved, or nothing is. So
- * anything but a positive integer is refused as a missing field.
- *
- * The **only** field the assignment posts — the group radios submit nothing, so a number and a group
- * cannot arrive here disagreeing. Whether the number is still free is `assertFreeNumber`'s question.
- */
-const customerNumber = z.string().transform((value, ctx): number => {
+/** What a `<select>` of whole numbers posts; anything else is refused as a missing field. */
+const positiveInteger = z.string().transform((value, ctx): number => {
   if (!/^[1-9]\d*$/.test(value)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: de.customers.errors.fieldRequired });
     return z.NEVER;
   }
   return Number(value);
 });
+
+/**
+ * The slot staff picked (US-24), and with it the group it belongs to (ADR-017).
+ *
+ * It **must never fall through to `undefined`**, which the use case reads as "the software picks one":
+ * the number on screen when `Aufnehmen` was pressed is the number that gets saved, or nothing is.
+ *
+ * The group radios submit nothing, so a number and a group cannot arrive here disagreeing. Whether
+ * the number is still free is `assertFreeNumber`'s question.
+ */
+const customerNumber = positiveInteger;
+
+/** The index of the first card (US-55), never `undefined` for {@link customerNumber}'s reason. */
+const cardIndex = positiveInteger;
 
 export const registrationForm = z.object({
   firstName: z.string(),
@@ -105,6 +111,7 @@ export const registrationForm = z.object({
   certificateValidUntil: calendarDay,
   notes: z.string(),
   customerNumber,
+  cardIndex,
   previousCustomerId,
   cardPrinted,
   householdMembers: z.array(
@@ -155,6 +162,7 @@ export function registrationValues(formData: FormData): Record<string, unknown> 
     certificateValidUntil: text("certificateValidUntil"),
     notes: text("notes"),
     customerNumber: text("customerNumber"),
+    cardIndex: text("cardIndex"),
     previousCustomerId: text("previousCustomerId"),
     cardPrinted: cardPrintedValue(formData),
     householdMembers: householdRows(formData),
@@ -228,6 +236,9 @@ export function customerErrorField(error: unknown): FieldRefusal | null {
   if (error instanceof CustomerNumberTaken || error instanceof CustomerNumberOutOfRange) {
     return fieldRefusal("customerNumber", de.customers.errors.numberUnavailable);
   }
+  if (error instanceof CardIndexNotChoosable) {
+    return fieldRefusal("cardIndex", de.customers.errors.cardIndexNotPossible);
+  }
   // The one refusal of the two renewal forms that names a box: the day typed into `gültig bis` has
   // already passed. `certificate.validUntil` is what the domain calls it, and the form calls it
   // `certificateValidUntil` on all four screens that carry it — {@link DOMAIN_FIELD_PATH}'s job.
@@ -271,6 +282,14 @@ export function customerErrorMessage(error: unknown): string | null {
   // the retry in `registerCustomer`, the tier in `notice-tier.ts` — is the code, not this.
   if (error instanceof CustomerNumberTaken || error instanceof CustomerNumberOutOfRange) {
     return de.customers.errors.customerNumberUnavailable(error.customerNumber);
+  }
+  if (error instanceof CardIndexNotChoosable) {
+    const card = (index: number): string => formatCardNumber(error.customerNumber, index);
+    return de.customers.errors.cardIndexNotChoosable(
+      card(error.index),
+      card(error.lowest),
+      card(error.highest),
+    );
   }
   // The two lost card races, and here they part company where the customer-number pair above did
   // not: a spent card number is answered by re-reading the *slot's* run, a taken index by
