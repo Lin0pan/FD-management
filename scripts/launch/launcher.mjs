@@ -3,7 +3,7 @@
  * service runs. Everything that differs between systems comes in as an argument.
  */
 
-export const ANSWER_LIMIT_MS = 30_000;
+export const ANSWER_LIMIT_MS = 15_000;
 const POLL_MS = 500;
 
 /**
@@ -17,6 +17,7 @@ const POLL_MS = 500;
  * @property {() => Promise<"ours" | "occupied" | "free">} probe
  * @property {{ now: () => number, sleep: (ms: number) => Promise<void> }} clock
  * @property {() => Promise<string | null>} preflight
+ * @property {() => boolean} isRegisterLost
  * @property {() => void} prepareLog
  * @property {() => Promise<void>} openBrowser
  *
@@ -43,6 +44,9 @@ async function waitForAnswer({ service, probe, clock }) {
 
 /** @param {LauncherDeps} deps @returns {Promise<Outcome>} */
 async function open(deps) {
+  if (deps.isRegisterLost()) {
+    return { outcome: "refused", reason: "REGISTER_LOST" };
+  }
   await deps.openBrowser();
   return { outcome: "opened" };
 }
@@ -61,6 +65,11 @@ async function openOnceStarted(deps) {
  */
 export async function click(deps, { restart = false } = {}) {
   if (restart) {
+    // As before any start: Prisma makes an empty register where there is none.
+    const problem = await deps.preflight();
+    if (problem !== null) {
+      return { outcome: "refused", reason: problem };
+    }
     await deps.service.restart();
     return openOnceStarted(deps);
   }

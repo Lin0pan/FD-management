@@ -46,9 +46,9 @@ own: the shared folder holds Linux packages, and one register must never be open
       register in WAL mode is read and its content unchanged. Red, then `preflight.mjs`, then green
 - [x] 2.2 Tests first in `scripts/launch/launcher.test.ts`, with a fake service, probe and clock: one
       test per row of the table in design D6; an answer without a `bootId` is not ours; an answer
-      after 29 s opens the browser and none after 30 s does not; a service that stops while waiting is
-      reported at once; `--restart` restarts and then waits; the checks run before a start and not
-      when the software runs. Red, then `launcher.mjs` and `messages.mjs`, then green
+      after 14 s opens the browser and none after 15 s does not; a service that stops while waiting is
+      reported at once; `--restart` restarts and then waits; the checks run before a start and before a
+      restart, and not when the software answers. Red, then `launcher.mjs` and `messages.mjs`, then green
 - [x] 2.3 Tests first for the log (design D10): above 5 MB it is renamed and replaces the older one,
       below it stays, a missing file is no error. Red, then green
 - [x] 2.4 `scripts/launch/open.mjs` wires the parts together and prints the outcome of design D5. Run

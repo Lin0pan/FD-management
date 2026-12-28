@@ -5,7 +5,7 @@
  * Plain Node throughout: this has to work where the packages are missing.
  */
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { parseEnv } from "node:util";
 
@@ -119,4 +119,16 @@ export async function preflight(root, machine) {
     return existsSync(`${register}.restore-staged`) ? null : "REGISTER_MISSING";
   }
   return registerProblem(root, register);
+}
+
+/**
+ * Whether a running software has lost its register. Not {@link registerProblem}: that opens the
+ * file, and one busy for a moment must not lock DF out in the middle of a distribution.
+ *
+ * @param {string} root @returns {boolean}
+ */
+export function isRegisterLost(root) {
+  const file = registerFile(root);
+  // SQLite makes an empty file where none is, so an empty one is a lost one too.
+  return file !== null && (statSync(file, { throwIfNoEntry: false })?.size ?? 0) === 0;
 }

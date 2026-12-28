@@ -20,7 +20,7 @@ exist yet.
   browser.
 - Before a start, the click checks what the software needs. If something is missing, a German dialog
   says what, and nothing is started.
-- If the software runs but does not answer for 30 seconds, a dialog offers „Neu starten".
+- If the software runs but does not answer for 15 seconds, a dialog offers „Neu starten".
 - The software then runs in the background until logout or shutdown. Nothing starts at login.
 - What the software reports goes to a log file, which the error dialogs name.
 - The maintainer sets up a new Mac with one command, once the project folder is on it. It helps to

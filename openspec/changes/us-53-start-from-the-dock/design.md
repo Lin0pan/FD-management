@@ -73,19 +73,18 @@ says the service runs.
 | Address             | Service     | Action                                                                    |
 | ------------------- | ----------- | ------------------------------------------------------------------------- |
 | Ours                | either      | Open the browser                                                          |
-| Not ours, or silent | running     | Wait up to 30 s; then open, or `ask-restart`                              |
+| Not ours, or silent | running     | Wait up to 15 s; then open, or `ask-restart`                              |
 | Occupied            | not running | `refused`: another program is in the way                                  |
-| Free                | not running | Checks, start, wait up to 30 s; then open, or `refused` with the log file |
+| Free                | not running | Checks, start, wait up to 15 s; then open, or `refused` with the log file |
 
 „Ours" means the status route answers JSON with a `bootId`; a bare 200 could be any program. No new
 route is needed. „Running" is read from the `PID` in `launchctl list <label>`, _instead of_
 `launchctl print`, whose output Apple declares unfit for parsing. If the service stops while the
-launcher waits, it reports at once rather than after 30 s.
+launcher waits, it reports at once rather than after 15 s.
 
 **D7 — The checks**, in this order, the first failure being the one reported: Node's major is the one
 in `.nvmrc`; the packages are there and built for this system; `.env` exists; `.next/BUILD_ID` exists; the register exists; its migrations are exactly
-those in `prisma/migrations`, all finished. A register that cannot be read at all has a message of its own. They run only before a start, never when the software
-already runs. A missing register is accepted while a restore is staged beside it, because the start
+those in `prisma/migrations`, all finished. A register that cannot be read at all has a message of its own. They run before a start and before „Neu starten", never when the software already answers. A missing register is accepted while a restore is staged beside it, because the start
 then puts one there (ADR-026).
 
 Whether the packages fit is read from the names under `node_modules/@next/`: npm installs only the
@@ -99,17 +98,27 @@ also means a missing file is an error and never created. Tried in explore: closi
 connection leaves empty `-wal` and `-shm` files behind. They are harmless, and the restore swap
 removes them.
 
+**Revised during apply:** on 2026-12-28 the trial on a Mac ended with an empty register of 0 bytes
+beside the one moved away, because Prisma makes a file where there is none. „Neu starten" had skipped
+the checks and no longer does. And before the browser opens, the launcher looks whether the register
+of the running software is there and not empty, and otherwise says that nothing more may be entered.
+It looks at the file only and does not open it: a register busy for a moment must not lock DF out.
+
 **D8 — The launcher never installs, builds or migrates.** A start has to be quick, work offline and
 be the same every time. A mismatch is reported and is the maintainer's to solve. _Instead of_
 migrating at the start, which would change the register without a backup having been taken.
 
-**D9 — „Neu starten" is `launchctl kickstart -k`,** offered only after 30 s of silence from a running
+**D9 — „Neu starten" is `launchctl kickstart -k`,** offered only after 15 s of silence from a running
 service. The watchdog passes the stop signal on, and kills Next if it has not ended 3 s later; the
 definition sets `ExitTimeOut` to 10 s, so launchd leaves it the time. _Instead of_ relying on launchd
 to end both processes: the trial on 2026-12-27 (macOS 15.7.3) showed that it kills the watchdog only,
 and a hung Next lived on and kept the port. SQLite survives being killed: a transaction is
 complete or absent. The limit: a server that still answers the status route but shows a broken page
 is not recognised. The handout names restarting the Mac for that case.
+
+**Revised during apply:** the wait is 15 s, not 30 s. The developer found 30 s without a sign confusing
+on the Mac. A start took about half a second when measured, so 15 s still leaves room for a Mac that
+was just switched on and for the restart after a restore.
 
 **D10 — The log is `~/Library/Logs/FD-Management/fd-management.log`.** launchd appends to it and
 never cuts it. Before a start, a file above 5 MB is renamed to `.1`, replacing the previous one. It

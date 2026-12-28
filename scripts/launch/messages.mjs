@@ -32,6 +32,12 @@ export function refusal(reason, logFile) {
       `Was dabei geschah, steht in dieser Datei:\n${logFile}\n\n${REPORT}`
     );
   }
+  if (reason === "REGISTER_LOST") {
+    return (
+      "FD-Management läuft, aber die Datei mit den Kundendaten fehlt.\n\n" +
+      `Bitte geben Sie nichts mehr ein.\n\n${REPORT}`
+    );
+  }
   return `FD-Management wurde nicht gestartet.\n\n${REASONS[reason] ?? reason}\n\n${REPORT}`;
 }
 

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { preflight } from "./preflight.mjs";
+import { isRegisterLost, preflight } from "./preflight.mjs";
 
 const MIGRATIONS = ["20260101000000_init", "20260202000000_second"];
 const MACHINE = { nodeVersion: "26.15.1", platform: "darwin", arch: "arm64" };
@@ -56,6 +56,19 @@ function register(applied: readonly Applied[]): void {
 function remove(path: string): void {
   rmSync(join(root, path), { recursive: true });
 }
+
+describe("while the software runs", () => {
+  it("has its register", () => {
+    expect(isRegisterLost(root)).toBe(false);
+  });
+
+  it("has lost it when the file is gone, or only the empty one SQLite makes in its place", () => {
+    remove("data/fd.db");
+    expect(isRegisterLost(root)).toBe(true);
+    writeFileSync(join(root, "data/fd.db"), "");
+    expect(isRegisterLost(root)).toBe(true);
+  });
+});
 
 describe("before a start", () => {
   it("finds nothing wrong with a complete installation", async () => {

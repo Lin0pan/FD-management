@@ -14,7 +14,7 @@ import { prepareLog } from "./log.mjs";
 import { filesFor } from "./mac/bundle.mjs";
 import { macService } from "./mac/service.mjs";
 import { refusal } from "./messages.mjs";
-import { preflight, thisMachine } from "./preflight.mjs";
+import { isRegisterLost, preflight, thisMachine } from "./preflight.mjs";
 import { probe } from "./probe.mjs";
 
 export const PORT = 3000;
@@ -56,6 +56,7 @@ export async function answerClick({ service, openBrowser, root, logFile, port, r
         probe: () => probe(port),
         clock: { now: () => performance.now(), sleep },
         preflight: () => preflight(root, thisMachine()),
+        isRegisterLost: () => isRegisterLost(root),
         prepareLog: () => prepareLog(logFile),
       },
       { restart },

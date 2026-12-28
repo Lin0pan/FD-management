@@ -92,9 +92,21 @@ Source: US-53
 - **WHEN** the machine is offline and DF click the icon
 - **THEN** the software starts as usual
 
+### Requirement: A running software without its register is not opened
+
+If the software is running and its register file is gone or empty, a click SHALL NOT open the browser.
+A German dialog SHALL say that the customer data is missing and that nothing more may be entered.
+
+Source: US-53
+
+#### Scenario: The register was moved while the software ran
+
+- **WHEN** the register file is moved away from a running software and DF click the icon
+- **THEN** the dialog is shown and the browser does not open
+
 ### Requirement: A software that does not answer can be restarted
 
-If the software is running but has not answered 30 seconds after the click, a dialog SHALL offer
+If the software is running but has not answered 15 seconds after the click, a dialog SHALL offer
 „Neu starten" and „Abbrechen", and say that saved data is kept. It SHALL only be restarted when DF
 choose so.
 
@@ -106,6 +118,11 @@ Source: US-53
 - **THEN** the software is stopped and started again, the browser opens, and everything saved before
   is still there
 
+#### Scenario: The register is missing at the restart
+
+- **WHEN** DF choose „Neu starten" and the register is missing
+- **THEN** the software is not restarted, no empty register is created, and the dialog names the reason
+
 #### Scenario: Cancelled
 
 - **WHEN** DF choose „Abbrechen"
@@ -114,13 +131,13 @@ Source: US-53
 #### Scenario: Restarting by itself after a restore
 
 - **WHEN** DF click the icon while the software restarts to swap a backup in, and it answers within
-  30 seconds
+  15 seconds
 - **THEN** the browser opens and no dialog is shown
 
 ### Requirement: A failed start names the log file
 
 What the software reports while it runs SHALL be written to a log file on the same machine. If the
-software was started or restarted and does not answer within 30 seconds, a German dialog SHALL say so
+software was started or restarted and does not answer within 15 seconds, a German dialog SHALL say so
 and name that file. The log SHALL NOT grow without limit over repeated starts.
 
 Source: US-53
