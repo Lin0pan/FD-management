@@ -37,6 +37,7 @@ because a decision log full of trivia teaches people to skim it.
 | [025](adr/025-a-free-distribution-session-charges-nothing-and-only-the-session-says-it-is-free.md) | A free distribution session charges nothing and only the session says it is free  | Accepted | 2026-12-21 |
 | [026](adr/026-back-up-by-download-and-restore-by-a-checked-swap-at-the-next-start.md)              | Back up by download and restore by a checked swap at the next start               | Accepted | 2026-12-22 |
 | [027](adr/027-specify-with-openspec-not-prds-and-a-ralph-loop.md)                                  | Specify with OpenSpec, not PRDs and a Ralph loop                                  | Accepted | 2026-12-23 |
+| [028](adr/028-run-the-software-through-launchd-and-start-it-only-on-a-click.md)                    | Run the software through launchd and start it only on a click                     | Accepted | 2026-12-27 |
 
 ## Smaller decisions, recorded without an ADR
 

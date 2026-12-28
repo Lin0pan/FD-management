@@ -100,21 +100,23 @@ database**: it is a development fixture and `--reset` deletes customer data outr
 
 ## Everyday commands
 
-| Command                   | What it does                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run setup`           | Install, `.env`, generate, migrate, seed — idempotent                                       |
-| `npm run dev`             | Next.js dev server — needs no build                                                         |
-| `npm run build`           | Production build; only needed after the code changes                                        |
-| `npm start`               | Serves the **last** build, so rebuild first if the code moved                               |
-| `npm run lint`            | ESLint                                                                                      |
-| `npm run typecheck`       | `tsc --noEmit`                                                                              |
-| `npm test`                | Vitest unit suite (domain + application)                                                    |
-| `npm run test:coverage`   | Vitest with coverage (thresholds enforced)                                                  |
-| `npm run test:e2e`        | Playwright on **Chromium** vs. the built app + throwaway SQLite dbs (browser install first) |
-| `npm run test:e2e:webkit` | The same suite on **WebKit** (Safari's engine), on registers of its own                     |
-| `npm run format`          | Prettier write                                                                              |
-| `npm run arc42:check`     | The structure and ADR-index check CI runs over `docs/architecture/`                         |
-| `npm run db:demo`         | Seed twenty synthetic households to click around with                                       |
+| Command                       | What it does                                                                                |
+| ----------------------------- | ------------------------------------------------------------------------------------------- |
+| `npm run setup`               | Install, `.env`, generate, migrate, seed — idempotent                                       |
+| `npm run dev`                 | Next.js dev server — needs no build                                                         |
+| `npm run build`               | Production build; only needed after the code changes                                        |
+| `npm start`                   | Serves the **last** build, so rebuild first if the code moved                               |
+| `bash scripts/install-mac.sh` | Installs a whole Mac, from Node to the Dock icon                                            |
+| `npm run install:mac`         | Sets up the Dock icon alone                                                                 |
+| `npm run lint`                | ESLint                                                                                      |
+| `npm run typecheck`           | `tsc --noEmit`                                                                              |
+| `npm test`                    | Vitest unit suite (domain + application)                                                    |
+| `npm run test:coverage`       | Vitest with coverage (thresholds enforced)                                                  |
+| `npm run test:e2e`            | Playwright on **Chromium** vs. the built app + throwaway SQLite dbs (browser install first) |
+| `npm run test:e2e:webkit`     | The same suite on **WebKit** (Safari's engine), on registers of its own                     |
+| `npm run format`              | Prettier write                                                                              |
+| `npm run arc42:check`         | The structure and ADR-index check CI runs over `docs/architecture/`                         |
+| `npm run db:demo`             | Seed twenty synthetic households to click around with                                       |
 
 ## Architecture in one paragraph
 

@@ -19,9 +19,29 @@ An early version, for DF to test with — it does not replace the spreadsheet ye
 - The app runs on one machine, bound to localhost, without a login. DF use a MacBook, so it is
   supported — and gated — on **Safari and Chromium-based browsers**
   ([ADR-012](./docs/architecture/adr/012-support-safari-and-chromium-based-browsers-and-gate-both-in-ci.md)).
-- `data/fd.db` is the entire state of the system and there is **no backup yet**.
+- `data/fd.db` is the entire state of the system. Backups are made by hand, on the settings screen.
 
-**Install**
+**On DF's Mac** — or any Mac that is to run it rather than develop it:
+
+```bash
+git clone https://github.com/Lin0pan/FD-management.git ~/FD-Management
+cd ~/FD-Management
+bash scripts/install-mac.sh
+```
+
+It helps to install Node if that is missing, then installs, builds and creates an icon. Drag that from
+the Finder window into the Dock; from then on a click on it is all that is needed. It is safe to
+repeat, and it stops with the reason where the icon would not work: in Desktop, Documents, Downloads or
+iCloud Drive, with a Node from nvm, fnm or Homebrew (`--node <path>` overrides that), in a folder whose
+packages another system installed, over a register that needs a migration, and while the software runs.
+`npm run install:mac` sets up the icon alone, for example after the folder was moved.
+
+To undo it, run `launchctl bootout gui/$(id -u)/de.fuellhorn.fd-management` and delete
+`~/Applications/FD-Management.app`, `~/Library/Application Support/FD-Management` and
+`~/Library/Logs/FD-Management`. The register stays where it is.
+[Why this way](./docs/architecture/adr/028-run-the-software-through-launchd-and-start-it-only-on-a-click.md)
+
+**Install for development**
 
 ```bash
 npm run setup

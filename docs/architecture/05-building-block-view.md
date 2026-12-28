@@ -199,6 +199,20 @@ The Einstellungen one holds a second object for the campaign reminder, whose pro
 register where the policy only counts it, and a third, `backupDeps`, which the Start screen and the
 counter borrow to say whether a backup is due.
 
+## Outside the layers — starting the software
+
+`scripts/` is not part of the application: it has to work when the packages or the build are missing,
+so it is plain Node and imports nothing from `src/`.
+
+| Block                                                          | Responsibility                                                                                                                                                                  |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `start.mjs`, `watchdog.mjs`, `start-checks.mjs`                | Run the server, start it again, end it, and name what keeps it from starting                                                                                                    |
+| `launch/launcher.mjs`                                          | What a click on the icon does, decided from what answers and what runs                                                                                                          |
+| `launch/preflight.mjs`, `probe.mjs`, `log.mjs`, `messages.mjs` | What a start needs, who has the address, the log, the German texts                                                                                                              |
+| `launch/open.mjs`                                              | The entry point the icon calls                                                                                                                                                  |
+| `launch/mac/`                                                  | Everything only macOS has: `launchctl`, the service definition, the applet, the installer ([ADR-028](adr/028-run-the-software-through-launchd-and-start-it-only-on-a-click.md)) |
+| `setup.mjs`, `install-mac.sh`                                  | Installing: the parts, and a whole Mac                                                                                                                                          |
+
 ---
 
 Previous: [4. Solution strategy](04-solution-strategy.md) · Next: [6. Runtime view](06-runtime-view.md)

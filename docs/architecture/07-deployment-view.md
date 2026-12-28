@@ -1,6 +1,6 @@
 # 7. Deployment view
 
-_Last reviewed: 2026-12-23_
+_Last reviewed: 2026-12-28_
 
 There is one production node and it is a laptop. That is the design, not a stage on the way to
 something else — see [ADR-002](adr/002-store-the-register-in-a-single-sqlite-file.md) and
@@ -19,8 +19,11 @@ system itself constrains nothing: the process is Node and the state is one file.
 flowchart TB
     subgraph node["DF's machine — the only production node"]
         direction TB
-        browser["Browser<br/><i>bookmark to localhost:3000</i>"]
-        watchdog["Watchdog — npm start<br/><i>scripts/start.mjs</i>"]
+        icon(["Dock icon<br/><i>FD-Management.app</i>"])
+        launcher["Launcher<br/><i>scripts/launch/open.mjs</i>"]
+        launchd["launchd<br/><i>de.fuellhorn.fd-management</i>"]
+        browser["Browser<br/><i>localhost:3000</i>"]
+        watchdog["Watchdog<br/><i>scripts/start.mjs</i>"]
         subgraph proc["Node 26 process — next start"]
             next["Next.js server<br/>src/app + src/application + src/domain"]
             adapters["src/infrastructure<br/>Prisma client, system clock, backups"]
@@ -29,6 +32,10 @@ flowchart TB
         beside[("data/fd.db.restore-*<br/>data/sicherheitskopien/")]
         env[".env<br/><i>DATABASE_URL</i>"]
 
+        icon -- "a click" --> launcher
+        launcher -- "checks, then starts" --> launchd
+        launcher -- "opens once it answers" --> browser
+        launchd -- "runs, without a window" --> watchdog
         watchdog -- "spawns; again on exit 75" --> proc
         browser -- HTTP --> next
         next --> adapters
@@ -47,28 +54,39 @@ own default is every interface, so `scripts/start.mjs` names `127.0.0.1`; plain 
 application makes no network call at runtime — the font is self-hosted so that a day without internet
 is an ordinary day.
 
-**`npm start` runs two processes.** `scripts/start.mjs` is a watchdog: it spawns `next start` with
+**DF start it with one icon in the Dock.** A click runs `scripts/launch/open.mjs`, which opens the
+browser if the software answers, and otherwise checks what it needs, has launchd start it and waits up
+to 15 seconds. If a running software stays silent, it offers „Neu starten". Nothing is registered at
+login, and the software runs until logout or shutdown. The rules are plain Node in `scripts/launch/`,
+unit-tested; what only a Mac has is in `scripts/launch/mac/` ([ADR-028](adr/028-run-the-software-through-launchd-and-start-it-only-on-a-click.md)).
+
+**The software is two processes**, started by the icon or with `npm start`. `scripts/start.mjs` is a watchdog: it spawns `next start` with
 `process.execPath` and starts it again at once when it exits with code `75`, which is how a staged
 restore takes effect without anyone at the terminal. A crash is restarted after a pause, three
-crashes within a minute end it for good, and a clean exit or a stop signal ends both. The rules are
+crashes within a minute end it for good, and a clean exit or a stop signal ends both — a server that
+does not react within 3 seconds is killed. Before the first start it names missing packages, a missing
+build or a taken port. The rules are
 `scripts/watchdog.mjs`'s, unit-tested; the exit code has its one source there
 ([ADR-026](adr/026-back-up-by-download-and-restore-by-a-checked-swap-at-the-next-start.md)).
 
-| Building block                                                   | Node                    | Notes                                                      |
-| ---------------------------------------------------------------- | ----------------------- | ---------------------------------------------------------- |
-| `src/app`, `src/application`, `src/domain`, `src/infrastructure` | The single Node process | One deployable; there is nothing to distribute             |
-| `data/fd.db`                                                     | The same machine's disk | The entire state of the system, and the entire backup unit |
-| `scripts/start.mjs`, `scripts/watchdog.mjs`                      | The same machine        | The watchdog `npm start` runs around `next start`          |
-| `data/fd.db.restore-candidate`                                   | The same machine's disk | A checked upload, waiting for „einspielen" or „Abbrechen"  |
-| `data/fd.db.restore-staged`                                      | The same machine's disk | The restore the next start swaps in                        |
-| `data/fd.db.restore-failed`                                      | The same machine's disk | Why the last swap failed — a reason code and the instant   |
-| `data/sicherheitskopien/`                                        | The same machine's disk | The registers a restore replaced; the newest three kept    |
+| Building block                                                   | Node                       | Notes                                                                                                         |
+| ---------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `src/app`, `src/application`, `src/domain`, `src/infrastructure` | The single Node process    | One deployable; there is nothing to distribute                                                                |
+| `data/fd.db`                                                     | The same machine's disk    | The entire state of the system, and the entire backup unit                                                    |
+| `scripts/start.mjs`, `scripts/watchdog.mjs`                      | The same machine           | The watchdog around `next start`                                                                              |
+| `~/Applications/FD-Management.app`                               | The same machine, per user | The icon: an applet compiled on the spot by `npm run install:mac`                                             |
+| `~/Library/Application Support/FD-Management/`                   | The same machine, per user | The launchd service definition, deliberately not in `LaunchAgents`                                            |
+| `~/Library/Logs/FD-Management/`                                  | The same machine, per user | What the software reports; a new file above 5 MB, one old one kept. ⚠️ An error in it may quote register data |
+| `data/fd.db.restore-candidate`                                   | The same machine's disk    | A checked upload, waiting for „einspielen" or „Abbrechen"                                                     |
+| `data/fd.db.restore-staged`                                      | The same machine's disk    | The restore the next start swaps in                                                                           |
+| `data/fd.db.restore-failed`                                      | The same machine's disk    | Why the last swap failed — a reason code and the instant                                                      |
+| `data/sicherheitskopien/`                                        | The same machine's disk    | The registers a restore replaced; the newest three kept                                                       |
 
 ## Environments
 
 | Environment                        | Browser  | How it starts                                     | Database                                                                   | Clock                                         |
 | ---------------------------------- | -------- | ------------------------------------------------- | -------------------------------------------------------------------------- | --------------------------------------------- |
-| **DF's machine** (production)      | Safari   | `npm run build && npm start` (the watchdog)       | `data/fd.db`, persistent                                                   | The wall clock                                |
+| **DF's machine** (production)      | Safari   | The Dock icon, through launchd (the watchdog)     | `data/fd.db`, persistent                                                   | The wall clock                                |
 | **Local development**              | Either   | `npm run dev`                                     | `data/fd.db`, reset with `npm run db:reset`, seeded with `npm run db:demo` | The wall clock                                |
 | **CI — e2e, shared, Chromium**     | Chromium | Playwright starts a built server on **port 3000** | `data/e2e.db`, deleted and re-migrated per run                             | Pinned via `data/e2e-now.txt`                 |
 | **CI — e2e, isolated, Chromium**   | Chromium | A second built server on **port 3001**            | `data/e2e-isolated.db`, empty                                              | Pinned via `data/e2e-isolated-now.txt`        |
@@ -125,16 +143,19 @@ service to authenticate to.
 
 ## Operations
 
-| Task                     | Command / procedure                                                      | Notes                                                                                                                                                                                                                                                                                                   |
-| ------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Install or update        | `npm run setup`                                                          | Dependencies, `.env`, client, migrations and seed in the one order that works — `prisma generate` must follow `.env` or the client cannot resolve `DATABASE_URL`. Idempotent, and never overwrites an existing `.env` or seeds over existing settings                                                   |
-| Start                    | `npm run build && npm start`                                             | Bookmarked at `http://localhost:3000`. Runs under the watchdog, which a restore needs; plain `next start` stops after staging one, and the screen asks for a start by hand                                                                                                                              |
-| Apply migrations         | `npx prisma migrate deploy`                                              | Run after every update; `npm run setup` already includes it                                                                                                                                                                                                                                             |
-| Seed policy values       | `npm run db:seed`                                                        | Idempotent; writes no audit entry. Provisional: quota 240, €2.00 and €1.00 per head, a €5.00 cap — the seeded quota is **not** DF's real one (see below). **Real:** the egg rule, 3 → 6, 5 → 12, 8 → 18, which DF confirmed. All of them are changed on `/einstellungen`                                |
-| Reset the local database | `npm run db:reset`                                                       | Deletes `data/fd.db`, re-applies migrations, re-seeds. **Required after any migration-history rewrite** — the first symptom of skipping it is the settings screen reporting nothing is configured                                                                                                       |
-| Demo data                | `npm run db:demo`                                                        | 20 synthetic households written _through the real use cases_ with a wound clock, so the result is a database the application could have produced                                                                                                                                                        |
-| **Backup**               | Einstellungen → Datensicherung → „Jetzt sichern"                         | By hand, by DF; the Start screen says when one is due. A `VACUUM INTO` copy, checked before it is handed out, downloaded as `fd-backup_<YYYY-MM-DD>_<HH-MM>_v<version>.db`. Where it is kept is DF's choice ([ADR-026](adr/026-back-up-by-download-and-restore-by-a-checked-swap-at-the-next-start.md)) |
-| **Restore**              | Einstellungen → Datensicherung → „Prüfen", then „Stand vom … einspielen" | Refused while a session runs. The software restarts and swaps the file in; the register it replaces goes to `data/sicherheitskopien/`. A failed swap is shown there with its reason, and the waiting file can be discarded. On a new machine: `npm run setup`, then restore the backup from the screen  |
+| Task                         | Command / procedure                                                      | Notes                                                                                                                                                                                                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Install on a new Mac         | `bash scripts/install-mac.sh`                                            | Helps to install Node, then setup, build and icon. Refuses a folder macOS or iCloud interferes with, packages of another system, a register that needs a migration, and a running software                                                                                                              |
+| Set up the icon alone        | `npm run install:mac`                                                    | After the folder was moved. Ends a running software first                                                                                                                                                                                                                                               |
+| Install the parts, or update | `npm run setup`                                                          | Dependencies, `.env`, client, migrations and seed in the one order that works — `prisma generate` must follow `.env` or the client cannot resolve `DATABASE_URL`. Idempotent, and never overwrites an existing `.env` or seeds over existing settings                                                   |
+| Start                        | The Dock icon, or `npm start` in a terminal                              | At `http://localhost:3000`, of the last build. Both run the watchdog, which a restore needs; plain `next start` stops after staging one, and the screen asks for a start by hand                                                                                                                        |
+| Stop                         | Log out, or `launchctl bootout gui/$(id -u)/de.fuellhorn.fd-management`  | The icon has no way to quit, on purpose                                                                                                                                                                                                                                                                 |
+| Apply migrations             | `npx prisma migrate deploy`                                              | Run after every update; `npm run setup` already includes it                                                                                                                                                                                                                                             |
+| Seed policy values           | `npm run db:seed`                                                        | Idempotent; writes no audit entry. Provisional: quota 240, €2.00 and €1.00 per head, a €5.00 cap — the seeded quota is **not** DF's real one (see below). **Real:** the egg rule, 3 → 6, 5 → 12, 8 → 18, which DF confirmed. All of them are changed on `/einstellungen`                                |
+| Reset the local database     | `npm run db:reset`                                                       | Deletes `data/fd.db`, re-applies migrations, re-seeds. **Required after any migration-history rewrite** — the first symptom of skipping it is the settings screen reporting nothing is configured                                                                                                       |
+| Demo data                    | `npm run db:demo`                                                        | 20 synthetic households written _through the real use cases_ with a wound clock, so the result is a database the application could have produced                                                                                                                                                        |
+| **Backup**                   | Einstellungen → Datensicherung → „Jetzt sichern"                         | By hand, by DF; the Start screen says when one is due. A `VACUUM INTO` copy, checked before it is handed out, downloaded as `fd-backup_<YYYY-MM-DD>_<HH-MM>_v<version>.db`. Where it is kept is DF's choice ([ADR-026](adr/026-back-up-by-download-and-restore-by-a-checked-swap-at-the-next-start.md)) |
+| **Restore**                  | Einstellungen → Datensicherung → „Prüfen", then „Stand vom … einspielen" | Refused while a session runs. The software restarts and swaps the file in; the register it replaces goes to `data/sicherheitskopien/`. A failed swap is shown there with its reason, and the waiting file can be discarded. On a new machine: `npm run setup`, then restore the backup from the screen  |
 
 > **TODO:** DF's real customer quota. The seed's 240 is a placeholder and DF serves roughly 250
 > households, so it is wrong in the direction that matters — `updateSettings` refuses a quota below
