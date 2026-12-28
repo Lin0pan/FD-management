@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { DomainError, InvalidCardNumber } from "../errors";
+import { CardIndexNotChoosable, DomainError, InvalidCardNumber } from "../errors";
 import {
+  assertChoosableCardIndex,
+  choosableCardIndexes,
   counterQueryOrNull,
   formatCardNumber,
   nextCardIndex,
@@ -234,6 +236,54 @@ describe("nextCardIndexOnMove", () => {
     // Checked on its own rather than through the larger of the two: an impossible index means a run
     // was computed wrongly, and the maximum would hide it whenever the other side happened to win.
     expect(() => nextCardIndexOnMove(9, 1.5)).toThrow(InvalidCardNumber);
+  });
+});
+
+describe("choosableCardIndexes", () => {
+  it("offers a slot that has never had a card everything from k1 to k99", () => {
+    expect(choosableCardIndexes(0)).toEqual({ lowest: 1, highest: 99 });
+  });
+
+  it("starts above the highest card ever issued on the slot", () => {
+    expect(choosableCardIndexes(3)).toEqual({ lowest: 4, highest: 99 });
+  });
+
+  it("still offers k99 after k98, and nothing else", () => {
+    expect(choosableCardIndexes(98)).toEqual({ lowest: 99, highest: 99 });
+  });
+
+  it("offers only the next index once a run has reached the limit", () => {
+    expect(choosableCardIndexes(99)).toEqual({ lowest: 100, highest: 100 });
+  });
+});
+
+describe("assertChoosableCardIndex", () => {
+  it("accepts the lowest and the highest index on offer", () => {
+    expect(assertChoosableCardIndex(4, 33, 3)).toBe(4);
+    expect(assertChoosableCardIndex(99, 33, 3)).toBe(99);
+  });
+
+  it.each([
+    ["an index already issued on the slot", 3],
+    ["an index above the limit", 100],
+    ["zero", 0],
+    ["a fraction", 4.5],
+  ])("refuses %s, naming the card and what is possible", (_case, chosen) => {
+    let failure: unknown;
+    try {
+      assertChoosableCardIndex(chosen, 33, 3);
+    } catch (error: unknown) {
+      failure = error;
+    }
+
+    expect(failure).toBeInstanceOf(CardIndexNotChoosable);
+    expect(failure).toMatchObject({
+      code: "CardIndexNotChoosable",
+      customerNumber: 33,
+      index: chosen,
+      lowest: 4,
+      highest: 99,
+    });
   });
 });
 

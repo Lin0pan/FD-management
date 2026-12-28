@@ -24,6 +24,7 @@ export type DomainErrorCode =
   | "InvalidCardNumber"
   | "CardIndexTaken"
   | "CardNumberTaken"
+  | "CardIndexNotChoosable"
   | "CardAlreadyPrinted"
   | "CardNotPrinted"
   | "CardSuperseded"
@@ -399,6 +400,27 @@ export class CardNumberTaken extends DomainError {
     super(`Card number ${customerNumber}k${index} has already been issued`);
     this.customerNumber = customerNumber;
     this.index = index;
+  }
+}
+
+/**
+ * The index staff chose for a first card is not on offer (US-55). Carries both limits, so the screen
+ * can say what is possible — and since they come off the run as read on save, this is also the answer
+ * to a suggestion that went stale while the form was open.
+ */
+export class CardIndexNotChoosable extends DomainError {
+  readonly code = "CardIndexNotChoosable";
+  readonly customerNumber: number;
+  readonly index: number;
+  readonly lowest: number;
+  readonly highest: number;
+
+  constructor(customerNumber: number, index: number, lowest: number, highest: number) {
+    super(`Card number ${customerNumber}k${index} is not in k${lowest}..k${highest}`);
+    this.customerNumber = customerNumber;
+    this.index = index;
+    this.lowest = lowest;
+    this.highest = highest;
   }
 }
 

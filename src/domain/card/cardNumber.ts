@@ -2,14 +2,15 @@
  * The card number staff read out at the counter: a customer number and a card index, so `12k1` is
  * the first card printed under slot 12. Derived, never stored (ADR-007).
  *
- * **The index counts the slot's cards, across every household that has ever held it** — not the
- * cards of today's holder. A slot is released on archiving (ADR-008) and the household walks away
- * still carrying its card, so a run restarting at `k1` per holder would put two pieces of card in
- * the world bearing one number. Counting on from the highest index ever issued means a card number
- * names one physical card for good, and an old one is simply out of date (US-25).
+ * **The index outranks every card of the slot, whichever household held it** — not only the cards
+ * of today's holder. It need not count them: a first card may start higher (US-55). A slot is
+ * released on archiving (ADR-008) and the household walks away still carrying its card, so a run
+ * restarting at `k1` per holder would put two pieces of card in the world bearing one number.
+ * Counting on from the highest index ever issued means a card number names one physical card for
+ * good, and an old one is simply out of date (US-25).
  */
 
-import { InvalidCardNumber } from "../errors";
+import { CardIndexNotChoosable, InvalidCardNumber } from "../errors";
 
 /** The separator between the customer number and the card index, as printed on the card. */
 const CARD_INDEX_MARKER = "k";
@@ -123,6 +124,48 @@ export function nextCardIndex(highestIssuedOnSlot: number): number {
     throw new InvalidCardNumber(String(highestIssuedOnSlot));
   }
   return highestIssuedOnSlot + 1;
+}
+
+/**
+ * The highest index staff may choose. A guard against a slip such as 333, not one of DF's policies,
+ * hence a constant rather than a setting (US-55).
+ */
+const HIGHEST_CHOOSABLE_INDEX = 99;
+
+/** The indexes a first card may carry, both ends included. */
+export interface CardIndexRange {
+  readonly lowest: number;
+  readonly highest: number;
+}
+
+/**
+ * Which indexes staff may choose for a first card on a slot (US-55). Never one below the run: a gap
+ * may name a card that exists on paper only. A run past the limit still offers its next index, or
+ * its slot could never be registered on again.
+ *
+ * @throws {InvalidCardNumber} for a negative or fractional highest index.
+ */
+export function choosableCardIndexes(highestIssuedOnSlot: number): CardIndexRange {
+  const lowest = nextCardIndex(highestIssuedOnSlot);
+  return { lowest, highest: Math.max(lowest, HIGHEST_CHOOSABLE_INDEX) };
+}
+
+/**
+ * The chosen index, if it is on offer.
+ *
+ * @throws {CardIndexNotChoosable} for anything but a whole number within
+ *   {@link choosableCardIndexes}.
+ */
+export function assertChoosableCardIndex(
+  chosen: number,
+  customerNumber: number,
+  highestIssuedOnSlot: number,
+): number {
+  const { lowest, highest } = choosableCardIndexes(highestIssuedOnSlot);
+  if (!Number.isInteger(chosen) || chosen < lowest || chosen > highest) {
+    throw new CardIndexNotChoosable(customerNumber, chosen, lowest, highest);
+  }
+  return chosen;
 }
 
 /**

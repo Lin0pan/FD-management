@@ -4,7 +4,7 @@ No infrastructure group: the columns, both unique indexes and `highestIndexByNum
 
 ## 1. Domain — which index can be chosen
 
-- [ ] 1.1 Test-first in `src/domain/card/cardNumber.test.ts`: `choosableCardIndexes` answers 1–99 for
+- [x] 1.1 Test-first in `src/domain/card/cardNumber.test.ts`: `choosableCardIndexes` answers 1–99 for
       a slot without a card, 4–99 after `k3`, 99–99 after `k98` and 100–100 after `k99`;
       `assertChoosableCardIndex` accepts both limits and refuses one below, one above, 0 and a
       fraction with `CardIndexNotChoosable` carrying number, index and limits. Red, then implement in
