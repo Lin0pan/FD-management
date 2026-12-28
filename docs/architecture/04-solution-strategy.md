@@ -23,7 +23,7 @@ indirection: a new field is touched in four places even when it is a plain strin
 
 ## 2. Local-first: one machine, one file, no server, no login
 
-**Approach.** SQLite in `data/fd.db`, the app started with `npm start` and bound to
+**Approach.** SQLite in `data/fd.db`, the app started from the Dock and bound to
 `localhost:3000`, no authentication.
 
 **Rationale.** DF has no IT staff to administer anything and holds sensitive data about vulnerable

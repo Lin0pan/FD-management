@@ -11,6 +11,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "node scripts/start.mjs",
+    "install:mac": "node scripts/launch/mac/install.mjs",
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

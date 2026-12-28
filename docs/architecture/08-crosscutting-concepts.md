@@ -372,7 +372,9 @@ switched off with its ticks deleted.
 ## Internationalisation
 
 - **Identifiers English, UI strings German**, and German only in `src/i18n/de.ts`. No German literal
-  may appear in a component.
+  may appear in a component. The one exception is `scripts/`: the watchdog and the launcher speak
+  before there is a build, so their sentences lie beside them, the launcher's in
+  `scripts/launch/messages.mjs`.
 - `src/i18n/format.ts` holds the date and time formatting: `germanDate` formats in UTC (dates are
   days stored at midnight UTC), `germanTime` in Europe/Berlin (a hand-out is an instant). The split
   mirrors the two calendars above.
