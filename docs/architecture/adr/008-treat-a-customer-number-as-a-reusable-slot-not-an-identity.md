@@ -60,8 +60,8 @@ household occupies and when they collect, and nothing about who they are.
   be full while the register is not, and raising the quota by one adds a slot to only one parity
   ([ADR-017](017-the-customer-number-decides-the-group.md)).
 - A card number must be unique for good even though its slot is not, which is a separate constraint —
-  `Card.index` counts the cards issued on a _customer number_ across every household that has ever
-  held it, so a card number names one physical card forever.
+  `Card.index` only ever rises on a _customer number_, across every household that has ever held it,
+  so a card number names one physical card forever.
 - The partial unique index is dropped whenever the migration is regenerated and must be re-added.
   This is a real trap and is called out in the schema comments and
   [ADR-009](009-regenerate-migration-history-until-fd-holds-real-data.md).

@@ -67,6 +67,9 @@ number; otherwise it shows the suggestion. That one derivation covers another nu
 and a number lost to a race. **Beat:** resetting it in each handler — the lost race has no handler. The
 field is controlled, so a refusal keeps what was typed (`ui_styling_guide.md` §7).
 
+Revised during apply: both. The handlers clear it too, since the derivation alone would bring a typed 4
+back when staff go from 33 to 35 and return to 33.
+
 ### D6 — A text input behind a fixed prefix
 
 **Chosen:** below „Kundennummer", labelled „Kartennummer" (new key `customers.fields.cardIndex`): the
@@ -88,12 +91,13 @@ above it.
 
 `freshPoolAfterRefusal` re-reads the slots for `CardIndexNotChoosable` as well, or the form would go on
 suggesting an index that cannot be saved. `CardNumberTaken`, the race between that check and the
-insert, keeps its sentence and tier.
+insert, keeps its sentence and tier. Revised during apply (two-axis review): a refusal for any other
+reason hands the re-read slots on, or the stale suggestion would return with it.
 
 ### D8 — The audit entry states a chosen card number
 
 **Chosen:** `customer.registered` gets `why: "cardNumber=33k4"` when the saved index is not the next
-one, a machine-written value as ADR-006 allows and the number change already uses. Otherwise `why`
+one, a machine-written value as `AuditEntry.why` documents and the number change already uses. Otherwise `why`
 stays empty. **Beat:** always stating it — the usual case says nothing a reader could not derive.
 **Beat:** an entry of its own — it is one act.
 

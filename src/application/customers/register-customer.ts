@@ -220,7 +220,7 @@ export async function registerCustomer(
         what: CUSTOMER_REGISTERED,
         changedFields,
         when: now,
-        // Only a deviation is worth stating; machine-written, as ADR-006 allows (US-55).
+        // Only a deviation is worth stating (US-55); machine-written, as `AuditEntry.why` documents.
         why: index === suggested ? "" : `cardNumber=${formatCardNumber(customerNumber, index)}`,
       });
       return customer;

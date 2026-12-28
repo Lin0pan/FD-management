@@ -17,7 +17,7 @@ const CARD_INDEX_MARKER = "k";
 
 /**
  * The two numbers a card number is made of. Both are whole and start at 1: there is no customer 0,
- * and the first card a registration produces is `k1` rather than `k0` (US-02.1).
+ * and the first card of a fresh slot is `k1` by default, never `k0` (US-02.1).
  */
 export interface CardNumber {
   readonly customerNumber: number;

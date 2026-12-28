@@ -301,10 +301,11 @@ model Certificate {
 
 /// A shopping card handed to a customer.
 ///
-/// `index` counts the cards issued on a *customer number*, across every household that has ever held
-/// it: the first card printed under a slot is 1 and each further one — a reissue after a loss (US-09),
-/// or the first card of the household that later fills the freed slot — takes the next index. A card
-/// number therefore names one physical card for good (US-25). The card number staff read out is
+/// `index` runs on over a *customer number*, across every household that has ever held it: each new
+/// card — a reissue after a loss (US-09), or the first card of the household that later fills the
+/// freed slot — is above every earlier one, by default the next index, starting at 1. Staff may start
+/// a household higher at registration (US-55). A card number therefore names one physical card for
+/// good (US-25). The card number staff read out is
 /// derived from the customer number and this index, never stored.
 model Card {
   id Int @id @default(autoincrement())
