@@ -87,6 +87,8 @@ own: the shared folder holds Linux packages, and one register must never be open
       Node missing (removed for the test if it is installed), once more as a repeat. In the sandbox's
       folder it refuses and changes nothing. What had to be done by hand or was unclear goes into the
       script or the README
+      So far, 2026-12-28: installed from a clone, and refused in the sandbox's folder. Not tried on a
+      Mac: Node missing, which only the tests with stand-ins cover
 - [ ] 4.2 **(Mac)** The checklist, one line per scenario of the spec: first click after a restart of
       the Mac; click while running; double click; no Terminal window; browser closed and reopened
       during a session; not running after logging in; register renamed; `.next` renamed; port 3000
@@ -96,10 +98,10 @@ own: the shared folder holds Linux packages, and one register must never be open
       So far, 2026-12-28, macOS 15.7.3: first click, click while running, no Terminal window, a hung
       server with „Abbrechen" and „Neu starten", the register missing before a start and lost while
       running, another program on port 3000: all good, after two fixes (a reserved word in the applet,
-      the checks skipped by „Neu starten"). Open: the first click after a restart of the Mac with
-      nothing running before it, Wi-Fi off, `.next` renamed, a restore from the screen, a session
-      surviving a closed browser
-- [ ] 4.3 **(Mac)** The icon in the Dock is the horn and sharp, the dialogs come to the front, and
+      the checks skipped by „Neu starten"). Then the first click after a restart of the Mac with nothing
+      running before it, Wi-Fi off, a restore from the screen, and a session surviving a closed
+      browser: all good. Open: double click, `.next` renamed, a second `install:mac`
+- [x] 4.3 **(Mac)** The icon in the Dock is the horn and sharp, the dialogs come to the front, and
       their German reads well to the developer
 
 ## 5. Docs
