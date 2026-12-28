@@ -404,7 +404,7 @@ export function RegistrationForm({
   // happens in the same render the fresh pool arrives in rather than a frame later.
   const chosen = picked !== null && offered.includes(picked) ? picked : (offered[0] ?? "");
 
-  const suggestedIndex = freeSlots.find((slot) => slot.number === chosen)?.nextCardIndex;
+  const suggestedIndex = freeSlots.find((slot) => slot.number === chosen)?.cardIndexes.lowest;
   const cardIndex =
     typedIndex !== null && typedIndex.number === chosen
       ? typedIndex.text

@@ -6,7 +6,7 @@
  * unique index is the authority on a free slot (`tasks/prd-us-01-register-customer.md` §7).
  */
 
-import { nextCardIndex } from "@/domain/card/cardNumber";
+import { choosableCardIndexes, type CardIndexRange } from "@/domain/card/cardNumber";
 import { freeNumbers } from "@/domain/customer/customerNumber";
 import {
   countByGroup,
@@ -28,8 +28,8 @@ export interface ProposeRegistrationDeps {
 /** One free customer number as the form offers it. */
 export interface FreeSlot {
   readonly number: number;
-  /** The index a first card on it carries unless staff choose a higher one (US-55). */
-  readonly nextCardIndex: number;
+  /** What a first card on it may carry; the lowest is the suggestion (US-55). */
+  readonly cardIndexes: CardIndexRange;
 }
 
 export interface RegistrationProposal {
@@ -87,7 +87,7 @@ export async function proposeRegistration(
     customerNumber: suggestedGroup === null ? null : inGroup(free, suggestedGroup)[0],
     freeSlots: free.map((number) => ({
       number,
-      nextCardIndex: nextCardIndex(highestByNumber.get(number) ?? 0),
+      cardIndexes: choosableCardIndexes(highestByNumber.get(number) ?? 0),
     })),
     suggestedGroup,
     groupCounts,

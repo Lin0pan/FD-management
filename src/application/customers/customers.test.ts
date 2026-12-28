@@ -1821,8 +1821,8 @@ describe("proposeRegistration", () => {
     const proposal = await proposeRegistration(deps());
 
     expect(proposal.freeSlots).toEqual([
-      { number: 1, nextCardIndex: 1 },
-      { number: 2, nextCardIndex: 4 },
+      { number: 1, cardIndexes: { lowest: 1, highest: 99 } },
+      { number: 2, cardIndexes: { lowest: 4, highest: 99 } },
     ]);
   });
 });
