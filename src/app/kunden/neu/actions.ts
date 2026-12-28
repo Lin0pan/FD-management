@@ -58,6 +58,7 @@ export async function submitRegistration(
       householdMembers: form.householdMembers,
       notes: form.notes,
       customerNumber: form.customerNumber,
+      cardIndex: form.cardIndex,
       previousCustomerId: form.previousCustomerId,
       cardPrinted: form.cardPrinted,
     });

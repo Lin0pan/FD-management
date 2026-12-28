@@ -395,14 +395,17 @@ test.describe("Warteliste", () => {
     await expect(page.getByTestId("children")).toHaveText("0");
     await expect(page.getByTestId("member-age-0")).not.toHaveText("—");
 
+    // The filler walked away holding `k1`, so the number's run is suggested to go on at `k2`
+    // (US-25). A higher index may be chosen here as on a walk-in's form (US-55).
+    await expect(page.locator("#cardIndex")).toHaveValue("2");
+    await fillSticky(page.locator("#cardIndex"), "4");
+
     await page.getByRole("button", { name: de.customers.new.submit, exact: true }).click();
     await page.waitForURL(/\/kunden\/\d+(\?|$)/);
 
-    // They were given the number the archived household released, and the next card on it: the
-    // filler walked away holding `k1`, so the promotion continues the slot's run at `k2` (US-25).
-    // The promotion inherits that from `registerCustomer` and has no rule of its own.
+    // They were given the number the archived household released, with the card index chosen.
     await expect(page.getByTestId("customer-number")).toHaveText(String(filler.customerNumber));
-    await expect(page.getByTestId("card-number")).toHaveText(`${filler.customerNumber}k2`);
+    await expect(page.getByTestId("card-number")).toHaveText(`${filler.customerNumber}k4`);
     await expect(page.getByRole("main")).toContainText(fullName(first));
 
     // A promotion is a registration, so it confirms like one: the same sentence the registration

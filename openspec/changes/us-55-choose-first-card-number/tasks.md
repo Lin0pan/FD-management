@@ -31,13 +31,13 @@ No infrastructure group: the columns, both unique indexes and `highestIndexByNum
 
 ## 3. App — the field on both registration screens
 
-- [ ] 3.1 `registration-input.ts` reads `cardIndex`, test-first in `registration-input.test.ts`: blank
+- [x] 3.1 `registration-input.ts` reads `cardIndex`, test-first in `registration-input.test.ts`: blank
       is „Pflichtfeld.", `k4` is „Bitte nur die Zahl nach dem k eingeben.", `CardIndexNotChoosable`
       marks `cardIndex` with both forms of the sentence. Strings in `src/i18n/de.ts`; both actions
       pass the index on; `freshPoolAfterRace` re-reads for the new error (design D7)
-- [ ] 3.2 The field in `registration-form.tsx` (design D5, D6; `ui_styling_guide.md` §3, §7, §8, §9).
+- [x] 3.2 The field in `registration-form.tsx` (design D5, D6; `ui_styling_guide.md` §3, §7, §8, §9).
       Verified by 3.3
-- [ ] 3.3 Playwright, in `tests/e2e/card-number.spec.ts` on numbers no other spec uses
+- [x] 3.3 Playwright, in `tests/e2e/card-number.spec.ts` on numbers no other spec uses
       (`tests/e2e/CLAUDE.md`): register with `k4` on a fresh number, see it on the record, replace it
       as lost and read `k5`; a typed index returns to the suggestion after another number and after
       the other group; it survives a refusal for another field; an index already issued and 100 are
@@ -53,12 +53,12 @@ No infrastructure group: the columns, both unique indexes and `highestIndexByNum
 
 ## 4. Docs
 
-- [ ] 4.1 `docs/handout/betriebsanleitung.md`: a section „Bestehende Karten übernehmen" — type the
+- [x] 4.1 `docs/handout/betriebsanleitung.md`: a section „Bestehende Karten übernehmen" — type the
       index from the paper card, tick „Karte ist bereits gedruckt", or make up for it under „Karten
       drucken"; compare the paper card with the screen at the household's first visit, since the
       software does not report a higher card; too low: reissue until it matches and tick the last one;
       too high: give out a new card. Read through against the finished screens
-- [ ] 4.2 Chapters 6 (scenario 2), 9 (smaller decisions) and 12 („Card number") through the `arc42`
+- [x] 4.2 Chapters 6 (scenario 2), 9 (smaller decisions) and 12 („Card number") through the `arc42`
       skill, as the design names them; `arc42.py check` passes
 
 ## Workflow follow-up

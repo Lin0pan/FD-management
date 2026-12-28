@@ -367,6 +367,9 @@ export function RegistrationForm({
   // nothing about it comes back from the server, so somebody who picked BLUE and lost the race for a
   // number has to come back to BLUE's remaining slots rather than to the proposal's.
   const [chosenGroup, setChosenGroup] = useState<Group>(proposal.suggestedGroup ?? "RED");
+  // Kept with the number it was typed for (US-55): a k4 meant for 33 says nothing about 35, and a
+  // lost race can move the number without any handler running.
+  const [typedIndex, setTypedIndex] = useState<{ number: number; text: string } | null>(null);
 
   const counts = derivedCounts(members, proposal.today);
   const full = proposal.customerNumber === null;
@@ -401,6 +404,12 @@ export function RegistrationForm({
   // happens in the same render the fresh pool arrives in rather than a frame later.
   const chosen = picked !== null && offered.includes(picked) ? picked : (offered[0] ?? "");
 
+  const suggestedIndex = freeSlots.find((slot) => slot.number === chosen)?.nextCardIndex;
+  const cardIndex =
+    typedIndex !== null && typedIndex.number === chosen
+      ? typedIndex.text
+      : String(suggestedIndex ?? "");
+
   // One form on this screen, so the whole document is the right place to look for the refused
   // control — `useFocusFirstRefusal` covers the screens where it is not.
   useFocusFirstRefusal(state.fields);
@@ -409,6 +418,7 @@ export function RegistrationForm({
   // Read once rather than three times: the number's control, label and mark are written out by hand,
   // being a `<select>` in a two-row subgrid rather than one of `Field`'s boxes.
   const numberProblem = problem("customerNumber");
+  const indexProblem = problem("cardIndex");
 
   function updateRow(index: number, patch: Partial<MemberRow>): void {
     setRows(
@@ -747,6 +757,7 @@ export function RegistrationForm({
                           // Back to the group's own lowest, rather than keeping a number that
                           // belongs to the group they just left — it is not on the list any more.
                           setPicked(null);
+                          setTypedIndex(null);
                         }}
                         className="accent-current"
                       />
@@ -819,7 +830,10 @@ export function RegistrationForm({
               id="customerNumber"
               data-testid="customer-number-select"
               value={chosen}
-              onChange={(event) => setPicked(Number(event.target.value))}
+              onChange={(event) => {
+                setPicked(Number(event.target.value));
+                setTypedIndex(null);
+              }}
               disabled={full}
               {...marking("customerNumber", "customerNumber", numberProblem)}
             >
@@ -848,6 +862,41 @@ export function RegistrationForm({
                 )}
               </p>
             )}
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label
+              htmlFor="cardIndex"
+              className={indexProblem === null ? undefined : "text-destructive"}
+            >
+              {de.customers.fields.cardIndex}
+            </Label>
+            <div className="flex items-center gap-1.5">
+              {/* Fixed, so the card number cannot contradict the customer number above it. */}
+              <span
+                id="cardIndex-prefix"
+                data-testid="card-index-prefix"
+                className="text-base tabular-nums"
+              >
+                {full ? null : `${chosen}k`}
+              </span>
+              <Input
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                name="cardIndex"
+                id="cardIndex"
+                className="w-20"
+                value={cardIndex}
+                onChange={(event) => setTypedIndex({ number: chosen, text: event.target.value })}
+                disabled={full}
+                {...marking("cardIndex", "cardIndex", indexProblem)}
+                aria-describedby={
+                  indexProblem === null ? "cardIndex-prefix" : "cardIndex-prefix cardIndex-error"
+                }
+              />
+            </div>
+            {indexProblem === null ? null : <Rejection id="cardIndex" problem={indexProblem} />}
           </div>
         </div>
       </Section>

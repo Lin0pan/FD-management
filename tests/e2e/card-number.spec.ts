@@ -103,22 +103,28 @@ interface Household {
  * @returns the record's id and the card number the screen shows for it.
  */
 async function register(page: Page): Promise<Household> {
+  await fillIntake(page, SLOT);
+  return submit(page, SLOT);
+}
+
+/** Fill the whole intake for somebody new on `slot`, leaving the card index as it is suggested. */
+async function fillIntake(page: Page, slot: number): Promise<void> {
   const firstName = faker.person.firstName();
   const lastName = faker.person.lastName();
 
   await page.goto("/kunden/neu");
 
-  // The week first, because the list beneath it is that week's numbers: the slot is odd, so it is
-  // RED's list it is on (US-31). Waited for, since a click before React owns the radio moves the dot
+  // The week first, because the list beneath it is that week's numbers (US-31). Waited for, since a click before React owns the radio moves the dot
   // without moving the list.
-  await hydrated(page.locator("#group-RED"));
-  await page.locator("#group-RED").check();
+  const group = page.locator(slot % 2 === 0 ? "#group-BLUE" : "#group-RED");
+  await hydrated(group);
+  await group.check();
 
   // The slot is free — the register has never held anybody on it, or the household who did has been
   // archived — so it is on offer. That it is offered *after* an archive is US-10's rule, and it is
   // the precondition for everything below: without it there is no second household to hand a card to.
-  await expect(page.locator(`#customerNumber option[value="${SLOT}"]`)).toHaveCount(1);
-  await page.getByTestId("customer-number-select").selectOption(String(SLOT));
+  await expect(page.locator(`#customerNumber option[value="${slot}"]`)).toHaveCount(1);
+  await page.getByTestId("customer-number-select").selectOption(String(slot));
 
   await page.locator("#firstName").fill(firstName);
   await page.locator("#lastName").fill(lastName);
@@ -129,15 +135,27 @@ async function register(page: Page): Promise<Household> {
   await page.locator("#city").fill(faker.location.city());
   await fillCertificateType(page, "Jobcenter-Bescheid");
   await fillDay(page.locator("#certificateValidUntil"), CERTIFICATE_VALID_UNTIL);
+}
 
+/** Press „Aufnehmen“ and read the household off the record it opens. */
+async function submit(page: Page, slot: number): Promise<Household> {
   await page.getByRole("button", { name: de.customers.new.submit, exact: true }).click();
   await page.waitForURL(/\/kunden\/\d+(\?|$)/);
 
-  await expect(page.getByTestId("customer-number")).toHaveText(String(SLOT));
+  await expect(page.getByTestId("customer-number")).toHaveText(String(slot));
   const id = Number(new URL(page.url()).pathname.split("/").at(-1));
   expect(Number.isInteger(id)).toBe(true);
 
   return { id, cardNumber: await page.getByTestId("card-number").innerText() };
+}
+
+/** Archive a household through its record, which frees its number. */
+async function archive(page: Page, id: number): Promise<void> {
+  await page.goto(`/kunden/${id}`);
+  await page.getByTestId("archive-open").click();
+  await page.getByTestId("archive-reason").fill(ARCHIVE_REASON);
+  await page.getByTestId("archive-submit").click();
+  await expect(page.getByTestId("archive-saved")).toHaveText(de.customers.archive.saved);
 }
 
 /** Type a number at the counter and press Enter, exactly as staff do it. */
@@ -166,6 +184,14 @@ async function cardsOnSlot(): Promise<ReadonlyArray<{ index: number; customerId:
   });
 }
 
+/** Press „Aufnehmen“ and expect a refusal with these words, and nothing written on `slot`. */
+async function expectRefusal(page: Page, slot: number, message: string): Promise<void> {
+  const before = await prisma.card.count({ where: { customerNumber: slot } });
+  await page.getByRole("button", { name: de.customers.new.submit, exact: true }).click();
+  await expect(page.getByTestId("registration-error")).toHaveText(message);
+  expect(await prisma.card.count({ where: { customerNumber: slot } })).toBe(before);
+}
+
 const verdicts = de.distribution.counter.verdicts;
 
 test.describe.configure({ mode: "serial" });
@@ -188,7 +214,6 @@ test.describe("Kartennummern werden nie doppelt vergeben", () => {
     // The pinned today goes with the spec: leaving it would freeze January for the settings specs,
     // which save a version stamped *now* and would then assert against the wrong month.
     rmSync(NOW_FILE, { force: true });
-    await prisma.$disconnect();
   });
 
   test("a household is archived while still holding the card printed on their number", async ({
@@ -199,12 +224,7 @@ test.describe("Kartennummern werden nie doppelt vergeben", () => {
     // counting rule rather than the constant it used to be (US-25).
     expect(left.cardNumber).toBe(card(1));
 
-    await page.goto(`/kunden/${left.id}`);
-    await page.getByTestId("archive-open").click();
-    await page.getByTestId("archive-reason").fill(ARCHIVE_REASON);
-    await page.getByTestId("archive-submit").click();
-
-    await expect(page.getByTestId("archive-saved")).toHaveText(de.customers.archive.saved);
+    await archive(page, left.id);
     await expect(page.getByTestId("customer-status")).toHaveText(de.customers.status.ARCHIVED);
 
     // The card itself is untouched by the archive: it is still on the record, and — this being the
@@ -318,5 +338,120 @@ test.describe("Kartennummern werden nie doppelt vergeben", () => {
 
     const numbers = await everyCardNumber();
     expect(numbers).toHaveLength(new Set(numbers).size);
+  });
+});
+
+/** The slots of the block below, clear of every other spec's: one RED, two BLUE. */
+const TAKEN_OVER = 235;
+const BLUE_SLOT = 208;
+const OTHER_BLUE_SLOT = 210;
+
+test.describe("Die Kartennummer lässt sich bei der Aufnahme wählen (US-55)", () => {
+  let household: Household;
+
+  test.afterAll(async () => {
+    await prisma.$disconnect();
+  });
+
+  test("a card DF already handed out is taken over, and the next one counts on", async ({
+    page,
+  }) => {
+    await fillIntake(page, TAKEN_OVER);
+    await expect(page.getByTestId("card-index-prefix")).toHaveText(`${TAKEN_OVER}k`);
+    await expect(page.locator("#cardIndex")).toHaveValue("1");
+    await page.locator("#cardIndex").fill("4");
+    household = await submit(page, TAKEN_OVER);
+
+    expect(household.cardNumber).toBe(`${TAKEN_OVER}k4`);
+
+    await page.getByTestId("reissue-open").click();
+    await expect(page.getByTestId("reissue-confirm")).toHaveText(
+      de.customers.reissue.confirm(`${TAKEN_OVER}k4`, `${TAKEN_OVER}k5`),
+    );
+    await page.getByTestId("reissue-submit").click();
+    await expect(page.getByTestId("card-number")).toHaveText(`${TAKEN_OVER}k5`);
+  });
+
+  test("a typed index belongs to its number, and goes with it", async ({ page }) => {
+    await fillIntake(page, BLUE_SLOT);
+    const index = page.locator("#cardIndex");
+    const select = page.getByTestId("customer-number-select");
+
+    await index.fill("4");
+    await select.selectOption(String(OTHER_BLUE_SLOT));
+    await expect(page.getByTestId("card-index-prefix")).toHaveText(`${OTHER_BLUE_SLOT}k`);
+    await expect(index).toHaveValue("1");
+    // Back on the first number the suggestion stands, not the 4 typed for it before.
+    await select.selectOption(String(BLUE_SLOT));
+    await expect(index).toHaveValue("1");
+
+    await index.fill("77");
+    await page.locator("#group-RED").check();
+    await expect(index).not.toHaveValue("77");
+  });
+
+  test("an index is kept through a refusal, and one not on offer is refused", async ({ page }) => {
+    await archive(page, household.id);
+    await fillIntake(page, TAKEN_OVER);
+    const index = page.locator("#cardIndex");
+    // The archived household's cards count, so the suggestion starts above them.
+    await expect(index).toHaveValue("6");
+
+    await index.fill("9");
+    await page.locator("#street").fill("");
+    await page.getByRole("button", { name: de.customers.new.submit, exact: true }).click();
+    await expect(page.getByTestId("registration-error")).toBeVisible();
+    await expect(index).toHaveValue("9");
+    await expect(index).not.toHaveAttribute("aria-invalid", "true");
+
+    await page.locator("#street").fill(faker.location.street());
+    for (const typed of ["5", "100"]) {
+      await index.fill(typed);
+      await expectRefusal(
+        page,
+        TAKEN_OVER,
+        de.customers.errors.cardIndexNotChoosable(
+          `${TAKEN_OVER}k${typed}`,
+          `${TAKEN_OVER}k6`,
+          `${TAKEN_OVER}k99`,
+        ),
+      );
+      await expect(index).toHaveAttribute("aria-invalid", "true");
+      await expect(index).toHaveValue(typed);
+    }
+
+    // Blank and unreadable are the schema's to refuse, each in its own words under the field.
+    for (const [typed, problem] of [
+      ["", de.customers.errors.fieldRequired],
+      ["k7", de.customers.errors.cardIndexNotANumber],
+    ]) {
+      await index.fill(typed);
+      await page.getByRole("button", { name: de.customers.new.submit, exact: true }).click();
+      await expect(page.locator("#cardIndex-error")).toHaveText(problem);
+    }
+  });
+
+  test("a suggestion gone stale is refused, and the form then shows the new one", async ({
+    page,
+  }) => {
+    await fillIntake(page, BLUE_SLOT);
+    await expect(page.locator("#cardIndex")).toHaveValue("1");
+
+    const elsewhere = await page.context().newPage();
+    await fillIntake(elsewhere, BLUE_SLOT);
+    const other = await submit(elsewhere, BLUE_SLOT);
+    await archive(elsewhere, other.id);
+    await elsewhere.close();
+
+    await expectRefusal(
+      page,
+      BLUE_SLOT,
+      de.customers.errors.cardIndexNotChoosable(
+        `${BLUE_SLOT}k1`,
+        `${BLUE_SLOT}k2`,
+        `${BLUE_SLOT}k99`,
+      ),
+    );
+    await expect(page.locator("#cardIndex")).toHaveValue("2");
   });
 });

@@ -79,7 +79,8 @@ above it.
 
 ### D7 — Refusals
 
-- Empty: the browser's `required`, and „Pflichtfeld." from the schema.
+- Empty: „Pflichtfeld." from the schema. Revised during apply: without the browser's `required`,
+  which no other field of this form uses.
 - Not digits: the schema, „Bitte nur die Zahl nach dem k eingeben.".
 - Outside the limits: the domain, `CardIndexNotChoosable`, tier `refusal`, marking the field:
   „Kartennummer 33k100 ist nicht möglich. Möglich ist 33k1 bis 33k99.", or „Möglich ist nur
