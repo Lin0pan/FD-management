@@ -32,10 +32,10 @@ Source: US-25, US-02, US-30, US-55, ADR-008
 
 ### Requirement: Choosing the first card's index
 
-Below „Kundennummer", registration SHALL offer „Kartennummer": the chosen customer number and `k`,
-fixed, followed by the index, which staff can change. It SHALL open on the next index of that number.
+Beside „Kundennummer", registration SHALL offer „Kartennummer": a list of the card numbers staff can
+choose on the chosen customer number. It SHALL open on the next index of that number.
 Choosing another number or group SHALL put it on the new number's next index. The first card SHALL
-carry exactly the index shown.
+carry exactly the number shown.
 
 Source: US-55
 
@@ -47,7 +47,7 @@ Source: US-55
 
 #### Scenario: The suggestion follows the number
 
-- **WHEN** staff have typed 4 for 33 and then choose 35, which never had a card
+- **WHEN** staff have chosen `33k4` and then choose 35, which never had a card
 - **THEN** „Kartennummer" reads `35k1`
 
 #### Scenario: Registering from the waiting list
@@ -57,33 +57,26 @@ Source: US-55
 
 #### Scenario: Another field is refused
 
-- **WHEN** staff typed 4 and the registration is refused for a blank „Straße"
-- **THEN** „Kartennummer" still holds 4
+- **WHEN** staff chose `33k4` and the registration is refused for a blank „Straße"
+- **THEN** „Kartennummer" still reads `33k4`
 
 ### Requirement: Which index can be chosen
 
-The index SHALL be a whole number from the number's next index to 99. Where the next index is itself
-above 99, only that one SHALL be accepted. Anything else SHALL be refused with nothing written, and
-„Kartennummer" marked.
+The list SHALL hold every index from the number's next one to 99. Where the next index is itself above
+99, it SHALL hold only that one. An index no longer possible when staff save SHALL be refused with
+nothing written, and „Kartennummer" marked.
 
 Source: US-55, US-25
 
 #### Scenario: Already issued
 
-- **WHEN** `66k3` is the highest card issued under 66 and staff register a household there with 3
-- **THEN** nothing is saved and „Kartennummer 66k3 ist nicht möglich. Möglich ist 66k4 bis 66k99." is
-  shown
+- **WHEN** `66k3` is the highest card issued under 66 and staff choose 66
+- **THEN** „Kartennummer" offers `66k4` to `66k99`, and none below
 
 #### Scenario: The upper limit
 
 - **WHEN** staff register a household on 33 with 99
 - **THEN** its card is `33k99`
-
-#### Scenario: Above the upper limit
-
-- **WHEN** staff register a household on 33, which never had a card, with 100
-- **THEN** nothing is saved and „Kartennummer 33k100 ist nicht möglich. Möglich ist 33k1 bis 33k99."
-  is shown
 
 #### Scenario: A run already past the limit
 
@@ -91,21 +84,12 @@ Source: US-55, US-25
   on 33 leaving „Kartennummer" as it is
 - **THEN** its card is `33k100`
 
-#### Scenario: Not a number
-
-- **WHEN** staff type `k4` into „Kartennummer"
-- **THEN** nothing is saved and the field is marked „Bitte nur die Zahl nach dem k eingeben."
-
-#### Scenario: Left empty
-
-- **WHEN** staff empty „Kartennummer" and press „Aufnehmen"
-- **THEN** nothing is saved
-
 #### Scenario: Issued while the form was open
 
 - **WHEN** the form suggests `33k1`, and before staff save it a household is registered on 33 and
   archived again
-- **THEN** the registration is refused and „Kartennummer" then reads `33k2`
+- **THEN** the registration is refused with „Kartennummer 33k1 ist nicht möglich. Möglich ist 33k2 bis
+  33k99.", and „Kartennummer" then reads `33k2`
 
 ### Requirement: The index is chosen only at registration
 

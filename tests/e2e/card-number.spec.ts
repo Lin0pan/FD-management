@@ -193,6 +193,11 @@ async function expectRefusal(page: Page, slot: number, message: string): Promise
   expect(await prisma.card.count({ where: { customerNumber: slot } })).toBe(before);
 }
 
+/** The card number „Kartennummer“ stands on, read as staff read it. */
+async function expectCardShown(page: Page, card: string): Promise<void> {
+  await expect(page.locator("#cardIndex option:checked")).toHaveText(card);
+}
+
 const verdicts = de.distribution.counter.verdicts;
 
 test.describe.configure({ mode: "serial" });
@@ -358,9 +363,8 @@ test.describe("Die Kartennummer lässt sich bei der Aufnahme wählen (US-55)", (
     page,
   }) => {
     await fillIntake(page, TAKEN_OVER);
-    await expect(page.getByTestId("card-index-prefix")).toHaveText(`${TAKEN_OVER}k`);
-    await expect(page.locator("#cardIndex")).toHaveValue("1");
-    await page.locator("#cardIndex").fill("4");
+    await expectCardShown(page, `${TAKEN_OVER}k1`);
+    await page.locator("#cardIndex").selectOption(`${TAKEN_OVER}k4`);
     household = await submit(page, TAKEN_OVER);
 
     expect(household.cardNumber).toBe(`${TAKEN_OVER}k4`);
@@ -373,74 +377,51 @@ test.describe("Die Kartennummer lässt sich bei der Aufnahme wählen (US-55)", (
     await expect(page.getByTestId("card-number")).toHaveText(`${TAKEN_OVER}k5`);
   });
 
-  test("a typed index belongs to its number, and goes with it", async ({ page }) => {
+  test("a chosen index belongs to its number, and goes with it", async ({ page }) => {
     await fillIntake(page, BLUE_SLOT);
     const index = page.locator("#cardIndex");
     const select = page.getByTestId("customer-number-select");
 
-    await index.fill("4");
+    await index.selectOption("4");
     await select.selectOption(String(OTHER_BLUE_SLOT));
-    await expect(page.getByTestId("card-index-prefix")).toHaveText(`${OTHER_BLUE_SLOT}k`);
-    await expect(index).toHaveValue("1");
-    // Back on the first number the suggestion stands, not the 4 typed for it before.
+    await expectCardShown(page, `${OTHER_BLUE_SLOT}k1`);
+    // Back on the first number the suggestion stands, not the 4 chosen for it before.
     await select.selectOption(String(BLUE_SLOT));
-    await expect(index).toHaveValue("1");
+    await expectCardShown(page, `${BLUE_SLOT}k1`);
 
-    // RED's own suggestion, read before anything was typed, is what a change of group returns to.
+    // RED's own suggestion, read before anything was chosen, is what a change of group returns to.
     await page.locator("#group-RED").check();
     const suggestedInRed = await index.inputValue();
     await page.locator("#group-BLUE").check();
-    await index.fill("77");
+    await index.selectOption("77");
     await page.locator("#group-RED").check();
     await expect(index).toHaveValue(suggestedInRed);
   });
 
-  test("an index is kept through a refusal, and one not on offer is refused", async ({ page }) => {
+  test("the list starts above every card issued, and a choice is kept through a refusal", async ({
+    page,
+  }) => {
     await archive(page, household.id);
     await fillIntake(page, TAKEN_OVER);
     const index = page.locator("#cardIndex");
-    // The archived household's cards count, so the suggestion starts above them.
-    await expect(index).toHaveValue("6");
+    // The archived household's cards count, so nothing up to them is on offer.
+    await expectCardShown(page, `${TAKEN_OVER}k6`);
+    await expect(index.locator("option").first()).toHaveText(`${TAKEN_OVER}k6`);
+    await expect(index.locator("option").last()).toHaveText(`${TAKEN_OVER}k99`);
 
-    await index.fill("9");
+    await index.selectOption("9");
     await page.locator("#street").fill("");
     await page.getByRole("button", { name: de.customers.new.submit, exact: true }).click();
     await expect(page.getByTestId("registration-error")).toBeVisible();
-    await expect(index).toHaveValue("9");
+    await expectCardShown(page, `${TAKEN_OVER}k9`);
     await expect(index).not.toHaveAttribute("aria-invalid", "true");
-
-    await page.locator("#street").fill(faker.location.street());
-    for (const typed of ["5", "100"]) {
-      await index.fill(typed);
-      await expectRefusal(
-        page,
-        TAKEN_OVER,
-        de.customers.errors.cardIndexNotChoosable(
-          `${TAKEN_OVER}k${typed}`,
-          `${TAKEN_OVER}k6`,
-          `${TAKEN_OVER}k99`,
-        ),
-      );
-      await expect(index).toHaveAttribute("aria-invalid", "true");
-      await expect(index).toHaveValue(typed);
-    }
-
-    // Blank and unreadable are the schema's to refuse, each in its own words under the field.
-    for (const [typed, problem] of [
-      ["", de.customers.errors.fieldRequired],
-      ["k7", de.customers.errors.cardIndexNotANumber],
-    ]) {
-      await index.fill(typed);
-      await page.getByRole("button", { name: de.customers.new.submit, exact: true }).click();
-      await expect(page.locator("#cardIndex-error")).toHaveText(problem);
-    }
   });
 
   test("a suggestion gone stale is refused, and the form then shows the new one", async ({
     page,
   }) => {
     await fillIntake(page, BLUE_SLOT);
-    await expect(page.locator("#cardIndex")).toHaveValue("1");
+    await expectCardShown(page, `${BLUE_SLOT}k1`);
 
     const elsewhere = await page.context().newPage();
     await fillIntake(elsewhere, BLUE_SLOT);
@@ -457,7 +438,8 @@ test.describe("Die Kartennummer lässt sich bei der Aufnahme wählen (US-55)", (
         `${BLUE_SLOT}k99`,
       ),
     );
-    await expect(page.locator("#cardIndex")).toHaveValue("2");
+    await expectCardShown(page, `${BLUE_SLOT}k2`);
+    await expect(page.locator("#cardIndex")).toHaveAttribute("aria-invalid", "true");
 
     // Pressed again with nothing touched in between: React resets a form after its action, and a
     // select rewound to the group's lowest number would register the household there.
@@ -467,7 +449,7 @@ test.describe("Die Kartennummer lässt sich bei der Aufnahme wählen (US-55)", (
     await page.locator("#street").fill("");
     await page.getByRole("button", { name: de.customers.new.submit, exact: true }).click();
     await expect(page.locator("#street-error")).toBeVisible();
-    await expect(page.locator("#cardIndex")).toHaveValue("2");
+    await expectCardShown(page, `${BLUE_SLOT}k2`);
     await expect(page.getByTestId("customer-number-select")).toHaveValue(String(BLUE_SLOT));
 
     await page.locator("#street").fill(faker.location.street());

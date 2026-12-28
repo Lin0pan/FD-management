@@ -127,8 +127,8 @@ export function nextCardIndex(highestIssuedOnSlot: number): number {
 }
 
 /**
- * The highest index staff may choose. A guard against a slip such as 333, not one of DF's policies,
- * hence a constant rather than a setting (US-55).
+ * The highest index staff may choose. It ends a list and is not one of DF's policies, hence a constant
+ * rather than a setting (US-55).
  */
 const HIGHEST_CHOOSABLE_INDEX = 99;
 

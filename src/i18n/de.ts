@@ -425,7 +425,6 @@ export const de = {
       fieldRequired: "Pflichtfeld.",
       valueTooLong: "Zu lang.",
       numberUnavailable: "Nicht mehr verfügbar.",
-      cardIndexNotANumber: "Bitte nur die Zahl nach dem k eingeben.",
       cardIndexNotPossible: "Nicht möglich.",
       /** The mark for a `gültig bis` that has already passed — {@link fieldRequired}'s register. */
       dateInPast: "Liegt in der Vergangenheit.",

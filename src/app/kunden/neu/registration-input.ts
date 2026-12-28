@@ -76,17 +76,8 @@ const previousCustomerId = z.string().transform((value, ctx): number | undefined
   return Number(value);
 });
 
-/**
- * The slot staff picked (US-24), and with it the group it belongs to (ADR-017).
- *
- * It **must never fall through to `undefined`**, which the use case reads as "the software picks one":
- * the number on screen when `Aufnehmen` was pressed is the number that gets saved, or nothing is. So
- * anything but a positive integer is refused as a missing field.
- *
- * The **only** field the assignment posts — the group radios submit nothing, so a number and a group
- * cannot arrive here disagreeing. Whether the number is still free is `assertFreeNumber`'s question.
- */
-const customerNumber = z.string().transform((value, ctx): number => {
+/** What a `<select>` of whole numbers posts; anything else is refused as a missing field. */
+const positiveInteger = z.string().transform((value, ctx): number => {
   if (!/^[1-9]\d*$/.test(value)) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: de.customers.errors.fieldRequired });
     return z.NEVER;
@@ -95,21 +86,18 @@ const customerNumber = z.string().transform((value, ctx): number => {
 });
 
 /**
- * The index of the first card (US-55), posted whether staff touched it or not. Like
- * {@link customerNumber} it never falls through to `undefined`: what is on screen is what is saved.
+ * The slot staff picked (US-24), and with it the group it belongs to (ADR-017).
+ *
+ * It **must never fall through to `undefined`**, which the use case reads as "the software picks one":
+ * the number on screen when `Aufnehmen` was pressed is the number that gets saved, or nothing is.
+ *
+ * The group radios submit nothing, so a number and a group cannot arrive here disagreeing. Whether
+ * the number is still free is `assertFreeNumber`'s question.
  */
-const cardIndex = z.string().transform((value, ctx): number => {
-  const typed = value.trim();
-  if (!/^\d+$/.test(typed)) {
-    ctx.addIssue({
-      code: z.ZodIssueCode.custom,
-      message:
-        typed === "" ? de.customers.errors.fieldRequired : de.customers.errors.cardIndexNotANumber,
-    });
-    return z.NEVER;
-  }
-  return Number(typed);
-});
+const customerNumber = positiveInteger;
+
+/** The index of the first card (US-55), never `undefined` for {@link customerNumber}'s reason. */
+const cardIndex = positiveInteger;
 
 export const registrationForm = z.object({
   firstName: z.string(),

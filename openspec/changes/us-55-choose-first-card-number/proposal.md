@@ -11,8 +11,8 @@ reprint every one of them, or old, lost cards would become valid again.
 Today a registration always issues the card one above the highest ever issued under the customer
 number, so `33k1` on a number nobody has held, and staff can neither see nor change that beforehand.
 
-- „Zuordnung" gains „Kartennummer" below „Kundennummer": the customer number and the `k` are shown,
-  the index after it can be typed. It opens on the index the software would choose anyway.
+- „Zuordnung" gains „Kartennummer" beside „Kundennummer": a drop-down of the card numbers possible on
+  that customer number. It opens on the one the software would choose anyway.
 - Staff can raise the index up to 99, never lower it below that suggestion, since a lower one may
   have been issued before. Skipped indexes stay unused for good.
 - Choosing another customer number puts the field back on that number's suggestion.

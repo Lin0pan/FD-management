@@ -56,25 +56,23 @@ describe("customerErrorMessage", () => {
 
 describe("the card index on the form", () => {
   /** What the schema says about `cardIndex`, whatever it says about the fields left out here. */
-  function read(typed: string): { problem: string | undefined } {
+  function read(posted: string): { problem: string | undefined } {
     const formData = new FormData();
-    formData.set("cardIndex", typed);
+    formData.set("cardIndex", posted);
     const parsed = registrationForm.safeParse(registrationValues(formData));
     const fields = parsed.success ? [] : (fieldRefusals(parsed.error).fields ?? []);
     return { problem: fields.find((field) => field.path === "cardIndex")?.problem };
   }
 
-  it("is a required field", () => {
-    expect(read(" ").problem).toBe(de.customers.errors.fieldRequired);
-  });
+  it.each(["", "k4", "4,5", "-1", "0"])(
+    "refuses „%s“ rather than letting the software pick",
+    (posted) => {
+      expect(read(posted).problem).toBe(de.customers.errors.fieldRequired);
+    },
+  );
 
-  it.each(["k4", "33k4", "4,5", "-1"])("refuses %s, asking for the number after the k", (typed) => {
-    expect(read(typed).problem).toBe("Bitte nur die Zahl nach dem k eingeben.");
-  });
-
-  it("takes a number, with spaces around it or not", () => {
-    expect(read(" 4 ").problem).toBeUndefined();
-    expect(registrationForm.shape.cardIndex.parse(" 4 ")).toBe(4);
+  it("takes the index the list posted", () => {
+    expect(registrationForm.shape.cardIndex.parse("4")).toBe(4);
   });
 
   it("is the field marked when the domain refuses the index", () => {

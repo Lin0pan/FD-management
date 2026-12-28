@@ -61,6 +61,15 @@ No infrastructure group: the columns, both unique indexes and `highestIndexByNum
 - [x] 4.2 Chapters 6 (scenario 2), 9 (smaller decisions) and 12 („Card number") through the `arc42`
       skill, as the design names them; `arc42.py check` passes
 
+## 5. The field as a drop-down (design D6, revised)
+
+- [x] 5.1 `FreeSlot` carries `cardIndexes`, test-first in `customers.test.ts`; a commit of its own
+- [x] 5.2 The drop-down beside „Kundennummer" in `registration-form.tsx`, the schema and `de.ts`; the
+      specs of 3.3 follow it: the list starts above every card issued and ends at `k99`. Green on both
+      engines
+- [x] 5.3 Look with `playwright-cli` at 1280px and 390px, also with the field marked
+- [x] 5.4 The handout section and chapter 9's row say „choose" where they said „type"
+
 ## Workflow follow-up
 
 - Two-axis review of the branch; each agreed fix its own commit.

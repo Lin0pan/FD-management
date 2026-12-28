@@ -56,7 +56,8 @@ without a screen (the demo seed): absent means the next index.
 
 **Chosen:** `RegistrationProposal.freeNumbers` becomes `freeSlots`, each `{ number, nextCardIndex }`,
 from one reading through the existing `highestIndexByNumber()`. `RegisterCustomerState` carries the
-same shape after a refusal. **Beat:** a second list beside `freeNumbers` — two lists that could come
+same shape after a refusal. Revised with D6: the slot carries `cardIndexes`, the range of D2, so the
+99 stays the domain's to know. **Beat:** a second list beside `freeNumbers` — two lists that could come
 from two moments. **Beat:** asking the server on each change of number — a round trip for something
 one query answers. `proposeRegistration` thereby needs `cards`, which both `deps.ts` already provide.
 
@@ -68,7 +69,8 @@ and a number lost to a race. **Beat:** resetting it in each handler — the lost
 field is controlled, so a refusal keeps what was typed (`ui_styling_guide.md` §7).
 
 Revised during apply: both. The handlers clear it too, since the derivation alone would bring a typed 4
-back when staff go from 33 to 35 and return to 33.
+back when staff go from 33 to 35 and return to 33. With the drop-down (D6) the pick is a `CardNumber`, and
+one that a re-read list no longer holds gives way to the suggestion too.
 
 ### D6 — A text input behind a fixed prefix
 
@@ -80,10 +82,20 @@ full register it is disabled and empty, like the select. **Beat:** a drop-down �
 value read off a card. **Beat:** a box for the whole `33k4` — it could contradict the number chosen
 above it.
 
+Revised after the user saw the finished screen, on the
+[mock-up](https://claude.ai/artifact/9zv6TmPyUnEm7sRP3yTaqQ), artboard A: a drop-down after all,
+beside „Kundennummer" and of the same size, each entry the whole card number (`33k4`), opening on the
+suggestion; „Noch frei" stands beneath both. It reads as the card does and leaves nothing to mistype,
+and DF's cards end at about `k5`, so the entry wanted is near the top. The form posts the index alone,
+so the two still cannot contradict each other. **Beat:** the typed index on the same line — it kept
+every refusal of D7.
+
 ### D7 — Refusals
 
 - Empty: „Pflichtfeld." from the schema. Revised during apply: without the browser's `required`,
   which no other field of this form uses.
+- Revised with D6: the drop-down cannot post an empty or unreadable index, so the schema refuses both
+  as „Pflichtfeld." and the sentence below is gone.
 - Not digits: the schema, „Bitte nur die Zahl nach dem k eingeben.".
 - Outside the limits: the domain, `CardIndexNotChoosable`, tier `refusal`, marking the field:
   „Kartennummer 33k100 ist nicht möglich. Möglich ist 33k1 bis 33k99.", or „Möglich ist nur
@@ -127,5 +139,6 @@ index" and gains the choice. Chapter 8's audit section stays true: no new audite
   reissues at most. Each counts under „davon nach Verlust".
 - [An index typed too high makes the real card „Karte ungültig"] → accepted: that household gets a new
   card. Archiving and registering again does not help, since the number's run stays.
+- [A long list, up to 99 entries] → it opens on the suggestion, and „Kundennummer" is longer still.
 - [`/kunden` and `/warteliste` read the proposal too and now run one more aggregate query] → one
   grouped query over a few hundred rows.

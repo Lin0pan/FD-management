@@ -398,7 +398,7 @@ test.describe("Warteliste", () => {
     // The filler walked away holding `k1`, so the number's run is suggested to go on at `k2`
     // (US-25). A higher index may be chosen here as on a walk-in's form (US-55).
     await expect(page.locator("#cardIndex")).toHaveValue("2");
-    await fillSticky(page.locator("#cardIndex"), "4");
+    await page.locator("#cardIndex").selectOption("4");
 
     await page.getByRole("button", { name: de.customers.new.submit, exact: true }).click();
     await page.waitForURL(/\/kunden\/\d+(\?|$)/);
