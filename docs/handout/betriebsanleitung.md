@@ -1,6 +1,6 @@
 # FD-Management — Betriebsanleitung
 
-**Testversion · Stand: 22. Dezember 2026**
+**Testversion · Stand: 28. Dezember 2026**
 
 Diese Software unterstützt die Kundenverwaltung und die Ausgabe des Delbrücker Füllhorns. Sie läuft
 auf **einem einzigen Rechner**, ohne Internet und ohne Anmeldung.
@@ -11,11 +11,17 @@ auf **einem einzigen Rechner**, ohne Internet und ohne Anmeldung.
 
 ## Starten und beenden
 
-1. Das Programm starten: _(Verknüpfung im Dock, die `npm start` ausführt — vor der Übergabe
-   einzurichten)_. Es öffnet sich zuerst ein Fenster mit Textzeilen („Terminal“) — das gehört dazu
-   und muss **offen bleiben**, solange Sie arbeiten.
-2. **Safari** öffnen und das Lesezeichen **FD-Management** anklicken (`http://localhost:3000`).
-3. Zum Beenden den Safari-Tab schließen und danach das Terminal-Fenster schließen.
+**Starten.** Im Dock auf das Symbol **FD-Management** klicken (das weiße Füllhorn auf grünem Grund).
+Die Software startet, und Safari öffnet sich mit der Startseite. Nach dem Einschalten des Rechners
+kann das einen Moment dauern.
+
+**Immer derselbe Klick.** Läuft die Software schon, öffnet der Klick nur die Seite. Haben Sie Safari
+versehentlich geschlossen, klicken Sie einfach wieder auf das Symbol — auch während einer Ausgabe. Es
+geht nichts verloren.
+
+**Beenden müssen Sie nichts.** Sie können Safari schließen, wenn Sie fertig sind. Die Software läuft
+unsichtbar weiter, bis der Rechner ausgeschaltet wird oder Sie sich abmelden. Danach startet sie erst
+wieder, wenn jemand auf das Symbol klickt.
 
 Es kann immer nur **ein Rechner** das Programm betreiben. Zwei Personen können nicht gleichzeitig von
 zwei Geräten aus arbeiten.
@@ -506,12 +512,14 @@ Wechsel — und der stellt wieder eine neue Karte aus.
 
 ## Wenn etwas nicht funktioniert
 
-| Beobachtung                                            | Was zu tun ist                                                                                   |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| Die Seite lädt nicht                                   | Prüfen, ob das Terminal-Fenster noch offen ist. Wenn nicht: Programm neu starten.                |
-| Eine Meldung erscheint, die Sie nicht kennen           | Bildschirmfoto machen und melden. Nichts weiter anklicken.                                       |
-| Eine Karte wird abgewiesen, obwohl sie gültig aussieht | Nicht überschreiben, sondern melden — dafür ist die Testphase da.                                |
-| Das Programm reagiert nicht mehr                       | Terminal-Fenster schließen, Programm neu starten. Gespeicherte Daten gehen dabei nicht verloren. |
+| Beobachtung                                              | Was zu tun ist                                                                                                                                                                                                |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Die Seite lädt nicht                                     | Im Dock auf **FD-Management** klicken.                                                                                                                                                                        |
+| Eine Meldung erscheint, die Sie nicht kennen             | Bildschirmfoto machen und melden. Nichts weiter anklicken.                                                                                                                                                    |
+| Eine Karte wird abgewiesen, obwohl sie gültig aussieht   | Nicht überschreiben, sondern melden — dafür ist die Testphase da.                                                                                                                                             |
+| Das Programm reagiert nicht mehr                         | Im Dock auf **FD-Management** klicken und warten. Nach etwa 15 Sekunden fragt es, ob es neu starten soll: **Neu starten**. Gespeicherte Daten gehen dabei nicht verloren, nur was noch nicht gespeichert war. |
+| Auch danach geht es nicht, oder eine Seite bleibt kaputt | Den Rechner neu starten und dann auf das Symbol klicken.                                                                                                                                                      |
+| Nach dem Klick erscheint eine Meldung                    | Bildschirmfoto machen und melden. Nennt die Meldung eine Datei, schicken Sie sie bitte **nur** der Person, die die Software betreut: Darin können Kundendaten stehen.                                         |
 
 ## Was Sie wissen sollten
 
