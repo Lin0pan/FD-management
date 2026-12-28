@@ -110,7 +110,8 @@ caller. An expired certificate does **not** refuse: it serves, and offers to log
 
 ## Scenario 2 — registering a customer
 
-**Intention:** put a new household on the register, on a number the staff member picks.
+**Intention:** put a new household on the register, on a number the staff member picks and, where
+they already carry a paper card, with that card's index (US-55).
 
 ```mermaid
 sequenceDiagram
@@ -123,13 +124,13 @@ sequenceDiagram
 
     Staff->>Page: opens the screen
     Page->>Propose: which numbers are free?
-    Propose->>DB: taken numbers, settings in force
-    Propose-->>Page: free slots, recommended group and its lowest, today
+    Propose->>DB: taken numbers, highest card index per number,<br/>settings in force
+    Propose-->>Page: free slots with their next card index, recommended group and its lowest, today
     Note over Page: a proposal, not a reservation
 
-    Staff->>Register: submits — chosen number, people, address, certificate
-    Register->>Domain: assertFreeNumber, composition, suggestGroup,<br/>card counts at issue
-    Register->>DB: ONE transaction — customer + members + certificate<br/>+ card at the next index + audit entry
+    Staff->>Register: submits — chosen number, card index, people, address, certificate
+    Register->>Domain: assertFreeNumber, assertChoosableCardIndex, composition, suggestGroup,<br/>card counts at issue
+    Register->>DB: ONE transaction — customer + members + certificate<br/>+ card at the chosen index + audit entry
     DB-->>Register: committed
     Register-->>Staff: registered, card number 12k1
 ```
