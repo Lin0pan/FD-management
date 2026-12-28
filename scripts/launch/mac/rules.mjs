@@ -62,7 +62,11 @@ export async function installProblem({ root, home, node, nodeGiven, machine, run
     );
   }
   const register = registerFile(root) ?? join(root, "data", "fd.db");
-  if (existsSync(register) && (await registerProblem(root, register)) !== null) {
+  const unfit = existsSync(register) ? await registerProblem(root, register) : null;
+  if (unfit === "REGISTER_BUSY") {
+    return `The register ${register} is in use by another program. End that first.`;
+  }
+  if (unfit !== null) {
     return (
       `The register ${register} is not from this version of the software. Bringing it along is an ` +
       "update, not an installation, and needs a backup first."

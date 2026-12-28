@@ -1,9 +1,19 @@
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { isRegisterLost, preflight } from "./preflight.mjs";
+import { databaseFileFromUrl } from "@/infrastructure/backup/database-backups";
+import { isRegisterLost, preflight, registerFile } from "./preflight.mjs";
 
 const MIGRATIONS = ["20260101000000_init", "20260202000000_second"];
 const MACHINE = { nodeVersion: "26.15.1", platform: "darwin", arch: "arm64" };
@@ -37,12 +47,10 @@ interface Applied {
   readonly rolledBack?: boolean;
 }
 
-/** A register in WAL mode, as the software leaves it. */
 function register(applied: readonly Applied[]): void {
   rmSync(join(root, "data"), { recursive: true });
   mkdirSync(join(root, "data"));
   const database = new DatabaseSync(join(root, "data/fd.db"));
-  database.exec("PRAGMA journal_mode = WAL");
   database.exec(
     "CREATE TABLE _prisma_migrations (migration_name TEXT, finished_at DATETIME, rolled_back_at DATETIME)",
   );
@@ -67,6 +75,23 @@ describe("while the software runs", () => {
     expect(isRegisterLost(root)).toBe(true);
     writeFileSync(join(root, "data/fd.db"), "");
     expect(isRegisterLost(root)).toBe(true);
+  });
+});
+
+describe("what is repeated from the application, which cannot be imported without its packages", () => {
+  it.each(["file:../data/fd.db", "file:../data/fd.db?connection_limit=1", "file:/srv/fd ü.db"])(
+    "finds the register at %s where the application does",
+    (url) => {
+      writeFileSync(join(root, ".env"), `DATABASE_URL="${url}"\n`);
+      expect(registerFile(root)).toBe(databaseFileFromUrl(url, root));
+    },
+  );
+
+  it("looks for a waiting restore under the name the application gives it", () => {
+    const suffix = ".restore-staged`";
+    const uses = (path: string): boolean => readFileSync(path, "utf8").includes(suffix);
+    expect(uses("src/infrastructure/backup/database-backups.ts")).toBe(true);
+    expect(uses("scripts/launch/preflight.mjs")).toBe(true);
   });
 });
 
@@ -111,6 +136,45 @@ describe("before a start", () => {
     remove("data/fd.db");
     writeFileSync(join(root, "data/fd.db.restore-staged"), "");
     expect(await preflight(root, MACHINE)).toBeNull();
+  });
+
+  it("takes an empty file for a missing register", async () => {
+    writeFileSync(join(root, "data/fd.db"), "");
+    expect(await preflight(root, MACHINE)).toBe("REGISTER_MISSING");
+    writeFileSync(join(root, "data/fd.db.restore-staged"), "");
+    expect(await preflight(root, MACHINE)).toBeNull();
+  });
+
+  it("accepts a register the power went out on in the middle of a save", async () => {
+    const live = join(root, "data/fd.db");
+    const database = new DatabaseSync(live);
+    database.exec("PRAGMA cache_size = 1; CREATE TABLE filler (text TEXT); BEGIN");
+    const insert = database.prepare("INSERT INTO filler VALUES (?)");
+    for (let row = 0; row < 200; row += 1) {
+      insert.run("x".repeat(1000));
+    }
+    // What the disk holds at that moment: a half-written register, and the journal that repairs it.
+    copyFileSync(live, join(root, "cut.db"));
+    copyFileSync(`${live}-journal`, join(root, "cut.db-journal"));
+    database.exec("ROLLBACK");
+    database.close();
+    copyFileSync(join(root, "cut.db"), live);
+    copyFileSync(join(root, "cut.db-journal"), `${live}-journal`);
+
+    expect(await preflight(root, MACHINE)).toBeNull();
+    const repaired = new DatabaseSync(live);
+    expect(repaired.prepare("SELECT count(*) AS rows FROM filler").get()).toEqual({ rows: 0 });
+    repaired.close();
+  });
+
+  it("does not hold it against a register that a hung software keeps it locked", async () => {
+    const hung = new DatabaseSync(join(root, "data/fd.db"));
+    hung.exec("BEGIN EXCLUSIVE");
+    try {
+      expect(await preflight(root, MACHINE)).toBeNull();
+    } finally {
+      hung.close();
+    }
   });
 
   it("refuses a register that lacks a migration of the software", async () => {
