@@ -45,7 +45,7 @@ No infrastructure group: the columns, both unique indexes and `highestIndexByNum
       refused and the field then shows the new suggestion. In `waiting-list.spec.ts`: a promotion with
       a chosen index. Green on `npm run test:e2e` and `npm run test:e2e:webkit`, on a fresh build with
       no other Next server running
-- [ ] 3.4 Look with `playwright-cli` against `npm run start`, on both screens at 1280px and 390px: the
+- [x] 3.4 Look with `playwright-cli` against `npm run start`, on both screens at 1280px and 390px: the
       snapshot reads the field as „Kartennummer" with its prefix as description; prefix, input and the
       select above line up, also with a three-digit number and with the field marked; a full register
       shows it disabled and empty. Findings fixed before the commit. One look in real Safari is owed
